@@ -14,6 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui/tabs";
 import { useDs5Bridge } from "./hooks/useDs5Bridge";
 import { useTheme } from "./hooks/useTheme";
 import { useDesktopShellStrings } from "./desktop/useDesktopShell";
+import { DesktopSettingsPanel } from "./desktop/DesktopSettingsPanel";
 
 export default function App() {
   const { t } = useTranslation();
@@ -116,7 +117,14 @@ export default function App() {
           <TabsContent value="config">
             <div className="content-grid">
               <ConfigPanel bridge={bridge} />
-              <ActionsPanel bridge={bridge} isBusy={isBusy} />
+              {bridge.desktop ? (
+                <div className="side-column">
+                  <ActionsPanel bridge={bridge} isBusy={isBusy} />
+                  <DesktopSettingsPanel />
+                </div>
+              ) : (
+                <ActionsPanel bridge={bridge} isBusy={isBusy} />
+              )}
             </div>
           </TabsContent>
           <TabsContent value="remap">

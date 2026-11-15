@@ -79,6 +79,7 @@ export const desktopApi = {
   setSettings: (settings: DesktopSettings) => invoke<DesktopSettings>("set_desktop_settings", { settings }),
   setShellStrings: (strings: ShellStrings) => invoke<void>("set_shell_strings", { strings }),
   previewFlyout: () => invoke<void>("preview_flyout"),
+  flyoutPending: () => invoke<FlyoutPayload | null>("flyout_pending"),
   flyoutReady: (height: number) => invoke<void>("flyout_ready", { height }),
   flyoutDismissed: () => invoke<void>("flyout_dismissed"),
   flyoutClicked: () => invoke<void>("flyout_clicked"),

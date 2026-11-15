@@ -18,6 +18,21 @@ bun test
 bun run build
 ```
 
+## Desktop app (Windows)
+
+The same page also runs as a Tauri 2 desktop app (`src-tauri/`). It finds the
+dongle on its own (no WebHID permission prompt), lives in the tray, shows the
+controller battery and pops flyout notifications for connect / disconnect /
+low battery. The Rust backend owns the HID handle, only writes to a device
+after it answered like a DS5Dongle (GET 0xF8 + 0xF7), and allow-lists the
+feature reports the page may use.
+
+```sh
+bun run tauri dev     # needs Rust (MSVC) and WebView2
+bun run tauri build
+cd src-tauri && cargo test
+```
+
 ## Keyboard hold mappings
 
 The shortcut editor supports **Hold to press** and **Hold chord to press**.

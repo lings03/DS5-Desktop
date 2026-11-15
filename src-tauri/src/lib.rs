@@ -1,13 +1,21 @@
 mod commands;
 mod device;
+mod flyout;
+mod notify;
 mod settings;
 mod shell;
 mod tray;
+
+use std::sync::Mutex;
+use std::thread;
+use std::time::{Duration, Instant};
 
 use tauri::{AppHandle, Emitter, Manager, RunEvent, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
 
 use device::{DeviceEvent, DeviceManager};
+use flyout::{FlyoutKind, PendingFlyout};
+use notify::{BatteryAlerts, ConnectionDebounce};
 use settings::SettingsStore;
 use shell::{ControllerState, Shell, MAIN_WINDOW};
 use tray::TrayState;
@@ -20,6 +28,15 @@ pub const EVENT_INPUT_REPORT: &str = "ds5://input-report";
 /// Passed by the autostart registry entry, so a login launch can stay in the tray.
 pub const AUTOSTART_ARG: &str = "--autostart";
 
+#[derive(Default)]
+struct Notifier {
+    battery: BatteryAlerts,
+    connection: ConnectionDebounce,
+}
+
+#[derive(Default)]
+struct NotifierState(Mutex<Notifier>);
+
 pub fn run() {
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("ds5dongle_desktop_lib=info")).init();
     let started_by_autostart = std::env::args().any(|arg| arg == AUTOSTART_ARG);
@@ -30,13 +47,17 @@ pub fn run() {
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec![AUTOSTART_ARG])))
         .manage(Shell::default())
         .manage(TrayState::default())
+        .manage(NotifierState::default())
+        .manage(PendingFlyout::default())
         .setup(move |app| {
             let handle = app.handle().clone();
             app.manage(SettingsStore::load(&handle));
             tray::create(&handle)?;
+            flyout::create(&handle)?;
 
             let events = handle.clone();
             app.manage(DeviceManager::start(move |event| on_device_event(&events, event)));
+            spawn_disconnect_announcer(handle.clone());
 
             let stay_hidden = started_by_autostart && settings::get(&handle).start_minimized;
             if !stay_hidden {
@@ -71,6 +92,11 @@ pub fn run() {
             commands::get_desktop_settings,
             commands::set_desktop_settings,
             commands::set_shell_strings,
+            commands::preview_flyout,
+            commands::flyout_pending,
+            commands::flyout_ready,
+            commands::flyout_dismissed,
+            commands::flyout_clicked,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application");
@@ -87,27 +113,69 @@ pub fn run() {
 
 fn on_device_event(app: &AppHandle, event: DeviceEvent) {
     let shell = app.state::<Shell>();
+    let notifier = app.state::<NotifierState>();
     let result = match &event {
         DeviceEvent::Connected(info) => {
-            shell.set_controller(ControllerState::from_info(info));
+            let controller = ControllerState::from_info(info);
+            shell.set_controller(controller.clone());
             tray::refresh(app);
+            let announce = notifier.0.lock().map(|mut n| {
+                n.battery.reset();
+                if let Some(battery) = controller.battery() {
+                    // Primes the thresholds; the connected flyout shows the level.
+                    n.battery.update(&battery);
+                }
+                n.connection.on_connected()
+            });
+            if announce.unwrap_or(true) {
+                flyout::notify(app, FlyoutKind::Connected, &controller);
+            }
             app.emit(EVENT_DEVICE_CONNECTED, info)
         }
         DeviceEvent::Disconnected { expected } => {
             shell.set_controller(ControllerState::default());
             tray::refresh(app);
+            if let Ok(mut n) = notifier.0.lock() {
+                n.battery.reset();
+                n.connection.on_disconnected(Instant::now(), *expected);
+            }
             app.emit(EVENT_DEVICE_DISCONNECTED, serde_json::json!({ "expected": expected }))
         }
         DeviceEvent::Status(status) => {
             let mut controller = shell.controller();
             controller.status = Some(status.clone());
-            shell.set_controller(controller);
+            shell.set_controller(controller.clone());
             tray::refresh(app);
+            let alert = status
+                .battery
+                .and_then(|battery| notifier.0.lock().ok().and_then(|mut n| n.battery.update(&battery)));
+            if let Some(alert) = alert {
+                flyout::notify(app, alert.into(), &controller);
+            }
             app.emit(EVENT_STATUS, status)
         }
         DeviceEvent::Input(report) => app.emit(EVENT_INPUT_REPORT, report),
     };
     if let Err(error) = result {
         log::warn!("emit failed: {error}");
+    }
+}
+
+/// Announces a disconnect once it has lasted past the grace period.
+fn spawn_disconnect_announcer(app: AppHandle) {
+    let spawned = thread::Builder::new().name("ds5-notify".into()).spawn(move || loop {
+        thread::sleep(Duration::from_millis(500));
+        let due = app
+            .state::<NotifierState>()
+            .0
+            .lock()
+            .map(|mut n| n.connection.poll(Instant::now()))
+            .unwrap_or(false);
+        if due && !app.state::<Shell>().controller().connected {
+            flyout::notify(&app, FlyoutKind::Disconnected, &ControllerState::default());
+        }
+    });
+    if let Err(error) = spawned {
+        log::warn!("notification thread failed to start: {error}");
     }
 }

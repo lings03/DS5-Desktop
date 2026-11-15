@@ -5,8 +5,9 @@ use tauri::{AppHandle, State};
 
 use crate::device::protocol::DongleStatus;
 use crate::device::{DeviceInfo, DeviceManager};
+use crate::flyout::{self, FlyoutKind, FlyoutPayload};
 use crate::settings::{self, DesktopSettings};
-use crate::shell::{Shell, ShellStrings};
+use crate::shell::{ControllerState, Shell, ShellStrings};
 use crate::tray;
 
 /// The connected, verified dongle, or `null`.
@@ -54,6 +55,45 @@ pub fn get_desktop_settings(app: AppHandle) -> DesktopSettings {
 #[tauri::command]
 pub fn set_desktop_settings(app: AppHandle, settings: DesktopSettings) -> Result<DesktopSettings, String> {
     settings::set(&app, settings)
+}
+
+/// Shows a sample flyout (current controller, or a sample one), regardless of
+/// the notification switches.
+#[tauri::command]
+pub fn preview_flyout(app: AppHandle, shell: State<'_, Shell>) {
+    let mut controller = shell.controller();
+    if !controller.connected {
+        controller = ControllerState {
+            connected: true,
+            product_id: crate::device::protocol::PID_DUALSENSE_EDGE,
+            status: None,
+        };
+    }
+    let mut payload = FlyoutPayload::new(FlyoutKind::Connected, &controller);
+    payload.battery_percent.get_or_insert(80);
+    flyout::show(&app, payload);
+}
+
+/// For the flyout webview after it loaded: a payload it missed.
+#[tauri::command]
+pub fn flyout_pending(app: AppHandle) -> Option<FlyoutPayload> {
+    flyout::take_pending(&app)
+}
+
+/// The flyout rendered and measured itself (logical px): place and show it.
+#[tauri::command]
+pub fn flyout_ready(app: AppHandle, height: f64) {
+    flyout::ready(&app, height);
+}
+
+#[tauri::command]
+pub fn flyout_dismissed(app: AppHandle) {
+    flyout::dismiss(&app);
+}
+
+#[tauri::command]
+pub fn flyout_clicked(app: AppHandle) {
+    flyout::clicked(&app);
 }
 
 /// Translated tray strings from the webview (follows the i18next language).
