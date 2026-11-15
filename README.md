@@ -56,8 +56,13 @@ production builds (`import.meta.env.DEV`).
   (old firmware), `disconnected`.
 - The choice is remembered; `?mock=off` turns it off. In `bun run tauri dev`, run
   `localStorage.setItem("ds5-mock", "ds-80")` in the dev tools and reload.
+- Game profiles get a mock backend too (desktop shell only; the browser flow has none, like production). Add
+  `&profiles=<scenario>`: `none`, `idle`, `emulating`, `lingering` (exit grace), `mapping`, `paused`, `off`,
+  `suspended` (flap breaker), `unsupported` (old firmware). Each also picks a fitting controller. The profile
+  document lives in memory and is validated like the real store, so its error messages can be seen too.
 - The **MOCK** pill (top right) switches scenarios, unplugs / plugs the dongle, fails the next write and simulates
-  button presses. **Ctrl+Shift+D** hides it.
+  button presses (passed through the active remap, like the firmware). With profiles it also starts / stops the
+  first profile's game, brings it to the front and trips the flap breaker. **Ctrl+Shift+D** hides it.
 - `?flyout-preview` shows every notification card.
 
 ## Code layout
