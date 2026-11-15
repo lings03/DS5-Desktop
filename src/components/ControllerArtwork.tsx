@@ -1,5 +1,4 @@
-import { useMemo } from "react";
-import dualSenseEdgeSvg from "../assets/dualsense-edge.svg?raw";
+import { useEffect, useMemo, useState } from "react";
 import dualSenseSvg from "../assets/dualsense.svg?raw";
 import type { ControllerModel } from "@/protocol/ds5BridgeHid";
 import { cx } from "@/ui/cx";
@@ -61,6 +60,34 @@ const DUALSENSE_EDGE_PARTS: Readonly<Record<number, readonly string[]>> = {
   26: ["Active_RBack", "RBack"],
 };
 
+/**
+ * The Edge drawing is ~120 KB of SVG, most of the main chunk if inlined; it
+ * loads on first use instead. The DualSense one is small and stays inline.
+ */
+let edgeSvg: string | null = null;
+let edgeLoad: Promise<string> | null = null;
+
+function loadEdgeSvg(): Promise<string> {
+  edgeLoad ??= import("../assets/dualsense-edge.svg?raw").then((module) => {
+    edgeSvg = module.default;
+    return edgeSvg;
+  });
+  return edgeLoad;
+}
+
+function useArtworkSvg(model: ControllerModel): string | null {
+  const [, setLoaded] = useState(edgeSvg !== null);
+  useEffect(() => {
+    if (model !== "dualsense-edge" || edgeSvg !== null) return;
+    let active = true;
+    void loadEdgeSvg().then(() => active && setLoaded(true));
+    return () => {
+      active = false;
+    };
+  }, [model]);
+  return model === "dualsense-edge" ? edgeSvg : dualSenseSvg;
+}
+
 /** Width / height of each artwork's viewBox. */
 export const ARTWORK_ASPECT: Record<ControllerModel, string> = {
   dualsense: "1117 / 892",
@@ -83,7 +110,11 @@ export interface ControllerArtworkProps {
  * Purely decorative for assistive technology; the interactive layer sits on top.
  */
 export function ControllerArtwork({ model, selected = [], highlighted = [], target = [], className }: ControllerArtworkProps) {
+  const source = useArtworkSvg(model);
   const markup = useMemo(() => {
+    if (source === null) {
+      return "";
+    }
     const parts = model === "dualsense-edge" ? DUALSENSE_EDGE_PARTS : DUALSENSE_PARTS;
     const classes = new Map<string, Set<string>>();
     const mark = (sources: readonly number[], className: string) =>
@@ -99,12 +130,12 @@ export function ControllerArtwork({ model, selected = [], highlighted = [], targ
     mark(selected, "part-selected");
     mark(target, "part-target");
 
-    let svg = model === "dualsense-edge" ? dualSenseEdgeSvg : dualSenseSvg;
+    let svg = source;
     for (const [id, set] of classes) {
       svg = svg.replace(`id="${id}"`, `id="${id}" class="${[...set].join(" ")}"`);
     }
     return svg;
-  }, [highlighted, model, selected, target]);
+  }, [highlighted, model, selected, source, target]);
 
   return (
     <div
