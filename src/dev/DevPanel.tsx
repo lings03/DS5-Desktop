@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useState } from "react";
 import { MOCK_STORAGE_KEYS, type MockController } from "./mock";
+import { PROFILE_SCENARIOS, type MockProfiles } from "./mockProfiles";
 import { SCENARIOS } from "./scenarios";
 import "./devpanel.css";
 
@@ -15,12 +16,13 @@ const PRESSES: Array<{ label: string; buttons: number[] }> = [
  * Mock controls (dev builds only). Ctrl+Shift+D hides it completely, e.g. for
  * screenshots.
  */
-export function DevPanel({ controller }: { controller: MockController }) {
+export function DevPanel({ controller, profiles }: { controller: MockController; profiles: MockProfiles | null }) {
   const [, refresh] = useReducer((value: number) => value + 1, 0);
   const [open, setOpen] = useState(false);
   const [hidden, setHidden] = useState(() => sessionStorage.getItem("ds5-mock-hidden") === "1");
 
   useEffect(() => controller.subscribe(refresh), [controller]);
+  useEffect(() => profiles?.subscribePanel(refresh), [profiles]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -44,6 +46,7 @@ export function DevPanel({ controller }: { controller: MockController }) {
     <div className="devpanel" data-open={open || undefined}>
       <button type="button" className="devpanel-pill" onClick={() => setOpen((value) => !value)}>
         MOCK · {controller.scenario.id}
+        {profiles ? ` · ${profiles.scenario.id}` : ""}
         {controller.shell === "web" ? " · web" : ""}
       </button>
       {open ? (
@@ -90,6 +93,34 @@ export function DevPanel({ controller }: { controller: MockController }) {
               </button>
             ))}
           </div>
+          {profiles ? (
+            <>
+              <label>
+                Profiles
+                <select value={profiles.scenario.id} onChange={(event) => profiles.setScenario(event.target.value)}>
+                  {PROFILE_SCENARIOS.map((scenario) => (
+                    <option key={scenario.id} value={scenario.id}>
+                      {scenario.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="devpanel-row">
+                <button type="button" onClick={() => profiles.toggleGame()}>
+                  {profiles.running.length > 0 ? "Stop game" : "Run game"}
+                </button>
+                <button type="button" onClick={() => profiles.toggleForeground()}>
+                  {profiles.foreground ? "Focus app" : "Focus game"}
+                </button>
+                <button type="button" onClick={() => profiles.setSuspended(!profiles.suspended)}>
+                  {profiles.suspended ? "Unsuspend" : "Flap-trip"}
+                </button>
+              </div>
+              <div className="devpanel-note">
+                running: {profiles.running.join(", ") || "—"} · front: {profiles.foreground ?? "this app"}
+              </div>
+            </>
+          ) : null}
           <button
             type="button"
             className="devpanel-off"

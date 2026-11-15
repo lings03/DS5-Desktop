@@ -4,7 +4,8 @@
  *
  * Turn on: open the dev server with `?mock` (or `?mock=<scenario id>`; add
  * `&shell=web` for the browser flow). The choice is remembered in
- * localStorage; `?mock=off` turns it off. In `bun tauri dev`, run
+ * localStorage; `?mock=off` turns it off. `&profiles=<scenario id>` picks a game
+ * profile scenario (dev/mockProfiles.ts), which also picks a fitting controller. In `bun tauri dev`, run
  * `localStorage.setItem("ds5-mock", "ds-80")` in the dev tools and reload.
  */
 import type { AppEnvironment } from "@/App";
@@ -14,6 +15,7 @@ import type { DeviceSource, DeviceSourceHandlers } from "@/device/sources";
 import { toast } from "@/ui/toast";
 import { DevPanel } from "./DevPanel";
 import { MockTransport, createMockDongleState, type MockDongleState } from "./mockFirmware";
+import { MockProfiles, PROFILE_SCENARIO_KEY, type SharedSettings } from "./mockProfiles";
 import { findScenario, type Scenario } from "./scenarios";
 
 const MOCK_KEY = "ds5-mock";
@@ -25,6 +27,8 @@ export class MockController {
   private handlers: DeviceSourceHandlers | null = null;
   private transport: MockTransport | null = null;
   private readonly listeners = new Set<() => void>();
+  /** The remap table a profile overlay applies, set by the profile mock. */
+  overlayRemap: () => readonly number[] | null = () => null;
 
   constructor(
     scenarioId: string,
@@ -110,8 +114,11 @@ export class MockController {
     window.setTimeout(() => this.attach(), 1400);
   }
 
+  /** Like the firmware: the report carries what each held button is mapped to. */
   press(buttons: number[]) {
-    this.transport?.press(buttons);
+    const table = this.overlayRemap() ?? this.state.remap;
+    const sent = [...new Set(buttons.map((button) => table[button] ?? button))].filter((button) => button !== 27);
+    this.transport?.press(sent);
   }
 
   failNextWrite() {
@@ -136,7 +143,7 @@ function mockSource(controller: MockController): DeviceSource {
   };
 }
 
-function mockSettingsBackend(): DesktopSettingsBackend {
+function mockSettingsBackend(): DesktopSettingsBackend & { shared: SharedSettings } {
   let settings: DesktopSettings = {
     autostart: true,
     startMinimized: true,
@@ -145,15 +152,19 @@ function mockSettingsBackend(): DesktopSettingsBackend {
     notifyDisconnected: true,
     notifyLowBattery: true,
     notifyChargeComplete: false,
+    notifyProfileSwitch: true,
+    profilesPaused: false,
   };
   const listeners = new Set<(value: DesktopSettings) => void>();
+  const patch = (next: Partial<DesktopSettings>) => {
+    settings = { ...settings, ...next };
+    listeners.forEach((listener) => listener(settings));
+    return settings;
+  };
   return {
+    shared: { get: () => settings, patch },
     get: async () => settings,
-    set: async (next) => {
-      settings = { ...next };
-      listeners.forEach((listener) => listener(settings));
-      return settings;
-    },
+    set: async (next) => patch(next),
     subscribe: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -171,6 +182,7 @@ export function setupMock(): AppEnvironment | null {
   if (requested === "off") {
     localStorage.removeItem(MOCK_KEY);
     localStorage.removeItem(SHELL_KEY);
+    localStorage.removeItem(PROFILE_SCENARIO_KEY);
     return null;
   }
   if (requested !== null) {
@@ -186,11 +198,26 @@ export function setupMock(): AppEnvironment | null {
   }
   const shell = localStorage.getItem(SHELL_KEY) === "web" ? "web" : "desktop";
   const controller = new MockController(scenario, shell);
+  const settings = mockSettingsBackend();
+  const profilesParam = params.get("profiles");
+  if (profilesParam) {
+    localStorage.setItem(PROFILE_SCENARIO_KEY, profilesParam);
+  }
+  // The browser flow has no profiles (they need the desktop app), like production.
+  const profiles =
+    shell === "desktop" ? new MockProfiles(localStorage.getItem(PROFILE_SCENARIO_KEY), controller, settings.shared) : null;
+  if (profiles) {
+    controller.overlayRemap = () => profiles.overlayRemap();
+    if (profiles.scenario.device && profilesParam) {
+      controller.setScenario(profiles.scenario.device);
+    }
+  }
   return {
     source: mockSource(controller),
-    settingsBackend: shell === "desktop" ? mockSettingsBackend() : null,
-    devTools: <DevPanel controller={controller} />,
+    settingsBackend: shell === "desktop" ? settings : null,
+    profilesBackend: profiles?.backend() ?? null,
+    devTools: <DevPanel controller={controller} profiles={profiles} />,
   };
 }
 
-export const MOCK_STORAGE_KEYS = { scenario: MOCK_KEY, shell: SHELL_KEY };
+export const MOCK_STORAGE_KEYS = { scenario: MOCK_KEY, shell: SHELL_KEY, profiles: PROFILE_SCENARIO_KEY };

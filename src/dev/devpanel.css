@@ -56,3 +56,8 @@
 .devpanel-off {
   justify-self: start;
 }
+
+.devpanel-note {
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
