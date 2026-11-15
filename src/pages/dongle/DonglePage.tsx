@@ -1,0 +1,531 @@
+import { useMemo, useState, type ReactNode } from "react";
+import {
+  Activity,
+  ArrowRight,
+  Cpu,
+  Keyboard,
+  Moon,
+  RefreshCw,
+  RotateCcw,
+  Usb,
+  Volume2,
+} from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { useApp } from "@/app/AppContext";
+import { ReconnectBar, UnsavedBar } from "@/components/UnsavedBar";
+import { useDevice, useDrafts } from "@/device/DeviceContext";
+import { needsUsbReconnect } from "@/device/usbReconnect";
+import {
+  DEFAULT_CONFIG,
+  PICO2_W_STATUS_GPIO_PINS,
+  STATUS_GPIO_DISABLED,
+  configsEqual,
+  shouldSuggestSinglePacket,
+  validateConfig,
+  type AudioDeviceSelect,
+  type ConfigBody,
+  type ControllerMode,
+  type LockVolumeMode,
+  type PollingRateMode,
+  type StatusGpioMode,
+} from "@/protocol/config";
+import { Button } from "@/ui/Button";
+import { Group } from "@/ui/Group";
+import { Notice, Tag } from "@/ui/Notice";
+import { Page } from "@/ui/Page";
+import { RangeField } from "@/ui/RangeField";
+import { Segmented } from "@/ui/Segmented";
+import { Select } from "@/ui/Select";
+import { SettingRow, type SettingRowIds } from "@/ui/SettingRow";
+import { Switch } from "@/ui/Switch";
+import { toast } from "@/ui/toast";
+import { DeviceGate } from "@/pages/shared/DeviceGate";
+import { PendingReconnectNotice } from "./PendingReconnectNotice";
+
+export function DonglePage() {
+  const { t } = useTranslation();
+  const device = useDevice();
+  const { config: staged } = useDrafts();
+  const [reconnectOffer, setReconnectOffer] = useState(false);
+  const draft = staged.draft;
+
+  const issues = useMemo(() => (draft ? validateConfig(draft) : []), [draft]);
+  const saving = device.busy === "savingConfig";
+  const editable = staged.editable && device.phase === "ready" && !saving;
+
+  const save = async () => {
+    if (!draft) {
+      return;
+    }
+    const usbChanged = staged.changed.some(needsUsbReconnect);
+    const result = await device.saveConfig(draft);
+    if (!result.ok) {
+      return;
+    }
+    if (result.rejected.length > 0) {
+      toast.error(
+        t("dongle.rejected", {
+          fields: result.rejected.map((field) => t(`dongle.${field}.label`)).join(t("common.listSeparator")),
+        }),
+        { id: "config-rejected" },
+      );
+    } else {
+      toast.success(t("staged.saved"), { id: "config-saved" });
+    }
+    setReconnectOffer(usbChanged);
+  };
+
+  const showReconnect = reconnectOffer && !staged.dirty && device.pendingUsbFields.length > 0;
+  const footer = staged.dirty ? (
+    <UnsavedBar
+      count={staged.changed.length}
+      saving={saving}
+      onSave={() => void save()}
+      onDiscard={staged.discard}
+      blockedReason={
+        !staged.editable
+          ? t("staged.blockedDisconnected")
+          : issues.length > 0
+            ? issues.map((issue) => t(`validation.${issue.field}`)).join(" · ")
+            : null
+      }
+    />
+  ) : showReconnect ? (
+    <ReconnectBar
+      fields={device.pendingUsbFields.map((field) => t(`dongle.${field}.label`))}
+      busy={device.busy === "reconnecting"}
+      onReconnect={() => {
+        void device.reconnectUsb().then((ok) => ok && setReconnectOffer(false));
+      }}
+      onDismiss={() => setReconnectOffer(false)}
+    />
+  ) : null;
+
+  return (
+    <Page
+      title={t("dongle.title")}
+      description={t("dongle.description")}
+      footer={footer}
+      actions={
+        draft ? (
+          <>
+            <Button
+              variant="subtle"
+              icon={RefreshCw}
+              iconOnly
+              aria-label={t("dongle.reload")}
+              title={t("dongle.reload")}
+              onClick={() => void device.reload()}
+              loading={device.busy === "reloading"}
+              disabled={!editable || staged.dirty}
+            />
+            <Button
+              variant="subtle"
+              icon={RotateCcw}
+              onClick={() => staged.edit({ ...DEFAULT_CONFIG })}
+              disabled={!editable || configsEqual(draft, DEFAULT_CONFIG)}
+              title={t("dongle.restoreDefaultsHint")}
+            >
+              {t("dongle.restoreDefaults")}
+            </Button>
+          </>
+        ) : null
+      }
+    >
+      <DeviceGate hasDraft={draft !== null} dirtyCount={staged.changed.length}>
+        {draft ? (
+          <DongleForm
+            draft={draft}
+            changed={staged.changed}
+            disabled={!editable}
+            onChange={(next) => staged.edit(next)}
+          />
+        ) : null}
+      </DeviceGate>
+    </Page>
+  );
+}
+
+interface DongleFormProps {
+  draft: ConfigBody;
+  changed: readonly string[];
+  disabled: boolean;
+  onChange: (next: ConfigBody) => void;
+}
+
+function DongleForm({ draft, changed, disabled, onChange }: DongleFormProps) {
+  const { t } = useTranslation();
+  const { navigate } = useApp();
+  const changedSet = new Set(changed);
+  const set = <K extends keyof ConfigBody>(field: K, value: ConfigBody[K]) => onChange({ ...draft, [field]: value });
+
+  /** Label, description, details and tags of a config field from the locale. */
+  const row = <K extends keyof ConfigBody>(
+    field: K,
+    control: (ids: SettingRowIds) => ReactNode,
+    options: { layout?: "inline" | "stacked"; details?: boolean; children?: ReactNode; disabled?: boolean } = {},
+  ) => (
+    <SettingRow
+      key={field}
+      label={t(`dongle.${field}.label`)}
+      description={t(`dongle.${field}.description`)}
+      details={options.details ? <p className="details-text">{t(`dongle.${field}.details`)}</p> : undefined}
+      tags={needsUsbReconnect(field) ? <UsbTag /> : null}
+      changed={changedSet.has(field)}
+      disabled={disabled || options.disabled}
+      layout={options.layout}
+      control={control}
+    >
+      {options.children}
+    </SettingRow>
+  );
+
+  const audioOptions = (["auto", "builtin", "headphone", "disabled"] as const).map((key, value) => ({
+    value: value as AudioDeviceSelect,
+    label: t(`dongle.audioDevice.${key}`),
+  }));
+  const keyboardImplied = !draft.enableKeyboard && (draft.enableWake || draft.sleepOnDock);
+  const gpioDisabled = draft.statusGpioPin === STATUS_GPIO_DISABLED;
+
+  return (
+    <div className="stack-lg">
+      <PendingReconnectNotice />
+
+      <Group title={t("dongle.groups.usb")} icon={Usb} flush id="dongle-usb">
+        {row(
+          "controllerMode",
+          (ids) => (
+            <Segmented<ControllerMode>
+              value={draft.controllerMode}
+              onChange={(value) => set("controllerMode", value)}
+              disabled={disabled}
+              aria-labelledby={ids.labelId}
+              aria-describedby={ids.descriptionId}
+              options={[
+                { value: 2, label: t("dongle.controllerMode.auto") },
+                { value: 0, label: t("device.modelDualSense") },
+                { value: 1, label: t("device.modelDualSenseEdge") },
+              ]}
+            />
+          ),
+          {
+            layout: "stacked",
+            details: true,
+            children:
+              draft.controllerMode !== 2 ? (
+                <Notice
+                  tone="warning"
+                  className="row-notice"
+                  actions={
+                    <Button size="sm" variant="secondary" icon={ArrowRight} onClick={() => navigate("profiles")}>
+                      {t("nav.profiles")}
+                    </Button>
+                  }
+                >
+                  {t("dongle.controllerMode.forcedWarning", {
+                    model: t(draft.controllerMode === 1 ? "device.modelDualSenseEdge" : "device.modelDualSense"),
+                  })}
+                </Notice>
+              ) : null,
+          },
+        )}
+        {row(
+          "pollingRateMode",
+          (ids) => (
+            <Segmented<PollingRateMode>
+              value={draft.pollingRateMode}
+              onChange={(value) => set("pollingRateMode", value)}
+              disabled={disabled}
+              aria-labelledby={ids.labelId}
+              aria-describedby={ids.descriptionId}
+              options={[
+                { value: 0, label: "250 Hz" },
+                { value: 1, label: "500 Hz" },
+                { value: 2, label: "1000 Hz" },
+                { value: 3, label: t("dongle.pollingRateMode.realTime") },
+              ]}
+            />
+          ),
+          { layout: "stacked", details: true },
+        )}
+        {row(
+          "enableUsbSn",
+          (ids) => (
+            <Switch
+              checked={draft.enableUsbSn}
+              onChange={(value) => set("enableUsbSn", value)}
+              disabled={disabled}
+              aria-labelledby={ids.labelId}
+              aria-describedby={ids.descriptionId}
+            />
+          ),
+          { details: true },
+        )}
+      </Group>
+
+      <Group title={t("dongle.groups.audio")} icon={Volume2} flush id="dongle-audio">
+        {row("speakerSelect", (ids) => (
+          <Select<AudioDeviceSelect>
+            value={draft.speakerSelect}
+            options={audioOptions}
+            onChange={(value) => set("speakerSelect", value)}
+            disabled={disabled}
+            aria-labelledby={ids.labelId}
+            aria-describedby={ids.descriptionId}
+          />
+        ))}
+        {row("micSelect", (ids) => (
+          <Select<AudioDeviceSelect>
+            value={draft.micSelect}
+            options={audioOptions}
+            onChange={(value) => set("micSelect", value)}
+            disabled={disabled}
+            aria-labelledby={ids.labelId}
+            aria-describedby={ids.descriptionId}
+          />
+        ))}
+        {row("speakerGain", (ids) => (
+          <RangeField
+            value={draft.speakerGain}
+            min={0}
+            max={7}
+            step={1}
+            onChange={(value) => set("speakerGain", value)}
+            disabled={disabled}
+            describeValue={(value) => (value === 0 ? t("common.auto") : null)}
+            aria-labelledby={ids.labelId}
+            aria-describedby={ids.descriptionId}
+          />
+        ))}
+        {row(
+          "lockVolume",
+          (ids) => (
+            <Select<LockVolumeMode>
+              value={draft.lockVolume}
+              options={[
+                { value: 0, label: t("dongle.lockVolume.off") },
+                { value: 1, label: t("dongle.lockVolume.game") },
+                { value: 2, label: t("dongle.lockVolume.system") },
+              ]}
+              onChange={(value) => set("lockVolume", value)}
+              disabled={disabled}
+              aria-labelledby={ids.labelId}
+              aria-describedby={ids.descriptionId}
+            />
+          ),
+          { details: true },
+        )}
+        {row(
+          "audioBufferLength",
+          (ids) => (
+            <RangeField
+              value={draft.audioBufferLength}
+              min={16}
+              max={128}
+              step={1}
+              unit={t("dongle.audioBufferLength.unit")}
+              onChange={(value) => set("audioBufferLength", value)}
+              disabled={disabled}
+              aria-labelledby={ids.labelId}
+              aria-describedby={ids.descriptionId}
+            />
+          ),
+          {
+            details: true,
+            children: shouldSuggestSinglePacket(draft) ? (
+              <Notice
+                tone="warning"
+                className="row-notice"
+                actions={
+                  <Button size="sm" onClick={() => set("packetMode", 1)} disabled={disabled}>
+                    {t("dongle.packetMode.enable")}
+                  </Button>
+                }
+              >
+                {t("dongle.packetMode.suggestion")}
+              </Notice>
+            ) : null,
+          },
+        )}
+        {row(
+          "packetMode",
+          (ids) => (
+            <Switch
+              checked={draft.packetMode === 1}
+              onChange={(value) => set("packetMode", value ? 1 : 0)}
+              disabled={disabled}
+              aria-labelledby={ids.labelId}
+              aria-describedby={ids.descriptionId}
+            />
+          ),
+          { details: true },
+        )}
+      </Group>
+
+      <Group title={t("dongle.groups.haptics")} icon={Activity} flush id="dongle-haptics">
+        {row("hapticsGain", (ids) => (
+          <RangeField
+            value={draft.hapticsGain}
+            min={1}
+            max={2}
+            step={0.05}
+            fractionDigits={2}
+            unit="×"
+            onChange={(value) => set("hapticsGain", value)}
+            disabled={disabled}
+            describeValue={(value) => (Math.abs(value - 1) < 0.001 ? t("common.default") : null)}
+            aria-labelledby={ids.labelId}
+            aria-describedby={ids.descriptionId}
+          />
+        ))}
+        {row(
+          "triggerReduce",
+          (ids) => (
+            <RangeField
+              value={draft.triggerReduce}
+              min={0}
+              max={10}
+              step={1}
+              onChange={(value) => set("triggerReduce", value)}
+              disabled={disabled}
+              describeValue={(value) => (value === 0 ? t("common.auto") : null)}
+              aria-labelledby={ids.labelId}
+              aria-describedby={ids.descriptionId}
+            />
+          ),
+          { details: true },
+        )}
+      </Group>
+
+      <Group title={t("dongle.groups.power")} icon={Moon} flush id="dongle-power">
+        {row("inactiveTime", (ids) => (
+          <RangeField
+            value={draft.inactiveTime}
+            min={0}
+            max={60}
+            step={1}
+            unit={t("dongle.inactiveTime.unit")}
+            onChange={(value) => set("inactiveTime", value)}
+            disabled={disabled}
+            describeValue={(value) => (value === 0 ? t("dongle.inactiveTime.never") : null)}
+            aria-labelledby={ids.labelId}
+            aria-describedby={ids.descriptionId}
+          />
+        ))}
+        {row("disconnectOnDock", (ids) => (
+          <Switch
+            checked={draft.disconnectOnDock}
+            onChange={(value) => set("disconnectOnDock", value)}
+            disabled={disabled}
+            aria-labelledby={ids.labelId}
+            aria-describedby={ids.descriptionId}
+          />
+        ))}
+        {row(
+          "sleepOnDock",
+          (ids) => (
+            <Switch
+              checked={draft.sleepOnDock}
+              onChange={(value) => set("sleepOnDock", value)}
+              disabled={disabled}
+              aria-labelledby={ids.labelId}
+              aria-describedby={ids.descriptionId}
+            />
+          ),
+          { details: true },
+        )}
+        {row(
+          "enableWake",
+          (ids) => (
+            <Switch
+              checked={draft.enableWake}
+              onChange={(value) => set("enableWake", value)}
+              disabled={disabled}
+              aria-labelledby={ids.labelId}
+              aria-describedby={ids.descriptionId}
+            />
+          ),
+          { details: true },
+        )}
+      </Group>
+
+      <Group title={t("dongle.groups.keyboard")} icon={Keyboard} flush id="dongle-keyboard">
+        {row(
+          "enableKeyboard",
+          (ids) => (
+            <Switch
+              checked={draft.enableKeyboard}
+              onChange={(value) => set("enableKeyboard", value)}
+              disabled={disabled}
+              aria-labelledby={ids.labelId}
+              aria-describedby={ids.descriptionId}
+            />
+          ),
+          {
+            details: true,
+            children: keyboardImplied ? (
+              <Notice tone="info" className="row-notice">
+                {t("dongle.enableKeyboard.implied")}
+              </Notice>
+            ) : null,
+          },
+        )}
+      </Group>
+
+      <Group title={t("dongle.groups.hardware")} icon={Cpu} flush id="dongle-hardware">
+        {row("disablePicoLed", (ids) => (
+          <Switch
+            checked={!draft.disablePicoLed}
+            onChange={(value) => set("disablePicoLed", !value)}
+            disabled={disabled}
+            aria-labelledby={ids.labelId}
+            aria-describedby={ids.descriptionId}
+          />
+        ))}
+        {row(
+          "statusGpioPin",
+          (ids) => (
+            <Select<number>
+              value={draft.statusGpioPin}
+              options={[
+                { value: STATUS_GPIO_DISABLED, label: t("dongle.statusGpioPin.off") },
+                ...PICO2_W_STATUS_GPIO_PINS.map((pin) => ({ value: pin, label: `GPIO ${pin}`, group: "Pico 2 W" })),
+              ]}
+              onChange={(value) => set("statusGpioPin", value)}
+              disabled={disabled}
+              aria-labelledby={ids.labelId}
+              aria-describedby={ids.descriptionId}
+            />
+          ),
+          { details: true },
+        )}
+        {row(
+          "statusGpioMode",
+          (ids) => (
+            <Select<StatusGpioMode>
+              value={draft.statusGpioMode}
+              options={[
+                { value: 0, label: t("dongle.statusGpioMode.connected") },
+                { value: 1, label: t("dongle.statusGpioMode.pulse") },
+              ]}
+              onChange={(value) => set("statusGpioMode", value)}
+              disabled={disabled || gpioDisabled}
+              aria-labelledby={ids.labelId}
+              aria-describedby={ids.descriptionId}
+            />
+          ),
+          { disabled: gpioDisabled },
+        )}
+      </Group>
+    </div>
+  );
+}
+
+function UsbTag() {
+  const { t } = useTranslation();
+  return (
+    <Tag tone="neutral" icon={RefreshCw} title={t("usb.tagHint")}>
+      {t("usb.tag")}
+    </Tag>
+  );
+}
