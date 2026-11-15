@@ -141,7 +141,7 @@ fn on_device_event(app: &AppHandle, event: DeviceEvent) {
         DeviceEvent::Connected(info) => {
             let controller = ControllerState::from_info(info);
             shell.set_controller(controller.clone());
-            tray::refresh(app);
+            tray::refresh_later(app);
             let announce = notifier.0.lock().map(|mut n| {
                 n.battery.reset();
                 if let Some(battery) = controller.battery() {
@@ -157,7 +157,7 @@ fn on_device_event(app: &AppHandle, event: DeviceEvent) {
         }
         DeviceEvent::Disconnected { expected } => {
             shell.set_controller(ControllerState::default());
-            tray::refresh(app);
+            tray::refresh_later(app);
             if let Ok(mut n) = notifier.0.lock() {
                 n.battery.reset();
                 n.connection.on_disconnected(Instant::now(), *expected);
@@ -168,7 +168,7 @@ fn on_device_event(app: &AppHandle, event: DeviceEvent) {
             let mut controller = shell.controller();
             controller.status = Some(status.clone());
             shell.set_controller(controller.clone());
-            tray::refresh(app);
+            tray::refresh_later(app);
             let alert = status
                 .battery
                 .and_then(|battery| notifier.0.lock().ok().and_then(|mut n| n.battery.update(&battery)));

@@ -114,6 +114,16 @@ pub fn refresh(app: &AppHandle) {
     let _ = tray.icon.set_tooltip(Some(tooltip));
 }
 
+/// [`refresh`] from a background thread. Menu updates run on the main thread
+/// and a direct call waits for it; Quit holds the main thread while the
+/// profile engine and the device worker finish, so they must never wait back.
+pub fn refresh_later(app: &AppHandle) {
+    let handle = app.clone();
+    if let Err(error) = app.run_on_main_thread(move || refresh(&handle)) {
+        log::warn!("tray refresh failed: {error}");
+    }
+}
+
 pub fn set_autostart(app: &AppHandle, enabled: bool) -> Result<(), String> {
     let launcher = app.autolaunch();
     let result = if enabled { launcher.enable() } else { launcher.disable() };

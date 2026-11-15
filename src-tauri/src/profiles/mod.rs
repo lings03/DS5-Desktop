@@ -271,10 +271,7 @@ impl Service {
         }
         // Menu updates wait for the main thread; never block this thread on
         // it (Quit blocks the main thread while it waits for us).
-        let app = self.app.clone();
-        if let Err(error) = self.app.run_on_main_thread(move || crate::tray::refresh(&app)) {
-            log::warn!("tray refresh failed: {error}");
-        }
+        crate::tray::refresh_later(&self.app);
         for announcement in self.announcer.update(previous.as_ref(), &state) {
             announce(&self.app, announcement);
         }
