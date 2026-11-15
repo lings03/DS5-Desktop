@@ -2,6 +2,7 @@ import { useRef, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useDrafts } from "@/device/DeviceContext";
 import { LINKS } from "@/desktop/links";
+import { useProfiles } from "@/profiles/ProfilesContext";
 import { ExternalLink } from "@/ui/ExternalLink";
 import { cx } from "@/ui/cx";
 import { NAV_APP, NAV_MAIN, hrefFor, type NavItem, type Route } from "./routes";
@@ -10,12 +11,14 @@ import { SidebarStatus } from "./SidebarStatus";
 export function Sidebar({ route, onNavigate }: { route: Route; onNavigate: (route: Route) => void }) {
   const { t } = useTranslation();
   const drafts = useDrafts();
+  const profiles = useProfiles();
   const listRef = useRef<HTMLElement>(null);
 
   const unsaved: Partial<Record<Route, number>> = {
     buttons: drafts.remap.changed.length,
     shortcuts: drafts.shortcuts.changed.length,
     dongle: drafts.config.changed.length,
+    profiles: profiles.draftDirty ? 1 : 0,
   };
 
   // Up/Down walk the navigation like a list box; Tab still leaves it.

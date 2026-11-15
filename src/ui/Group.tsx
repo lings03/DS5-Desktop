@@ -11,12 +11,24 @@ export interface GroupProps {
   className?: string;
   /** Rows without the card frame's padding (setting rows bring their own). */
   flush?: boolean;
+  /** No card at all: the content brings its own (editors). */
+  bare?: boolean;
   id?: string;
   children: ReactNode;
 }
 
 /** A titled card. Setting rows inside are separated by hairlines. */
-export function Group({ title, description, icon: Icon, actions, className, flush = false, id, children }: GroupProps) {
+export function Group({
+  title,
+  description,
+  icon: Icon,
+  actions,
+  className,
+  flush = false,
+  bare = false,
+  id,
+  children,
+}: GroupProps) {
   return (
     <section className={cx("group", className)} aria-labelledby={title && id ? `${id}-title` : undefined} id={id}>
       {title ? (
@@ -33,7 +45,7 @@ export function Group({ title, description, icon: Icon, actions, className, flus
           {actions ? <div className="group-actions">{actions}</div> : null}
         </header>
       ) : null}
-      <div className={cx("card", flush ? "card-flush" : "card-padded")}>{children}</div>
+      {bare ? children : <div className={cx("card", flush ? "card-flush" : "card-padded")}>{children}</div>}
     </section>
   );
 }

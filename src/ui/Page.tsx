@@ -4,6 +4,8 @@ import { cx } from "./cx";
 export interface PageProps {
   title: ReactNode;
   description?: ReactNode;
+  /** Above the title, e.g. a link back to a list. */
+  leading?: ReactNode;
   /** Right side of the header. */
   actions?: ReactNode;
   /** Pinned to the bottom of the viewport while the page scrolls (unsaved bar). */
@@ -14,11 +16,12 @@ export interface PageProps {
   children: ReactNode;
 }
 
-export function Page({ title, description, actions, footer, wide = false, className, children }: PageProps) {
+export function Page({ title, description, leading, actions, footer, wide = false, className, children }: PageProps) {
   return (
     <div className={cx("page", wide && "page-wide", className)}>
       <header className="page-header">
         <div className="page-heading">
+          {leading ? <div className="page-leading">{leading}</div> : null}
           <h1 tabIndex={-1} data-page-title>
             {title}
           </h1>

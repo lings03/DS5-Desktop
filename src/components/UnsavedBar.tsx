@@ -12,13 +12,27 @@ export interface UnsavedBarProps {
   onDiscard: () => void;
   /** Why saving is not possible right now (invalid draft, no dongle); disables the button. */
   blockedReason?: string | null;
+  /** Replaces the "n unsaved changes" text. */
+  message?: string;
+  /** Replaces "Apply & save" and its hint (saving somewhere other than the dongle). */
+  saveLabel?: string;
+  saveHint?: string;
 }
 
 /**
  * The staged-edit bar: appears once there is something to apply. Ctrl+S
  * applies, like any desktop editor.
  */
-export function UnsavedBar({ count, saving, onSave, onDiscard, blockedReason = null }: UnsavedBarProps) {
+export function UnsavedBar({
+  count,
+  saving,
+  onSave,
+  onDiscard,
+  blockedReason = null,
+  message,
+  saveLabel,
+  saveHint,
+}: UnsavedBarProps) {
   const { t } = useTranslation();
   const visible = count > 0;
   const saveRef = useRef(onSave);
@@ -50,7 +64,7 @@ export function UnsavedBar({ count, saving, onSave, onDiscard, blockedReason = n
       <div className="action-bar-text" aria-live="polite">
         <span className="changed-dot" aria-hidden="true" />
         <span>
-          <strong>{t("staged.unsavedCount", { count })}</strong>
+          <strong>{message ?? t("staged.unsavedCount", { count })}</strong>
           {blockedReason ? <span className="action-bar-sub">{blockedReason}</span> : null}
         </span>
       </div>
@@ -63,9 +77,9 @@ export function UnsavedBar({ count, saving, onSave, onDiscard, blockedReason = n
           onClick={onSave}
           loading={saving}
           disabled={Boolean(blockedReason)}
-          title={blockedReason ?? t("staged.saveHint")}
+          title={blockedReason ?? saveHint ?? t("staged.saveHint")}
         >
-          {t("staged.save")}
+          {saveLabel ?? t("staged.save")}
         </Button>
       </div>
     </div>
