@@ -3,8 +3,13 @@ import { EVENT_SETTINGS_CHANGED, desktopApi, onDesktopEvent, type DesktopSetting
 /** Where the desktop-only settings live; the dev mock swaps in an in-memory one. */
 export interface DesktopSettingsBackend {
   get(): Promise<DesktopSettings>;
-  set(settings: DesktopSettings): Promise<DesktopSettings>;
-  /** The tray can change autostart too. */
+  /**
+   * Changes only the fields in `patch` and resolves with all settings. A
+   * partial write cannot undo a change made elsewhere meanwhile (the tray's
+   * pause item, autostart).
+   */
+  set(patch: Partial<DesktopSettings>): Promise<DesktopSettings>;
+  /** The tray can change autostart and the profile pause too. */
   subscribe(listener: (settings: DesktopSettings) => void): () => void;
   previewFlyout(): Promise<void>;
 }

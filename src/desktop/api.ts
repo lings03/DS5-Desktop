@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type { DongleStatus } from "../protocol/status";
+import type { ProfileFlyoutFields, ProfileFlyoutKind, ProfileShellStrings } from "./profilesApi";
 
 /**
  * Typed wrappers for the desktop backend (src-tauri). Command and event names
@@ -41,10 +42,14 @@ export interface DesktopSettings {
   notifyDisconnected: boolean;
   notifyLowBattery: boolean;
   notifyChargeComplete: boolean;
+  /** Flyouts for game profile activated / deactivated / switching suspended. */
+  notifyProfileSwitch: boolean;
+  /** Master pause for per-game switching (also in the tray menu). */
+  profilesPaused: boolean;
 }
 
 /** Translated strings the Rust side needs for the tray menu and tooltip. */
-export interface ShellStrings {
+export interface ShellStrings extends Partial<ProfileShellStrings> {
   appName: string;
   trayOpen: string;
   trayQuit: string;
@@ -56,9 +61,15 @@ export interface ShellStrings {
   full: string;
 }
 
-export type FlyoutKind = "connected" | "disconnected" | "batteryLow" | "batteryCritical" | "chargeComplete";
+export type FlyoutKind =
+  | "connected"
+  | "disconnected"
+  | "batteryLow"
+  | "batteryCritical"
+  | "chargeComplete"
+  | ProfileFlyoutKind;
 
-export interface FlyoutPayload {
+export interface FlyoutPayload extends Partial<ProfileFlyoutFields> {
   kind: FlyoutKind;
   /** Physical controller model, when known. */
   model: "dualsense" | "dualsense-edge" | null;
@@ -76,7 +87,8 @@ export const desktopApi = {
   startInputReports: () => invoke<void>("start_input_reports"),
   stopInputReports: () => invoke<void>("stop_input_reports"),
   getSettings: () => invoke<DesktopSettings>("get_desktop_settings"),
-  setSettings: (settings: DesktopSettings) => invoke<DesktopSettings>("set_desktop_settings", { settings }),
+  /** Merges `patch` into the stored settings (fields left out keep their value). */
+  setSettings: (patch: Partial<DesktopSettings>) => invoke<DesktopSettings>("set_desktop_settings", { settings: patch }),
   setShellStrings: (strings: ShellStrings) => invoke<void>("set_shell_strings", { strings }),
   previewFlyout: () => invoke<void>("preview_flyout"),
   flyoutPending: () => invoke<FlyoutPayload | null>("flyout_pending"),

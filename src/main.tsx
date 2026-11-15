@@ -5,6 +5,7 @@ import "./i18n";
 import { createDesktopSource, createWebHidSource } from "./device/sources";
 import { isDesktopRuntime, isFlyoutWindow } from "./desktop/runtime";
 import { tauriSettingsBackend } from "./desktop/settingsBackend";
+import { tauriProfilesBackend } from "./desktop/profilesBackend";
 import { initPwa } from "./pwa";
 import "./styles/index.css";
 
@@ -36,6 +37,7 @@ async function boot() {
   environment ??= {
     source: desktop ? createDesktopSource() : createWebHidSource(),
     settingsBackend: desktop ? tauriSettingsBackend : null,
+    profilesBackend: desktop ? tauriProfilesBackend : null,
   };
 
   if (!desktop) {

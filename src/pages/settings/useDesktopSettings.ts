@@ -41,10 +41,9 @@ export function useDesktopSettings(): DesktopSettingsState {
       if (!backend || !settings) {
         return;
       }
-      const next = { ...settings, [key]: value };
-      setSettings(next);
+      setSettings({ ...settings, [key]: value });
       backend
-        .set(next)
+        .set({ [key]: value } as Partial<DesktopSettings>)
         .then(setSettings)
         .catch((cause) => {
           toast.error(t("settings.saveFailed", { message: String(cause) }), { id: "desktop-settings" });
