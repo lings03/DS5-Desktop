@@ -415,3 +415,10 @@
 .group-credit .card {
   border-color: color-mix(in srgb, var(--accent) 28%, var(--border));
 }
+
+/* Long labels (fr, ru) need the full width at the minimum window size. */
+@media (max-width: 1040px) {
+  .quick-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

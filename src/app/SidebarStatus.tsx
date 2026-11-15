@@ -14,7 +14,10 @@ export function SidebarStatus({ onOpen }: { onOpen: () => void }) {
   const device = useDevice();
   const { phase, identity, status } = device;
   const { state } = useProfiles();
-  const active = state && state.enabled && !state.paused ? (state.identityProfileName ?? state.mappingProfileName) : null;
+  const active =
+    state && state.enabled && !state.paused && state.firmware !== "unsupported"
+      ? (state.identityProfileName ?? state.mappingProfileName)
+      : null;
 
   if (phase === "unsupported") {
     return (

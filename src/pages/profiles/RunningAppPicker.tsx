@@ -73,7 +73,7 @@ export function RunningAppPicker({ isAdded, onAdd, onClose }: RunningAppPickerPr
           placeholder={t("profiles.picker.searchPlaceholder")}
           onChange={(event) => setQuery(event.target.value)}
           aria-controls={`${id}-list`}
-          autoFocus
+          data-autofocus=""
           spellCheck={false}
         />
       </label>

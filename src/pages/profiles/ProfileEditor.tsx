@@ -61,6 +61,21 @@ export function ProfileEditor({ draft }: { draft: ProfileDraft }) {
   const saved = config?.profiles.find((profile) => profile.id === draft.id) ?? null;
   const changes = useMemo(() => draftChanges(draft, saved), [draft, saved]);
   const issues = useMemo(() => checkDraft(draft), [draft]);
+  const [nameTouched, setNameTouched] = useState(false);
+  // A new profile does not start out scolded: its name error waits until the
+  // name was typed in (and emptied), the "changes nothing" hint until a program
+  // was added. The save bar still says what is missing.
+  const shownIssues = useMemo(
+    () =>
+      issues.filter((issue) =>
+        issue.field === "name"
+          ? !draft.isNew || nameTouched
+          : issue.key === "profiles.issues.doesNothing"
+            ? !draft.isNew || draft.executables.length > 0
+            : true,
+      ),
+    [draft.executables.length, draft.isNew, issues, nameTouched],
+  );
   const backendIssues = profiles.draftIssues;
   const dirty = changes.length > 0;
   const blocking = issues.find((issue) => issue.blocking);
@@ -148,7 +163,7 @@ export function ProfileEditor({ draft }: { draft: ProfileDraft }) {
           ) : null}
         </Notice>
       ) : null}
-      {issues
+      {shownIssues
         .filter((issue) => issue.field === "general")
         .map((issue) => (
           <Notice key={issue.key} tone="neutral">
@@ -169,13 +184,16 @@ export function ProfileEditor({ draft }: { draft: ProfileDraft }) {
                 value={draft.name}
                 maxLength={160}
                 placeholder={t("profiles.editor.namePlaceholder")}
-                onChange={(event) => edit({ ...draft, name: event.target.value })}
+                onChange={(event) => {
+                  setNameTouched(true);
+                  edit({ ...draft, name: event.target.value });
+                }}
                 aria-labelledby={ids.labelId}
-                aria-invalid={fieldIssues(issues, backendIssues, "name").length > 0 || undefined}
+                aria-invalid={fieldIssues(shownIssues, backendIssues, "name").length > 0 || undefined}
                 autoFocus={draft.isNew}
                 spellCheck={false}
               />
-              <FieldErrors issues={issues} backendIssues={backendIssues} field="name" t={t} />
+              <FieldErrors issues={shownIssues} backendIssues={backendIssues} field="name" t={t} />
             </div>
           )}
         />
@@ -194,7 +212,7 @@ export function ProfileEditor({ draft }: { draft: ProfileDraft }) {
         />
       </Group>
 
-      <ExecutablesSection draft={draft} onChange={edit} issues={issues} backendIssues={backendIssues} changed={!draft.isNew && changes.includes("executables")} />
+      <ExecutablesSection draft={draft} onChange={edit} issues={shownIssues} backendIssues={backendIssues} changed={!draft.isNew && changes.includes("executables")} />
 
       <IdentitySection
         value={draft.identity}
@@ -231,7 +249,7 @@ export function ProfileEditor({ draft }: { draft: ProfileDraft }) {
               same={Boolean(device.remap && device.remap.every((value, index) => draft.remap?.[index] === value))}
               t={t}
             />
-            <FieldErrors issues={issues} backendIssues={backendIssues} field="remap" t={t} />
+            <FieldErrors issues={shownIssues} backendIssues={backendIssues} field="remap" t={t} />
             <RemapEditorBound value={draft.remap} onChange={(remap) => edit({ ...draft, remap })} realModel={realModel} />
           </div>
         ) : (
@@ -252,7 +270,7 @@ export function ProfileEditor({ draft }: { draft: ProfileDraft }) {
             aria-label={t("profiles.editor.shortcuts")}
             onChange={(mode) => edit(withCustomShortcuts(draft, mode === "custom", () => startingShortcuts(device.shortcuts)))}
             options={[
-              { value: "global", label: t("profiles.editor.useGlobal") },
+              { value: "global", label: t("profiles.editor.useGlobalShortcuts") },
               { value: "custom", label: t("profiles.editor.custom") },
             ]}
           />
@@ -266,7 +284,7 @@ export function ProfileEditor({ draft }: { draft: ProfileDraft }) {
               same={Boolean(device.shortcuts && shortcutSlotsEqual(device.shortcuts, draft.shortcuts))}
               t={t}
             />
-            <FieldErrors issues={issues} backendIssues={backendIssues} field="shortcuts" t={t} />
+            <FieldErrors issues={shownIssues} backendIssues={backendIssues} field="shortcuts" t={t} />
             <ShortcutsEditor
               value={draft.shortcuts}
               onChange={(shortcuts) => edit({ ...draft, shortcuts })}

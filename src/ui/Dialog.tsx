@@ -18,7 +18,8 @@ export interface DialogProps {
 
 /**
  * A modal dialog on the native <dialog> element: focus stays inside, Esc
- * closes, the page behind is inert. Mount it to open it.
+ * closes, the page behind is inert. Mount it to open it. The element marked
+ * `data-autofocus` gets focus first.
  */
 export function Dialog({ title, description, onClose, actions, size = "sm", className, children }: DialogProps) {
   const { t } = useTranslation();
@@ -39,6 +40,9 @@ export function Dialog({ title, description, onClose, actions, size = "sm", clas
     if (!dialog.open) {
       dialog.showModal?.();
     }
+    // showModal focuses the first control (the close button); a dialog that
+    // names its default control with data-autofocus gets that one instead.
+    dialog.querySelector<HTMLElement>("[data-autofocus]")?.focus();
     return () => {
       dialog.close?.();
       // Back to whatever opened it, if it is still there.
@@ -112,7 +116,7 @@ export function ConfirmDialog({
       actions={
         <>
           {/* A destructive choice is never the default one. */}
-          <Button variant="subtle" onClick={onCancel} disabled={busy} autoFocus={tone === "danger"}>
+          <Button variant="subtle" onClick={onCancel} disabled={busy} data-autofocus={tone === "danger" ? "" : undefined}>
             {cancelLabel}
           </Button>
           {alternative ? (
@@ -125,7 +129,7 @@ export function ConfirmDialog({
             onClick={onConfirm}
             loading={busy}
             disabled={alternative?.loading}
-            autoFocus={tone !== "danger"}
+            data-autofocus={tone !== "danger" ? "" : undefined}
           >
             {confirmLabel}
           </Button>

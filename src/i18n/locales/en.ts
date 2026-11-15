@@ -574,6 +574,7 @@ export const en = {
       shortcuts: "Shortcuts",
       mappingDescription: "Applies while the game's window is in front.",
       useGlobal: "Use the global mapping",
+      useGlobalShortcuts: "Use the global shortcuts",
       custom: "Custom for this game",
       globalButtonsHint: "This game uses the buttons from the Buttons page.",
       globalShortcutsHint: "This game uses the shortcuts from the Shortcuts page.",

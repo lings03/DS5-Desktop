@@ -445,7 +445,8 @@ export type LiveBadge =
   | { kind: "mapping" };
 
 export function liveBadges(state: ProfileEngineState | null, profileId: string): LiveBadge[] {
-  if (!state || !state.enabled || state.paused) return [];
+  // Firmware without the runtime profile applies nothing, so nothing is "live".
+  if (!state || !state.enabled || state.paused || state.firmware === "unsupported") return [];
   const badges: LiveBadge[] = [];
   if (state.identityProfileId === profileId) {
     if (state.identityLingering) {

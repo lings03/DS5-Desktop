@@ -284,6 +284,7 @@ describe("live state", () => {
     expect(liveBadges(mapping, "m")).toEqual([{ kind: "mapping" }]);
     expect(liveBadges({ ...emulating, paused: true }, "a")).toEqual([]);
     expect(liveBadges({ ...emulating, enabled: false }, "a")).toEqual([]);
+    expect(liveBadges({ ...emulating, firmware: "unsupported" }, "a")).toEqual([]);
   });
 
   test("the controller's own model is a no-op identity", () => {

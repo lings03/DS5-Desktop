@@ -41,23 +41,24 @@ export function ProfileList({ config, onAdd, onEdit }: ProfileListProps) {
   const [pendingDelete, setPendingDelete] = useState<GameProfile | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [announcement, setAnnouncement] = useState("");
-  const focusAfter = useRef<{ id: string; control: string } | null>(null);
+  /** Where keyboard focus goes once the saved list has the row at `index`. */
+  const focusAfter = useRef<{ id: string; control: string; index: number } | null>(null);
   const rows = useRef(new Map<string, HTMLLIElement>());
   const list = config.profiles;
 
-  // Keeps keyboard focus on the moved row's control after a reorder re-renders.
+  // Keeps keyboard focus on the moved row once the saved order arrives. A
+  // control that became disabled (moved to the top or bottom) hands focus to
+  // the other arrow, else to the name.
   useEffect(() => {
     const target = focusAfter.current;
-    if (!target) return;
+    if (!target || list[target.index]?.id !== target.id) return;
+    focusAfter.current = null;
     const row = rows.current.get(target.id);
-    const control = row?.querySelector<HTMLElement>(`[data-control="${target.control}"]`);
-    if (control && !control.hasAttribute("disabled")) {
-      control.focus();
-      focusAfter.current = null;
-    } else if (row) {
-      row.querySelector<HTMLElement>('[data-control="edit"]')?.focus();
-      focusAfter.current = null;
-    }
+    const fallback = target.control === "up" ? "down" : target.control === "down" ? "up" : "edit";
+    const candidates = [target.control, fallback, "edit"]
+      .map((name) => row?.querySelector<HTMLElement>(`[data-control="${name}"]`))
+      .filter((node): node is HTMLElement => Boolean(node) && !node!.hasAttribute("disabled"));
+    candidates[0]?.focus();
   });
 
   const commit = async (next: GameProfile[]) => {
@@ -79,7 +80,7 @@ export function ProfileList({ config, onAdd, onEdit }: ProfileListProps) {
     const profile = list[index];
     const target = index + delta;
     if (!profile || target < 0 || target >= list.length) return;
-    focusAfter.current = { id: profile.id, control };
+    focusAfter.current = { id: profile.id, control, index: target };
     setAnnouncement(t("profiles.list.moved", { name: profile.name, position: target + 1, count: list.length }));
     void commit(moveProfile(list, index, delta));
   };
@@ -93,7 +94,7 @@ export function ProfileList({ config, onAdd, onEdit }: ProfileListProps) {
 
   const duplicate = (index: number) => {
     const id = newProfileId(list);
-    focusAfter.current = { id, control: "edit" };
+    focusAfter.current = { id, control: "edit", index: index + 1 };
     void commit(duplicateProfile(list, index, id, (name) => t("profiles.list.copyName", { name })));
   };
 

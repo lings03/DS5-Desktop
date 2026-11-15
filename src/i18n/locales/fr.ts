@@ -581,6 +581,7 @@ export const fr = {
       shortcuts: "Raccourcis",
       mappingDescription: "S’applique quand la fenêtre du jeu est au premier plan.",
       useGlobal: "Configuration globale",
+      useGlobalShortcuts: "Raccourcis globaux",
       custom: "Propre à ce jeu",
       globalButtonsHint: "Ce jeu utilise les boutons de la page Boutons.",
       globalShortcutsHint: "Ce jeu utilise les raccourcis de la page Raccourcis.",
