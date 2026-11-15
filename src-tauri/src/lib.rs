@@ -45,6 +45,9 @@ pub fn run() {
         // Must be first: a second launch only focuses the running instance.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| shell::show_main(app)))
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec![AUTOSTART_ARG])))
+        // Opens the project links in the default browser; the capability
+        // limits it to the hosts listed in capabilities/default.json.
+        .plugin(tauri_plugin_opener::init())
         .manage(Shell::default())
         .manage(TrayState::default())
         .manage(NotifierState::default())
