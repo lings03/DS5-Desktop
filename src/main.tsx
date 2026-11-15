@@ -1,24 +1,52 @@
-import React from "react";
-import ReactDOM from "react-dom/client";
-import App from "./App";
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import App, { type AppEnvironment } from "./App";
 import "./i18n";
-import { initPwa } from "./pwa";
+import { createDesktopSource, createWebHidSource } from "./device/sources";
 import { isDesktopRuntime, isFlyoutWindow } from "./desktop/runtime";
-import "./styles.css";
+import { tauriSettingsBackend } from "./desktop/settingsBackend";
+import { initPwa } from "./pwa";
+import "./styles/index.css";
 
-if (!isDesktopRuntime()) {
-  initPwa();
-}
+async function boot() {
+  const root = createRoot(document.getElementById("root")!);
 
-const root = ReactDOM.createRoot(document.getElementById("root")!);
+  if (isFlyoutWindow()) {
+    // The desktop app's notification window loads the same bundle.
+    const { Flyout } = await import("./desktop/Flyout");
+    root.render(<Flyout />);
+    return;
+  }
 
-if (isFlyoutWindow()) {
-  // The desktop app's notification window loads the same bundle.
-  void import("./desktop/Flyout").then(({ Flyout }) => root.render(<Flyout />));
-} else {
+  const desktop = isDesktopRuntime();
+  let environment: AppEnvironment | null = null;
+
+  // Dev-only fake controller. `import.meta.env.DEV` is a build-time constant,
+  // so the mock is not even part of a production bundle.
+  if (import.meta.env.DEV) {
+    if (new URLSearchParams(window.location.search).has("flyout-preview")) {
+      const { FlyoutPreview } = await import("./dev/FlyoutPreview");
+      root.render(<FlyoutPreview />);
+      return;
+    }
+    const { setupMock } = await import("./dev/mock");
+    environment = setupMock();
+  }
+
+  environment ??= {
+    source: desktop ? createDesktopSource() : createWebHidSource(),
+    settingsBackend: desktop ? tauriSettingsBackend : null,
+  };
+
+  if (!desktop) {
+    initPwa();
+  }
+
   root.render(
-    <React.StrictMode>
-      <App />
-    </React.StrictMode>,
+    <StrictMode>
+      <App environment={environment} />
+    </StrictMode>,
   );
 }
+
+void boot();

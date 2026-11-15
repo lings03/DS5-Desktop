@@ -1,82 +1,84 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { isDesktopRuntime } from "@/desktop/runtime";
 
 export type ThemeMode = "light" | "dark" | "system";
+export type ResolvedTheme = Exclude<ThemeMode, "system">;
 
-const THEME_STORAGE_KEY = "ds5bridge-theme";
+export const THEME_STORAGE_KEY = "ds5bridge-theme";
 const THEME_QUERY = "(prefers-color-scheme: dark)";
 
 function isThemeMode(value: string | null): value is ThemeMode {
   return value === "light" || value === "dark" || value === "system";
 }
 
-function getStoredTheme(): ThemeMode {
-  if (typeof window === "undefined") {
+export function readStoredTheme(): ThemeMode {
+  try {
+    const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
+    return isThemeMode(stored) ? stored : "system";
+  } catch {
     return "system";
   }
-
-  const storedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
-  return isThemeMode(storedTheme) ? storedTheme : "system";
 }
 
-function getSystemTheme(): Exclude<ThemeMode, "system"> {
-  if (typeof window === "undefined") {
-    return "light";
-  }
-
+function systemTheme(): ResolvedTheme {
   return window.matchMedia(THEME_QUERY).matches ? "dark" : "light";
 }
 
-function applyTheme(mode: ThemeMode, systemTheme: Exclude<ThemeMode, "system">) {
+export function resolveTheme(mode: ThemeMode): ResolvedTheme {
+  return mode === "system" ? systemTheme() : mode;
+}
+
+/** Applies a theme to this document. Used by the main window and the flyout. */
+export function applyTheme(theme: ResolvedTheme) {
   const root = document.documentElement;
-  const resolvedTheme = mode === "system" ? systemTheme : mode;
-  const previousTheme = root.dataset.theme;
+  root.dataset.theme = theme;
+  root.style.colorScheme = theme;
+}
 
-  if (previousTheme && previousTheme !== resolvedTheme) {
-    root.dataset.themeTransition = "true";
-    window.setTimeout(() => {
-      delete root.dataset.themeTransition;
-    }, 360);
+/**
+ * Keeps the native title bar in step with the page. "system" hands the choice
+ * back to Windows. Needs `core:window:allow-set-theme`; without it the call is
+ * refused and the title bar simply follows the system.
+ */
+async function applyWindowTheme(mode: ThemeMode) {
+  if (!isDesktopRuntime()) {
+    return;
   }
-
-  root.classList.toggle("dark", resolvedTheme === "dark");
-  root.dataset.theme = resolvedTheme;
-  root.dataset.themeMode = mode;
-  root.style.colorScheme = resolvedTheme;
+  try {
+    const { getCurrentWindow } = await import("@tauri-apps/api/window");
+    await getCurrentWindow().setTheme(mode === "system" ? null : mode);
+  } catch {
+    // Not permitted or not supported: the page theme still applies.
+  }
 }
 
 export function useTheme() {
-  const [theme, setThemeState] = useState<ThemeMode>(getStoredTheme);
-  const [systemTheme, setSystemTheme] = useState<Exclude<ThemeMode, "system">>(getSystemTheme);
+  const [theme, setThemeState] = useState<ThemeMode>(readStoredTheme);
+  const [system, setSystem] = useState<ResolvedTheme>(systemTheme);
 
   useEffect(() => {
-    const mediaQuery = window.matchMedia(THEME_QUERY);
-
-    const handleChange = (event: MediaQueryListEvent) => {
-      setSystemTheme(event.matches ? "dark" : "light");
-    };
-
-    setSystemTheme(mediaQuery.matches ? "dark" : "light");
-    mediaQuery.addEventListener("change", handleChange);
-
-    return () => mediaQuery.removeEventListener("change", handleChange);
+    const query = window.matchMedia(THEME_QUERY);
+    const onChange = (event: MediaQueryListEvent) => setSystem(event.matches ? "dark" : "light");
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
   }, []);
+
+  const resolved: ResolvedTheme = theme === "system" ? system : theme;
 
   useEffect(() => {
-    applyTheme(theme, systemTheme);
-    window.localStorage.setItem(THEME_STORAGE_KEY, theme);
-  }, [theme, systemTheme]);
+    applyTheme(resolved);
+  }, [resolved]);
 
-  const setTheme = useCallback((mode: ThemeMode) => {
-    setThemeState(mode);
-  }, []);
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // Private mode: the choice lasts for this session only.
+    }
+    void applyWindowTheme(theme);
+  }, [theme]);
 
-  return useMemo(
-    () => ({
-      theme,
-      resolvedTheme: theme === "system" ? systemTheme : theme,
-      setTheme,
-      systemTheme,
-    }),
-    [theme, setTheme, systemTheme],
-  );
+  const setTheme = useCallback((mode: ThemeMode) => setThemeState(mode), []);
+
+  return useMemo(() => ({ theme, resolvedTheme: resolved, setTheme }), [theme, resolved, setTheme]);
 }

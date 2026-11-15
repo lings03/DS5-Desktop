@@ -1,22 +1,28 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
 import path from "path";
+import pkg from "./package.json" with { type: "json" };
 
 export default defineConfig({
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+  },
+  // Cargo writes (and locks) build output there; the dev server has no business watching it.
+  server: {
+    watch: { ignored: ["**/src-tauri/**"] },
+  },
   plugins: [
     react(),
-    tailwindcss(),
     VitePWA({
       registerType: "prompt",
       includeAssets: ["pwa-icon.svg", "pwa-192x192.png", "pwa-512x512.png"],
       manifest: {
-        name: "DS5 Bridge Config",
-        short_name: "DS5 Config",
-        description: "DS5 Bridge HID device configuration tool with offline access.",
-        theme_color: "#111827",
-        background_color: "#f5f7fa",
+        name: "DS5 Dongle",
+        short_name: "DS5 Dongle",
+        description: "Configuration for the DS5Dongle DualSense Bluetooth adapter.",
+        theme_color: "#1d1d1f",
+        background_color: "#f3f3f4",
         display: "standalone",
         start_url: ".",
         scope: ".",

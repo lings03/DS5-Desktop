@@ -1,0 +1,135 @@
+/* The notification window: transparent, the card floats inside a margin. */
+html.flyout-root,
+html.flyout-root body,
+html.flyout-root #root {
+  overflow: hidden;
+  background: transparent;
+}
+
+.flyout-frame {
+  padding: 12px;
+}
+
+.flyout-card {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: 14px 36px 14px 14px;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 10%), 0 6px 14px rgb(0 0 0 / 10%);
+  opacity: 0;
+  transform: translateX(24px);
+  transition:
+    opacity var(--dur-slow) var(--ease),
+    transform var(--dur-slow) var(--ease);
+}
+
+.flyout-card.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+.flyout-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.flyout-warning .flyout-icon {
+  background: var(--warning-soft);
+  color: var(--warning-fill);
+}
+
+.flyout-critical .flyout-icon {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.flyout-good .flyout-icon {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.flyout-body {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.flyout-app {
+  color: var(--text-3);
+  font-size: var(--text-xs);
+}
+
+.flyout-title {
+  font-size: var(--text-md);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.flyout-detail {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.flyout-battery {
+  position: relative;
+  height: 4px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--bg-inset);
+}
+
+.flyout-battery-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--success);
+}
+
+.flyout-warning .flyout-battery-fill {
+  background: var(--warning-fill);
+}
+
+.flyout-critical .flyout-battery-fill {
+  background: var(--danger);
+}
+
+.flyout-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-2);
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+
+.flyout-card:hover .flyout-close,
+.flyout-close:focus-visible {
+  opacity: 1;
+}
+
+.flyout-close:hover {
+  background: var(--bg-hover);
+}

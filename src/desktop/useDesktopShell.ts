@@ -5,15 +5,15 @@ import { isDesktopRuntime } from "./runtime";
 
 export function shellStrings(t: (key: string) => string): ShellStrings {
   return {
-    appName: t("desktop.appName"),
-    trayOpen: t("desktop.tray.open"),
-    trayQuit: t("desktop.tray.quit"),
-    trayAutostart: t("desktop.tray.autostart"),
-    trayNoController: t("desktop.tray.noController"),
+    appName: t("app.name"),
+    trayOpen: t("tray.open"),
+    trayQuit: t("tray.quit"),
+    trayAutostart: t("tray.autostart"),
+    trayNoController: t("tray.noController"),
     modelDualSense: t("device.modelDualSense"),
     modelDualSenseEdge: t("device.modelDualSenseEdge"),
-    charging: t("device.batteryCharging"),
-    full: t("device.batteryFull"),
+    charging: t("battery.charging"),
+    full: t("battery.full"),
   };
 }
 

@@ -1,153 +1,111 @@
-import { useEffect, useState } from "react";
-import toast, { Toaster } from "react-hot-toast";
-import { Gamepad2, Keyboard, SlidersHorizontal } from "lucide-react";
-import { useTranslation } from "react-i18next";
-import { ActionsPanel } from "./components/ActionsPanel";
-import { AppFooter } from "./components/AppFooter";
-import { AppHeader } from "./components/AppHeader";
-import { ConfigPanel } from "./components/ConfigPanel";
-import { DeviceStrip } from "./components/DeviceStrip";
-import { NoticeList } from "./components/NoticeList";
-import { RemapPage } from "./components/remap/RemapPage";
-import { ShortcutsPage } from "./components/shortcuts/ShortcutsPage";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui/tabs";
-import { useDs5Bridge } from "./hooks/useDs5Bridge";
-import { useTheme } from "./hooks/useTheme";
-import { useDesktopShellStrings } from "./desktop/useDesktopShell";
-import { DesktopSettingsPanel } from "./desktop/DesktopSettingsPanel";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
+import { AppContext } from "@/app/AppContext";
+import { Sidebar } from "@/app/Sidebar";
+import { useRoute, type Route } from "@/app/routes";
+import { DeviceProvider, useDrafts } from "@/device/DeviceContext";
+import type { DeviceSource } from "@/device/sources";
+import type { DesktopSettingsBackend } from "@/desktop/settingsBackend";
+import { useAppBehaviour } from "@/desktop/useAppBehaviour";
+import { useDesktopShellStrings } from "@/desktop/useDesktopShell";
+import { useTheme } from "@/hooks/useTheme";
+import { AboutPage } from "@/pages/about/AboutPage";
+import { ButtonsPage } from "@/pages/buttons/ButtonsPage";
+import { DonglePage } from "@/pages/dongle/DonglePage";
+import { OverviewPage } from "@/pages/overview/OverviewPage";
+import { GameProfilesPage } from "@/pages/profiles/GameProfilesPage";
+import { SettingsPage } from "@/pages/settings/SettingsPage";
+import { ShortcutsPage } from "@/pages/shortcuts/ShortcutsPage";
+import { AppToaster } from "@/ui/toast";
+import { SettingsBackendContext } from "@/pages/settings/useDesktopSettings";
 
-export default function App() {
-  const { t } = useTranslation();
-  const bridge = useDs5Bridge();
+export interface AppEnvironment {
+  source: DeviceSource;
+  /** Desktop-only settings; null in the browser. */
+  settingsBackend: DesktopSettingsBackend | null;
+  /** Development helpers (mock controls); never present in a production build. */
+  devTools?: ReactNode;
+}
+
+export default function App({ environment }: { environment: AppEnvironment }) {
   const theme = useTheme();
+  const [route, navigate] = useRoute();
   useDesktopShellStrings();
-  const isBusy = bridge.operation !== null;
-  const [activePage, setActivePage] = useState<AppPage>(pageFromHash);
+  useAppBehaviour();
 
-  useEffect(() => {
-    if (!bridge.error) {
-      return;
-    }
-
-    toast.error(bridge.error, { id: "bridge-error" });
-    bridge.clearError();
-  }, [bridge.error, bridge.clearError]);
-
-  useEffect(() => {
-    const handleNavigation = () => setActivePage(pageFromHash());
-    window.addEventListener("hashchange", handleNavigation);
-    window.addEventListener("popstate", handleNavigation);
-    return () => {
-      window.removeEventListener("hashchange", handleNavigation);
-      window.removeEventListener("popstate", handleNavigation);
-    };
-  }, []);
-
-  const handlePageChange = (page: string) => {
-    const nextPage = isAppPage(page) ? page : "config";
-    setActivePage(nextPage);
-    if (window.location.hash !== `#${nextPage}`) {
-      window.history.pushState(null, "", `#${nextPage}`);
-    }
-  };
+  const app = useMemo(
+    () => ({ ...theme, route, navigate }),
+    [theme, route, navigate],
+  );
 
   return (
-    <>
-      <Toaster
-        position="top-right"
-        toastOptions={{
-          className: "app-toast",
-          duration: 4200,
-          style: {
-            background: "var(--card)",
-            color: "var(--card-foreground)",
-            border: "1px solid var(--border)",
-            borderRadius: "var(--radius)",
-            boxShadow: "0 16px 42px rgba(16, 24, 40, 0.12)",
-          },
-          error: {
-            iconTheme: {
-              primary: "var(--destructive)",
-              secondary: "var(--card)",
-            },
-          },
-        }}
-      />
-      <main className="app-shell">
-        <Tabs value={activePage} onValueChange={handlePageChange} className="app-layout">
-          <AppHeader
-            isConnected={bridge.isConnected}
-            statusText={bridge.statusText}
-            theme={theme.theme}
-            onThemeChange={theme.setTheme}
-          />
-          <NoticeList supported={bridge.supported} />
-          <DeviceStrip
-            authorizedDevices={bridge.authorizedDevices}
-            client={bridge.client}
-            deviceLabel={bridge.deviceLabel}
-            firmwareVersion={bridge.firmwareVersion}
-            signalStrengthRssi={bridge.signalStrengthRssi}
-            audioActivity={bridge.audioActivity}
-            dongleStatus={bridge.dongleStatus}
-            isBusy={isBusy}
-            supported={bridge.supported}
-            desktop={bridge.desktop}
-            onConnect={bridge.connect}
-            onConnectAuthorized={bridge.connectAuthorized}
-          >
-            <nav className="app-page-nav" aria-label="Configuration pages">
-              <TabsList className="app-page-tabs">
-                <TabsTrigger value="config">
-                  <SlidersHorizontal aria-hidden="true" />
-                  <span>{t("nav.config")}</span>
-                </TabsTrigger>
-                <TabsTrigger value="remap">
-                  <Gamepad2 aria-hidden="true" />
-                  <span>{t("nav.remap")}</span>
-                </TabsTrigger>
-                <TabsTrigger value="shortcuts">
-                  <Keyboard aria-hidden="true" />
-                  <span>{t("nav.shortcuts")}</span>
-                </TabsTrigger>
-              </TabsList>
-            </nav>
-          </DeviceStrip>
-
-          <TabsContent value="config">
-            <div className="content-grid">
-              <ConfigPanel bridge={bridge} />
-              {bridge.desktop ? (
-                <div className="side-column">
-                  <ActionsPanel bridge={bridge} isBusy={isBusy} />
-                  <DesktopSettingsPanel />
-                </div>
-              ) : (
-                <ActionsPanel bridge={bridge} isBusy={isBusy} />
-              )}
-            </div>
-          </TabsContent>
-          <TabsContent value="remap">
-            <RemapPage bridge={bridge} />
-          </TabsContent>
-          <TabsContent value="shortcuts">
-            <ShortcutsPage bridge={bridge} />
-          </TabsContent>
-
-          <AppFooter />
-        </Tabs>
-      </main>
-    </>
+    <AppContext.Provider value={app}>
+      <SettingsBackendContext.Provider value={environment.settingsBackend}>
+        <DeviceProvider source={environment.source}>
+          <Shell route={route} navigate={navigate} />
+          <AppToaster />
+          {environment.devTools}
+        </DeviceProvider>
+      </SettingsBackendContext.Provider>
+    </AppContext.Provider>
   );
 }
 
-type AppPage = "config" | "remap" | "shortcuts";
+function Shell({ route, navigate }: { route: Route; navigate: (route: Route) => void }) {
+  const contentRef = useRef<HTMLElement>(null);
+  const firstRender = useRef(true);
+  useUnloadGuard();
 
-function pageFromHash(): AppPage {
-  const page = window.location.hash.replace(/^#/, "");
-  return isAppPage(page) ? page : "config";
+  // A new page starts at the top, and keyboard users land on its title.
+  useEffect(() => {
+    contentRef.current?.scrollTo({ top: 0 });
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    contentRef.current?.querySelector<HTMLElement>("[data-page-title]")?.focus({ preventScroll: true });
+  }, [route]);
+
+  return (
+    <div className="app">
+      <Sidebar route={route} onNavigate={navigate} />
+      <main className="content" ref={contentRef}>
+        <PageFor route={route} />
+      </main>
+    </div>
+  );
 }
 
-function isAppPage(page: string): page is AppPage {
-  return page === "config" || page === "remap" || page === "shortcuts";
+function PageFor({ route }: { route: Route }) {
+  switch (route) {
+    case "overview":
+      return <OverviewPage />;
+    case "profiles":
+      return <GameProfilesPage />;
+    case "buttons":
+      return <ButtonsPage />;
+    case "shortcuts":
+      return <ShortcutsPage />;
+    case "dongle":
+      return <DonglePage />;
+    case "settings":
+      return <SettingsPage />;
+    case "about":
+      return <AboutPage />;
+  }
+}
+
+/** Unsaved drafts survive page switches; a browser tab reload asks first. */
+function useUnloadGuard() {
+  const drafts = useDrafts();
+  const dirty = drafts.config.dirty || drafts.remap.dirty || drafts.shortcuts.dirty;
+  useEffect(() => {
+    if (!dirty) {
+      return;
+    }
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [dirty]);
 }
