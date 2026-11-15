@@ -1,0 +1,535 @@
+//! Device backend: one worker thread owns hidapi and the dongle handle.
+//! Everything else talks to it through [`DeviceManager`] (requests over a
+//! channel) and hears from it through [`DeviceEvent`]s.
+//!
+//! Loop, per iteration:
+//! - no device: every [`DISCOVERY_INTERVAL`], enumerate candidate interfaces,
+//!   open, verify (GET only), then report `Connected`;
+//! - device open: serve requests, poll status every [`STATUS_INTERVAL`], and
+//!   while an input stream is requested forward button changes;
+//! - any I/O error closes the handle and reports `Disconnected`.
+//!
+//! A later process watcher adds runtime-profile commands and a keepalive by
+//! sending [`Request::Runtime`] (see [`DeviceManager::runtime`]).
+
+pub mod hid;
+pub mod protocol;
+
+use std::collections::HashMap;
+use std::ffi::CString;
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, TryRecvError};
+use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::{Duration, Instant};
+
+use hidapi::HidApi;
+use serde::Serialize;
+use tokio::sync::oneshot;
+
+use hid::{HidError, UnverifiedDevice, VerifiedDongle, VerifyFailure};
+use protocol::{DongleStatus, RuntimeCommand, STATE_BUTTON_BYTES, STATE_FORWARD_LEN, SUPPORTED_PRODUCT_IDS};
+
+pub const DISCOVERY_INTERVAL: Duration = Duration::from_millis(1500);
+pub const STATUS_INTERVAL: Duration = Duration::from_secs(2);
+/// An input stream nobody renewed for this long is stopped.
+pub const INPUT_STREAM_LEASE: Duration = Duration::from_secs(30);
+/// At most ~60 forwarded input reports per second.
+pub const INPUT_FORWARD_MIN_INTERVAL: Duration = Duration::from_millis(16);
+const INPUT_READ_TIMEOUT_MS: i32 = 8;
+/// A reconnect / identity change re-enumerates within a second or two (longer
+/// the first time Windows sees an identity).
+pub const REENUMERATION_WINDOW: Duration = Duration::from_secs(10);
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeviceInfo {
+    pub product_id: u16,
+    pub product_name: String,
+    pub firmware_version: String,
+    pub status: Option<DongleStatus>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InputReport {
+    pub report_id: u8,
+    /// First bytes of `USBGetStateData` (sticks, triggers, buttons 7-9).
+    pub data: Vec<u8>,
+}
+
+#[derive(Debug, Clone)]
+pub enum DeviceEvent {
+    Connected(DeviceInfo),
+    Disconnected { expected: bool },
+    Status(DongleStatus),
+    Input(InputReport),
+}
+
+type Reply<T> = oneshot::Sender<Result<T, HidError>>;
+
+pub enum Request {
+    GetFeature(u8, Reply<Vec<u8>>),
+    SetFeature(u8, Vec<u8>, Reply<()>),
+    StartInput,
+    StopInput,
+    #[allow(dead_code)] // used by the process watcher (next phase)
+    Runtime(RuntimeCommand, Reply<()>),
+}
+
+#[derive(Clone)]
+pub struct DeviceManager {
+    requests: Sender<Request>,
+    current: Arc<Mutex<Option<DeviceInfo>>>,
+}
+
+pub const NOT_CONNECTED: &str = "no DS5Dongle connected";
+
+impl DeviceManager {
+    pub fn start(emit: impl Fn(DeviceEvent) + Send + 'static) -> Self {
+        let (requests, receiver) = mpsc::channel();
+        let current = Arc::new(Mutex::new(None));
+        let worker_current = Arc::clone(&current);
+        thread::Builder::new()
+            .name("ds5-device".into())
+            .spawn(move || Worker::new(receiver, worker_current, Box::new(emit)).run())
+            .expect("spawn device worker");
+        Self { requests, current }
+    }
+
+    /// The connected dongle and its last status, without a round trip.
+    pub fn current(&self) -> Option<DeviceInfo> {
+        self.current.lock().ok().and_then(|guard| guard.clone())
+    }
+
+    pub async fn get_feature(&self, report_id: u8) -> Result<Vec<u8>, String> {
+        self.call(|reply| Request::GetFeature(report_id, reply)).await
+    }
+
+    pub async fn set_feature(&self, report_id: u8, payload: Vec<u8>) -> Result<(), String> {
+        self.call(|reply| Request::SetFeature(report_id, payload, reply)).await
+    }
+
+    #[allow(dead_code)] // used by the process watcher (next phase)
+    pub async fn runtime(&self, command: RuntimeCommand) -> Result<(), String> {
+        self.call(|reply| Request::Runtime(command, reply)).await
+    }
+
+    pub fn start_input(&self) {
+        let _ = self.requests.send(Request::StartInput);
+    }
+
+    pub fn stop_input(&self) {
+        let _ = self.requests.send(Request::StopInput);
+    }
+
+    async fn call<T>(&self, make: impl FnOnce(Reply<T>) -> Request) -> Result<T, String> {
+        let (reply, response) = oneshot::channel();
+        self.requests.send(make(reply)).map_err(|_| "device worker stopped".to_string())?;
+        match response.await {
+            Ok(result) => result.map_err(|e| e.to_string()),
+            Err(_) => Err("device worker stopped".into()),
+        }
+    }
+}
+
+/// Backoff for interfaces that failed verification (a real DualSense, or a
+/// dongle that was not ready yet), so they are not reopened in a tight loop.
+#[derive(Default)]
+pub struct Quarantine {
+    entries: HashMap<CString, (Instant, u32)>,
+}
+
+pub const QUARANTINE_BASE: Duration = Duration::from_secs(5);
+pub const QUARANTINE_MAX: Duration = Duration::from_secs(300);
+
+impl Quarantine {
+    pub fn blocks(&self, path: &CString, now: Instant) -> bool {
+        self.entries.get(path).is_some_and(|(until, _)| now < *until)
+    }
+
+    pub fn fail(&mut self, path: CString, now: Instant) -> Duration {
+        let failures = self.entries.get(&path).map_or(0, |(_, n)| *n);
+        let delay = QUARANTINE_BASE
+            .saturating_mul(1u32 << failures.min(10))
+            .min(QUARANTINE_MAX);
+        self.entries.insert(path, (now + delay, failures + 1));
+        delay
+    }
+
+    /// Forget interfaces that are no longer present, so a re-plugged device
+    /// starts with a clean slate.
+    pub fn retain_present(&mut self, present: &[CString]) {
+        self.entries.retain(|path, _| present.contains(path));
+    }
+}
+
+struct Connection {
+    dongle: VerifiedDongle,
+    next_status: Instant,
+    input_until: Option<Instant>,
+    last_forwarded: Option<[u8; 3]>,
+    last_forward_at: Instant,
+    expect_reenumeration_until: Option<Instant>,
+}
+
+struct Worker {
+    requests: Receiver<Request>,
+    current: Arc<Mutex<Option<DeviceInfo>>>,
+    emit: Box<dyn Fn(DeviceEvent) + Send>,
+    quarantine: Quarantine,
+}
+
+enum Flow {
+    Continue,
+    Stop,
+}
+
+impl Worker {
+    fn new(
+        requests: Receiver<Request>,
+        current: Arc<Mutex<Option<DeviceInfo>>>,
+        emit: Box<dyn Fn(DeviceEvent) + Send>,
+    ) -> Self {
+        Self { requests, current, emit, quarantine: Quarantine::default() }
+    }
+
+    fn run(mut self) {
+        let mut api = loop {
+            match HidApi::new() {
+                Ok(api) => break api,
+                Err(error) => {
+                    log::error!("hidapi init failed: {error}");
+                    if let Flow::Stop = self.idle_wait(Duration::from_secs(5)) {
+                        return;
+                    }
+                }
+            }
+        };
+
+        loop {
+            let connection = match self.discover(&mut api) {
+                Some(connection) => connection,
+                None => match self.idle_wait(DISCOVERY_INTERVAL) {
+                    Flow::Continue => continue,
+                    Flow::Stop => return,
+                },
+            };
+            if let Flow::Stop = self.serve(connection) {
+                return;
+            }
+        }
+    }
+
+    /// Waits while no device is open, refusing device requests.
+    fn idle_wait(&mut self, duration: Duration) -> Flow {
+        let deadline = Instant::now() + duration;
+        loop {
+            let left = deadline.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                return Flow::Continue;
+            }
+            match self.requests.recv_timeout(left) {
+                Ok(request) => refuse(request),
+                Err(RecvTimeoutError::Timeout) => return Flow::Continue,
+                Err(RecvTimeoutError::Disconnected) => return Flow::Stop,
+            }
+        }
+    }
+
+    fn discover(&mut self, api: &mut HidApi) -> Option<Connection> {
+        api.reset_devices().ok()?;
+        for product_id in SUPPORTED_PRODUCT_IDS {
+            if let Err(error) = api.add_devices(protocol::SONY_VENDOR_ID, product_id) {
+                log::warn!("HID enumeration failed: {error}");
+            }
+        }
+
+        let candidates: Vec<_> = api
+            .device_list()
+            .filter(|info| {
+                protocol::is_candidate_interface(info.vendor_id(), info.product_id(), info.usage_page(), info.usage())
+            })
+            .cloned()
+            .collect();
+        let present: Vec<CString> = candidates.iter().map(|info| info.path().to_owned()).collect();
+        self.quarantine.retain_present(&present);
+
+        let now = Instant::now();
+        for info in candidates {
+            let path = info.path().to_owned();
+            if self.quarantine.blocks(&path, now) {
+                continue;
+            }
+            let verified = UnverifiedDevice::open(api, &info)
+                .map_err(VerifyFailure::Io)
+                .and_then(UnverifiedDevice::verify);
+            match verified {
+                Ok(dongle) => return Some(self.connect(dongle)),
+                Err(failure) => {
+                    let delay = self.quarantine.fail(path, now);
+                    log::info!(
+                        "skipping {:04X}:{:04X} {:?}: {failure} (retry in {}s)",
+                        info.vendor_id(),
+                        info.product_id(),
+                        info.path(),
+                        delay.as_secs()
+                    );
+                }
+            }
+        }
+        None
+    }
+
+    fn connect(&mut self, dongle: VerifiedDongle) -> Connection {
+        let status = dongle.read_status().ok();
+        let info = DeviceInfo {
+            product_id: dongle.product_id(),
+            product_name: dongle.product_name().to_owned(),
+            firmware_version: dongle.firmware_version().to_owned(),
+            status,
+        };
+        log::info!(
+            "DS5Dongle {} connected as {:04X} ({:?})",
+            info.firmware_version,
+            info.product_id,
+            dongle.path()
+        );
+        self.set_current(Some(info.clone()));
+        (self.emit)(DeviceEvent::Connected(info));
+        let now = Instant::now();
+        Connection {
+            dongle,
+            next_status: now + STATUS_INTERVAL,
+            input_until: None,
+            last_forwarded: None,
+            last_forward_at: now,
+            expect_reenumeration_until: None,
+        }
+    }
+
+    /// Runs until the device goes away (`Continue`) or the app quits (`Stop`).
+    fn serve(&mut self, mut connection: Connection) -> Flow {
+        let outcome = loop {
+            let now = Instant::now();
+            if connection.input_until.is_some_and(|until| now >= until) {
+                connection.input_until = None;
+                connection.last_forwarded = None;
+            }
+
+            // Requests first; with an input stream running, poll without blocking.
+            let request = if connection.input_until.is_some() {
+                match self.requests.try_recv() {
+                    Ok(request) => Some(request),
+                    Err(TryRecvError::Empty) => None,
+                    Err(TryRecvError::Disconnected) => break Ok(Flow::Stop),
+                }
+            } else {
+                match self.requests.recv_timeout(connection.next_status.saturating_duration_since(now)) {
+                    Ok(request) => Some(request),
+                    Err(RecvTimeoutError::Timeout) => None,
+                    Err(RecvTimeoutError::Disconnected) => break Ok(Flow::Stop),
+                }
+            };
+            if let Some(request) = request {
+                if let Err(error) = self.handle(&mut connection, request) {
+                    // A report the firmware does not implement fails the same
+                    // way as a vanished device; only a dead probe means gone.
+                    if connection.dongle.probe().is_err() {
+                        break Err(error);
+                    }
+                }
+            }
+
+            if connection.input_until.is_some() {
+                if let Err(error) = self.forward_input(&mut connection) {
+                    break Err(error);
+                }
+            }
+
+            if Instant::now() >= connection.next_status {
+                match connection.dongle.read_status() {
+                    Ok(status) => {
+                        self.update_status(&status);
+                        (self.emit)(DeviceEvent::Status(status));
+                    }
+                    Err(error) => {
+                        if connection.dongle.probe().is_err() {
+                            break Err(error);
+                        }
+                        log::warn!("status read failed: {error}");
+                    }
+                }
+                connection.next_status = Instant::now() + STATUS_INTERVAL;
+            }
+        };
+
+        let flow = match outcome {
+            Ok(flow) => flow,
+            Err(error) => {
+                log::info!("DS5Dongle gone: {error}");
+                Flow::Continue
+            }
+        };
+        let expected = connection.expect_reenumeration_until.is_some_and(|until| Instant::now() < until);
+        drop(connection);
+        self.set_current(None);
+        (self.emit)(DeviceEvent::Disconnected { expected });
+        flow
+    }
+
+    /// Serves one request. An `Err` means the device is gone.
+    fn handle(&mut self, connection: &mut Connection, request: Request) -> Result<(), HidError> {
+        match request {
+            Request::GetFeature(report_id, reply) => {
+                let result = connection.dongle.get_feature_for_webview(report_id);
+                answer(reply, result)
+            }
+            Request::SetFeature(report_id, payload, reply) => {
+                let reenumerates = protocol::set_causes_reenumeration(report_id, &payload);
+                let result = connection.dongle.set_feature_for_webview(report_id, &payload);
+                if reenumerates && result.is_ok() {
+                    connection.expect_reenumeration_until = Some(Instant::now() + REENUMERATION_WINDOW);
+                }
+                answer(reply, result)
+            }
+            Request::Runtime(command, reply) => {
+                let result = connection.dongle.send_runtime(&command);
+                if command.may_reenumerate() && result.is_ok() {
+                    connection.expect_reenumeration_until = Some(Instant::now() + REENUMERATION_WINDOW);
+                }
+                answer(reply, result)
+            }
+            Request::StartInput => {
+                if connection.input_until.is_none() {
+                    connection.last_forwarded = None;
+                }
+                connection.input_until = Some(Instant::now() + INPUT_STREAM_LEASE);
+                Ok(())
+            }
+            Request::StopInput => {
+                connection.input_until = None;
+                connection.last_forwarded = None;
+                Ok(())
+            }
+        }
+    }
+
+    fn forward_input(&mut self, connection: &mut Connection) -> Result<(), HidError> {
+        let Some(payload) = connection.dongle.read_state_report(INPUT_READ_TIMEOUT_MS)? else {
+            return Ok(());
+        };
+        let Some(buttons) = button_bytes(&payload) else {
+            return Ok(());
+        };
+        let now = Instant::now();
+        if should_forward(connection.last_forwarded, buttons, connection.last_forward_at, now) {
+            connection.last_forwarded = Some(buttons);
+            connection.last_forward_at = now;
+            let len = payload.len().min(STATE_FORWARD_LEN);
+            (self.emit)(DeviceEvent::Input(InputReport {
+                report_id: protocol::INPUT_REPORT_STATE,
+                data: payload[..len].to_vec(),
+            }));
+        }
+        Ok(())
+    }
+
+    fn update_status(&self, status: &DongleStatus) {
+        if let Ok(mut guard) = self.current.lock() {
+            if let Some(info) = guard.as_mut() {
+                info.status = Some(status.clone());
+            }
+        }
+    }
+
+    fn set_current(&self, info: Option<DeviceInfo>) {
+        if let Ok(mut guard) = self.current.lock() {
+            *guard = info;
+        }
+    }
+}
+
+fn button_bytes(payload: &[u8]) -> Option<[u8; 3]> {
+    payload.get(STATE_BUTTON_BYTES).and_then(|bytes| bytes.try_into().ok())
+}
+
+/// Forward on change only, and no more often than ~60 Hz. A change held back
+/// by the rate limit goes out with the next report (they arrive at up to 1 kHz).
+fn should_forward(last: Option<[u8; 3]>, current: [u8; 3], last_at: Instant, now: Instant) -> bool {
+    match last {
+        None => true,
+        Some(last) => last != current && now.duration_since(last_at) >= INPUT_FORWARD_MIN_INTERVAL,
+    }
+}
+
+/// Answers a request; returns the error when it means the device is gone.
+fn answer<T>(reply: Reply<T>, result: Result<T, HidError>) -> Result<(), HidError> {
+    let gone = match &result {
+        Err(error @ HidError::Io(_)) => Some(error.clone()),
+        _ => None,
+    };
+    let _ = reply.send(result);
+    gone.map_or(Ok(()), Err)
+}
+
+fn refuse(request: Request) {
+    let not_connected = || HidError::Io(NOT_CONNECTED.into());
+    match request {
+        Request::GetFeature(_, reply) => {
+            let _ = reply.send(Err(not_connected()));
+        }
+        Request::SetFeature(_, _, reply) | Request::Runtime(_, reply) => {
+            let _ = reply.send(Err(not_connected()));
+        }
+        Request::StartInput | Request::StopInput => {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn quarantine_backs_off_and_forgets_removed_devices() {
+        let mut quarantine = Quarantine::default();
+        let path = CString::new("\\\\?\\hid#vid_054c&pid_0ce6").unwrap();
+        let now = Instant::now();
+
+        assert!(!quarantine.blocks(&path, now));
+        assert_eq!(quarantine.fail(path.clone(), now), QUARANTINE_BASE);
+        assert!(quarantine.blocks(&path, now + Duration::from_secs(4)));
+        assert!(!quarantine.blocks(&path, now + QUARANTINE_BASE));
+        assert_eq!(quarantine.fail(path.clone(), now), QUARANTINE_BASE * 2);
+        assert_eq!(quarantine.fail(path.clone(), now), QUARANTINE_BASE * 4);
+        for _ in 0..20 {
+            quarantine.fail(path.clone(), now);
+        }
+        assert_eq!(quarantine.fail(path.clone(), now), QUARANTINE_MAX);
+
+        quarantine.retain_present(&[path.clone()]);
+        assert!(quarantine.blocks(&path, now));
+        quarantine.retain_present(&[]);
+        assert!(!quarantine.blocks(&path, now));
+    }
+
+    #[test]
+    fn input_forwarding_is_on_change_and_rate_limited() {
+        let start = Instant::now();
+        let a = [0x08, 0, 0];
+        let b = [0x28, 0, 0];
+        assert!(should_forward(None, a, start, start), "first report after start");
+        assert!(!should_forward(Some(a), a, start, start + Duration::from_secs(1)), "unchanged");
+        assert!(!should_forward(Some(a), b, start, start + Duration::from_millis(5)), "too soon");
+        assert!(should_forward(Some(a), b, start, start + INPUT_FORWARD_MIN_INTERVAL));
+    }
+
+    #[test]
+    fn button_bytes_come_from_offsets_7_to_9() {
+        let mut payload = vec![0u8; 63];
+        payload[7] = 0x28;
+        payload[8] = 0x01;
+        payload[9] = 0x10;
+        assert_eq!(button_bytes(&payload), Some([0x28, 0x01, 0x10]));
+        assert_eq!(button_bytes(&payload[..9]), None);
+    }
+}

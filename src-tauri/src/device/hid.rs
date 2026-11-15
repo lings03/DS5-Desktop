@@ -1,0 +1,199 @@
+//! HID handles in two states. A freshly opened interface is an
+//! [`UnverifiedDevice`]: it can only issue the two GET_REPORTs needed to
+//! identify it. Only [`UnverifiedDevice::verify`] can produce a
+//! [`VerifiedDongle`], and only a `VerifiedDongle` has any method that sends a
+//! SET_REPORT. A real DualSense on the same VID/PID therefore cannot receive a
+//! write from this program, whatever the caller does.
+
+use std::ffi::{CStr, CString};
+use std::thread;
+use std::time::Duration;
+
+use hidapi::{DeviceInfo, HidApi, HidDevice};
+
+use super::protocol::{
+    self, DongleStatus, NotAllowed, RuntimeCommand, VerifyError, FEATURE_PAYLOAD_LEN, FEATURE_REPORT_LEN,
+    INPUT_REPORT_STATE, REPORT_GET_CONFIG, REPORT_GET_VERSION, REPORT_SET_COMMAND, REPORT_STATUS,
+};
+
+/// Same settling interval as the web client and config_tool.py: TinyUSB has
+/// to dispatch a SET_REPORT before the next control transfer is meaningful.
+pub const SET_REPORT_SETTLE: Duration = Duration::from_millis(50);
+const LEGACY_INPUT_TIMEOUT_MS: i32 = 100;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum HidError {
+    /// The device stopped answering; treat it as gone.
+    Io(String),
+    NotAllowed(NotAllowed),
+    NotCandidate,
+    Encode(String),
+}
+
+impl std::fmt::Display for HidError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            HidError::Io(message) => write!(f, "HID I/O error: {message}"),
+            HidError::NotAllowed(reason) => write!(f, "{reason}"),
+            HidError::NotCandidate => write!(f, "not a DS5Dongle gamepad interface"),
+            HidError::Encode(message) => write!(f, "{message}"),
+        }
+    }
+}
+
+impl From<hidapi::HidError> for HidError {
+    fn from(error: hidapi::HidError) -> Self {
+        HidError::Io(error.to_string())
+    }
+}
+
+/// Opened, not yet identified. Read-only by construction.
+pub struct UnverifiedDevice {
+    device: HidDevice,
+    path: CString,
+    product_id: u16,
+    product_name: String,
+}
+
+#[derive(Debug)]
+pub enum VerifyFailure {
+    Io(HidError),
+    NotDongle(VerifyError),
+}
+
+impl std::fmt::Display for VerifyFailure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            VerifyFailure::Io(error) => write!(f, "{error}"),
+            VerifyFailure::NotDongle(error) => write!(f, "{error}"),
+        }
+    }
+}
+
+impl UnverifiedDevice {
+    /// Opens `info` if, and only if, it is a candidate interface.
+    pub fn open(api: &HidApi, info: &DeviceInfo) -> Result<Self, HidError> {
+        if !protocol::is_candidate_interface(info.vendor_id(), info.product_id(), info.usage_page(), info.usage()) {
+            return Err(HidError::NotCandidate);
+        }
+        let device = api.open_path(info.path())?;
+        Ok(Self {
+            device,
+            path: info.path().to_owned(),
+            product_id: info.product_id(),
+            product_name: info.product_string().unwrap_or_default().to_owned(),
+        })
+    }
+
+    /// GET 0xF8 and GET 0xF7, then [`protocol::verify_dongle`]. On failure the
+    /// handle is dropped (closed) here.
+    pub fn verify(self) -> Result<VerifiedDongle, VerifyFailure> {
+        let version = get_feature_payload(&self.device, REPORT_GET_VERSION).map_err(VerifyFailure::Io)?;
+        let config = get_feature_payload(&self.device, REPORT_GET_CONFIG).map_err(VerifyFailure::Io)?;
+        let firmware_version = protocol::verify_dongle(&version, &config).map_err(VerifyFailure::NotDongle)?;
+        Ok(VerifiedDongle {
+            device: self.device,
+            path: self.path,
+            product_id: self.product_id,
+            product_name: self.product_name,
+            firmware_version,
+        })
+    }
+}
+
+/// A handle that answered like a DS5Dongle. The only type that can write.
+pub struct VerifiedDongle {
+    device: HidDevice,
+    path: CString,
+    product_id: u16,
+    product_name: String,
+    firmware_version: String,
+}
+
+impl VerifiedDongle {
+    pub fn path(&self) -> &CStr {
+        &self.path
+    }
+
+    pub fn product_id(&self) -> u16 {
+        self.product_id
+    }
+
+    pub fn product_name(&self) -> &str {
+        &self.product_name
+    }
+
+    pub fn firmware_version(&self) -> &str {
+        &self.firmware_version
+    }
+
+    /// Cheap liveness check (GET 0xF8), used to tell "this report failed"
+    /// apart from "the device is gone".
+    pub fn probe(&self) -> Result<(), HidError> {
+        get_feature_payload(&self.device, REPORT_GET_VERSION).map(|_| ())
+    }
+
+    /// GET_REPORT on behalf of the webview, allow-listed. Returns the report
+    /// id followed by the payload, as WebHID does.
+    pub fn get_feature_for_webview(&self, report_id: u8) -> Result<Vec<u8>, HidError> {
+        protocol::check_webview_get(report_id).map_err(HidError::NotAllowed)?;
+        let mut report = vec![report_id];
+        report.extend(get_feature_payload(&self.device, report_id)?);
+        Ok(report)
+    }
+
+    /// SET_REPORT on behalf of the webview, allow-listed. `payload` excludes
+    /// the report id and is zero padded to the declared 63 bytes.
+    pub fn set_feature_for_webview(&self, report_id: u8, payload: &[u8]) -> Result<(), HidError> {
+        protocol::check_webview_set(report_id, payload).map_err(HidError::NotAllowed)?;
+        self.set_feature(report_id, payload)
+    }
+
+    /// Runtime-profile command (0xF6 function ids 0x40-0x44).
+    #[allow(dead_code)] // used by the process watcher (next phase)
+    pub fn send_runtime(&self, command: &RuntimeCommand) -> Result<(), HidError> {
+        let payload = command.encode().map_err(|e| HidError::Encode(e.to_string()))?;
+        self.set_feature(REPORT_SET_COMMAND, &payload)
+    }
+
+    /// Battery, link and runtime state: one GET 0xF9 on current firmware; on
+    /// firmware without the extended layout, one input report on top.
+    pub fn read_status(&self) -> Result<DongleStatus, HidError> {
+        let status = get_feature_payload(&self.device, REPORT_STATUS)?;
+        if let Some(extended) = protocol::parse_extended_status(&status) {
+            return Ok(extended);
+        }
+        let input = self.read_state_report(LEGACY_INPUT_TIMEOUT_MS)?;
+        Ok(protocol::parse_legacy_status(&status, input.as_deref()))
+    }
+
+    /// One input report 0x01 payload (without the id), or `None` on timeout.
+    pub fn read_state_report(&self, timeout_ms: i32) -> Result<Option<Vec<u8>>, HidError> {
+        let mut buffer = [0u8; FEATURE_REPORT_LEN];
+        let len = self.device.read_timeout(&mut buffer, timeout_ms)?;
+        if len < 2 || buffer[0] != INPUT_REPORT_STATE {
+            return Ok(None);
+        }
+        Ok(Some(buffer[1..len].to_vec()))
+    }
+
+    fn set_feature(&self, report_id: u8, payload: &[u8]) -> Result<(), HidError> {
+        let mut report = [0u8; FEATURE_REPORT_LEN];
+        report[0] = report_id;
+        let len = payload.len().min(FEATURE_PAYLOAD_LEN);
+        report[1..1 + len].copy_from_slice(&payload[..len]);
+        self.device.send_feature_report(&report)?;
+        thread::sleep(SET_REPORT_SETTLE);
+        Ok(())
+    }
+}
+
+/// GET_REPORT with a full-length buffer (Windows insists on the declared
+/// length). Returns the payload without the report id.
+fn get_feature_payload(device: &HidDevice, report_id: u8) -> Result<Vec<u8>, HidError> {
+    let mut buffer = [0u8; FEATURE_REPORT_LEN];
+    buffer[0] = report_id;
+    let len = device.get_feature_report(&mut buffer)?.min(FEATURE_REPORT_LEN);
+    // hidapi returns the report id in byte 0, followed by the payload.
+    Ok(if len > 1 { buffer[1..len].to_vec() } else { Vec::new() })
+}
