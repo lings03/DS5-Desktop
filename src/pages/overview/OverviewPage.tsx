@@ -11,6 +11,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import type { ProfileEngineState } from "@/desktop/profilesApi";
 import { useApp } from "@/app/AppContext";
 import { BatteryGlyph, batteryTone } from "@/components/BatteryMeter";
 import { ControllerArtwork } from "@/components/ControllerArtwork";
@@ -24,6 +25,8 @@ import { Spinner } from "@/ui/Spinner";
 import { cx } from "@/ui/cx";
 import { ConnectGuide } from "./ConnectGuide";
 import { PendingReconnectNotice } from "@/pages/dongle/PendingReconnectNotice";
+import { useProfiles } from "@/profiles/ProfilesContext";
+import { useOpenProfile } from "@/profiles/useOpenProfile";
 
 export function OverviewPage() {
   const device = useDevice();
@@ -62,6 +65,11 @@ function ConnectedOverview() {
   const quality = signalQuality(status?.rssi ?? null);
   const profiles = supportsRuntimeProfiles(status);
   const profileActive = Boolean(status?.runtime && status.runtime.parts !== 0);
+  const engine = useProfiles();
+  const openProfile = useOpenProfile();
+  const state = engine.available ? engine.state : null;
+  // The profile the PC's view of the controller comes from, when one emulates.
+  const emulatingFor = identity.emulated && state?.desired.identity ? state.identityProfileName : null;
 
   const batteryWord = !battery
     ? t("battery.unknown")
@@ -107,7 +115,9 @@ function ConnectedOverview() {
             </h1>
             {identity.emulated ? (
               <p className="hero-identity">
-                {t("identity.presentedAs", { model: t(modelKey(identity.presented)) })}
+                {emulatingFor
+                  ? t("overview.presentedFor", { model: t(modelKey(identity.presented)), name: emulatingFor })
+                  : t("identity.presentedAs", { model: t(modelKey(identity.presented)) })}
               </p>
             ) : null}
           </div>
@@ -159,8 +169,8 @@ function ConnectedOverview() {
           <InfoRow label={t("overview.firmware")}>
             <span className="selectable mono">{device.firmwareVersion || t("common.unknown")}</span>
           </InfoRow>
-          <InfoRow label={t("overview.statusReport")}>
-            {profiles === null ? t("common.unknown") : profiles ? t("overview.statusExtended") : t("overview.statusLegacy")}
+          <InfoRow label={t("overview.profileSupport")}>
+            {profiles === null ? t("common.unknown") : profiles ? t("overview.profileSupported") : t("overview.profileUnsupported")}
           </InfoRow>
         </InfoCard>
 
@@ -173,7 +183,15 @@ function ConnectedOverview() {
             </span>
           </InfoRow>
           <InfoRow label={t("overview.gameProfile")}>
-            {profileActive ? t("overview.gameProfileActive") : profiles === false ? t("overview.gameProfileUnsupported") : t("overview.gameProfileNone")}
+            {state ? (
+              <ActiveProfile state={state} onOpen={openProfile} />
+            ) : profileActive ? (
+              t("overview.gameProfileActive")
+            ) : profiles === false ? (
+              t("overview.gameProfileUnsupported")
+            ) : (
+              t("overview.gameProfileNone")
+            )}
           </InfoRow>
         </InfoCard>
       </div>
@@ -205,6 +223,32 @@ function ConnectedOverview() {
         />
       </section>
     </div>
+  );
+}
+
+/** The identity profile first (it changes what the PC sees), else the mapping profile. */
+function ActiveProfile({ state, onOpen }: { state: ProfileEngineState; onOpen: (id: string) => void }) {
+  const { t } = useTranslation();
+  if (state.firmware === "unsupported") {
+    return <>{t("overview.gameProfileUnsupported")}</>;
+  }
+  if (!state.enabled || state.paused) {
+    return <>{t(state.paused ? "overview.gameProfilePaused" : "overview.gameProfileNone")}</>;
+  }
+  const id = state.identityProfileId ?? state.mappingProfileId;
+  if (!id) {
+    return <>{t("overview.gameProfileNone")}</>;
+  }
+  const name = (state.identityProfileId ? state.identityProfileName : state.mappingProfileName) ?? id;
+  const label = state.identityProfileId
+    ? state.identityLingering
+      ? t("overview.gameProfileLingering", { name })
+      : name
+    : t("overview.gameProfileButtons", { name });
+  return (
+    <button type="button" className="link-button" onClick={() => onOpen(id)}>
+      {label}
+    </button>
   );
 }
 

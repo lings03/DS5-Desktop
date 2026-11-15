@@ -7,6 +7,7 @@ import type { ControllerModel } from "@/protocol/ds5BridgeHid";
 import { Page } from "@/ui/Page";
 import { toast } from "@/ui/toast";
 import { DeviceGate } from "@/pages/shared/DeviceGate";
+import { ProfileOverrideNotice } from "@/pages/shared/ProfileOverrideNotice";
 
 /** The global button remap: the remap editor bound to the table stored on the dongle. */
 export function ButtonsPage() {
@@ -45,6 +46,7 @@ export function ButtonsPage() {
         />
       }
     >
+      <ProfileOverrideNotice part="remap" />
       <DeviceGate hasDraft={remap.draft !== null} dirtyCount={remap.changed.length}>
         {remap.draft ? (
           <RemapEditor

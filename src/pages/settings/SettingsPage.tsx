@@ -15,10 +15,17 @@ import { SettingRow } from "@/ui/SettingRow";
 import { Switch } from "@/ui/Switch";
 import { useDesktopSettings } from "./useDesktopSettings";
 
-type ToggleKey = keyof DesktopSettings;
+/** `profilesPaused` is a switch on the Game profiles page and in the tray, not here. */
+type ToggleKey = Exclude<keyof DesktopSettings, "profilesPaused">;
 
 const STARTUP: readonly ToggleKey[] = ["autostart", "startMinimized", "closeToTray"];
-const NOTIFICATIONS: readonly ToggleKey[] = ["notifyConnected", "notifyDisconnected", "notifyLowBattery", "notifyChargeComplete"];
+const NOTIFICATIONS: readonly ToggleKey[] = [
+  "notifyConnected",
+  "notifyDisconnected",
+  "notifyLowBattery",
+  "notifyChargeComplete",
+  "notifyProfileSwitch",
+];
 
 /** Settings of this app (not of the dongle). They apply immediately. */
 export function SettingsPage() {

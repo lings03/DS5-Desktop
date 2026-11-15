@@ -13,6 +13,7 @@ import { Page } from "@/ui/Page";
 import { toast } from "@/ui/toast";
 import { PendingReconnectNotice } from "@/pages/dongle/PendingReconnectNotice";
 import { DeviceGate } from "@/pages/shared/DeviceGate";
+import { ProfileOverrideNotice } from "@/pages/shared/ProfileOverrideNotice";
 
 /** The global shortcut slots: the shortcuts editor bound to the dongle. */
 export function ShortcutsPage() {
@@ -69,6 +70,7 @@ export function ShortcutsPage() {
             </Notice>
           ) : null}
           <PendingReconnectNotice />
+          <ProfileOverrideNotice part="shortcuts" />
           {draft ? (
             <ShortcutsEditor
               value={draft}

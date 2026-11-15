@@ -1,8 +1,9 @@
-import { Usb } from "lucide-react";
+import { Layers, Usb } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { BatteryBar, batteryTone } from "@/components/BatteryMeter";
 import { useDevice } from "@/device/DeviceContext";
 import { modelKey } from "@/device/identity";
+import { useProfiles } from "@/profiles/ProfilesContext";
 import { Button } from "@/ui/Button";
 import { Spinner } from "@/ui/Spinner";
 import { cx } from "@/ui/cx";
@@ -12,6 +13,8 @@ export function SidebarStatus({ onOpen }: { onOpen: () => void }) {
   const { t } = useTranslation();
   const device = useDevice();
   const { phase, identity, status } = device;
+  const { state } = useProfiles();
+  const active = state && state.enabled && !state.paused ? (state.identityProfileName ?? state.mappingProfileName) : null;
 
   if (phase === "unsupported") {
     return (
@@ -72,7 +75,12 @@ export function SidebarStatus({ onOpen }: { onOpen: () => void }) {
       type="button"
       className="status-card is-button"
       onClick={onOpen}
-      aria-label={[t(modelKey(identity.real)), battery ? `${t("battery.label")} ${percentText}` : null, batteryState]
+      aria-label={[
+        t(modelKey(identity.real)),
+        battery ? `${t("battery.label")} ${percentText}` : null,
+        batteryState,
+        active ? t("status.profile", { name: active }) : null,
+      ]
         .filter(Boolean)
         .join(", ")}
     >
@@ -93,6 +101,12 @@ export function SidebarStatus({ onOpen }: { onOpen: () => void }) {
       <span className="status-card-sub">
         {batteryState ?? (battery ? t("battery.onBattery") : t("status.connected"))}
       </span>
+      {active ? (
+        <span className="status-card-profile" title={t("status.profile", { name: active })}>
+          <Layers size={12} aria-hidden="true" />
+          <span>{active}</span>
+        </span>
+      ) : null}
     </button>
   );
 }
