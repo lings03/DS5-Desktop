@@ -2,6 +2,7 @@ mod commands;
 mod device;
 mod flyout;
 mod notify;
+mod profiles;
 mod settings;
 mod shell;
 mod tray;
