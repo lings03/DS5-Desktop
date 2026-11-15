@@ -126,7 +126,13 @@ export function FlyoutCard({ payload, visible, onClick, onClose, onHover, ref }:
   const { t } = useTranslation();
   const content = describeFlyout(payload, t);
   const Icon = content.icon;
-  const showBattery = payload.batteryPercent !== null && payload.kind !== "disconnected";
+  // Battery belongs to the controller cards; a profile card is about the game.
+  const showBattery =
+    payload.batteryPercent !== null &&
+    (payload.kind === "connected" ||
+      payload.kind === "batteryLow" ||
+      payload.kind === "batteryCritical" ||
+      payload.kind === "chargeComplete");
 
   return (
     <div

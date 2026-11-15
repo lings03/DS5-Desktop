@@ -1,4 +1,4 @@
-import { BatteryCharging, BatteryFull, BatteryLow, BatteryWarning, Gamepad2, Unplug } from "lucide-react";
+import { BatteryCharging, BatteryFull, BatteryLow, BatteryWarning, Gamepad2, Layers, PauseCircle, Unplug } from "lucide-react";
 import type { FlyoutPayload } from "./api";
 
 export interface FlyoutContent {
@@ -60,6 +60,35 @@ export function describeFlyout(
         tone: "good",
         title: t("flyout.chargeCompleteTitle"),
         detail: t("flyout.chargeCompleteDetail"),
+      };
+    case "profileActivated": {
+      const name = payload.profileName ?? t("flyout.controller");
+      return {
+        icon: Layers,
+        tone: "neutral",
+        title: t("flyout.profileActivatedTitle", { name }),
+        detail: payload.emulatedModel
+          ? t("flyout.profileEmulating", { model: modelName(payload.emulatedModel) })
+          : t("flyout.profileMapping"),
+      };
+    }
+    case "profileDeactivated": {
+      const name = payload.profileName ?? t("flyout.controller");
+      return {
+        icon: Layers,
+        tone: "neutral",
+        title: t("flyout.profileDeactivatedTitle", { name }),
+        detail: payload.model
+          ? t("flyout.profileDeactivatedDetail", { model: modelName(payload.model) })
+          : t("flyout.profileDeactivatedDetailUnknown"),
+      };
+    }
+    case "profileSwitchingSuspended":
+      return {
+        icon: PauseCircle,
+        tone: "warning",
+        title: t("flyout.profileSuspendedTitle"),
+        detail: t("flyout.profileSuspendedDetail"),
       };
   }
 }

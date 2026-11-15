@@ -10,6 +10,42 @@ const SAMPLES: FlyoutPayload[] = [
   { kind: "batteryLow", model: "dualsense", presentedModel: null, batteryPercent: 20, charging: false },
   { kind: "batteryCritical", model: "dualsense", presentedModel: null, batteryPercent: 10, charging: false },
   { kind: "chargeComplete", model: "dualsense-edge", presentedModel: null, batteryPercent: 100, charging: false },
+  {
+    kind: "profileActivated",
+    model: "dualsense-edge",
+    presentedModel: "dualsense",
+    batteryPercent: 60,
+    charging: false,
+    profileName: "Elden Ring",
+    emulatedModel: "dualsense",
+  },
+  {
+    kind: "profileActivated",
+    model: "dualsense",
+    presentedModel: null,
+    batteryPercent: 60,
+    charging: false,
+    profileName: "Adobe Photoshop 2025 with a long profile name",
+    emulatedModel: null,
+  },
+  {
+    kind: "profileDeactivated",
+    model: "dualsense-edge",
+    presentedModel: null,
+    batteryPercent: 55,
+    charging: false,
+    profileName: "Elden Ring",
+    emulatedModel: "dualsense",
+  },
+  {
+    kind: "profileSwitchingSuspended",
+    model: "dualsense-edge",
+    presentedModel: null,
+    batteryPercent: 55,
+    charging: false,
+    profileName: null,
+    emulatedModel: null,
+  },
 ];
 
 /** Dev only (`?flyout-preview`): every flyout kind at the window's 380 px width. */

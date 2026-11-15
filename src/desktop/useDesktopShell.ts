@@ -14,6 +14,15 @@ export function shellStrings(t: (key: string) => string): ShellStrings {
     modelDualSenseEdge: t("device.modelDualSenseEdge"),
     charging: t("battery.charging"),
     full: t("battery.full"),
+    // `{name}` / `{model}` are filled in by the Rust side (single braces: i18next leaves them alone).
+    trayPauseProfiles: t("tray.pauseProfiles"),
+    trayProfileNone: t("tray.profileNone"),
+    trayProfileActive: t("tray.profileActive"),
+    trayProfileEmulating: t("tray.profileEmulating"),
+    trayProfilePaused: t("tray.profilePaused"),
+    trayProfileDisabled: t("tray.profileDisabled"),
+    trayProfileSuspended: t("tray.profileSuspended"),
+    trayProfileUnsupported: t("tray.profileUnsupported"),
   };
 }
 
