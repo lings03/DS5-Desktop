@@ -922,7 +922,7 @@ dependencies = [
 
 [[package]]
 name = "ds5dongle-desktop"
-version = "0.1.0"
+version = "0.8.1"
 dependencies = [
  "env_logger",
  "hidapi",
