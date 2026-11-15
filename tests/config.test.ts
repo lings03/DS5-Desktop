@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  CONFIG_BODY_MIN_SIZE,
   CONFIG_BODY_SIZE,
   CONFIG_BODY_VERSION,
   DEFAULT_CONFIG,
@@ -22,15 +23,39 @@ const customized: ConfigBody = {
 };
 
 describe("config body wire layout", () => {
-  test("keeps version 5 and extends the body to 24 bytes", () => {
+  test("keeps version 5 and extends the body to 25 bytes", () => {
     const bytes = encodeConfigBody(customized);
 
     expect(CONFIG_BODY_VERSION).toBe(5);
-    expect(CONFIG_BODY_SIZE).toBe(24);
-    expect(bytes.length).toBe(24);
+    expect(CONFIG_BODY_SIZE).toBe(25);
+    expect(CONFIG_BODY_MIN_SIZE).toBe(24);
+    expect(bytes.length).toBe(25);
     expect(bytes[0]).toBe(5);
     expect(bytes[22]).toBe(1); // packet_mode
     expect(bytes[23]).toBe(1); // disconnect_on_dock
+    expect(bytes[24]).toBe(0); // sleep_on_dock
+  });
+
+  test("encodes sleep_on_dock as byte 24 and round-trips it", () => {
+    const sleepy: ConfigBody = { ...DEFAULT_CONFIG, sleepOnDock: true };
+    const bytes = encodeConfigBody(sleepy);
+
+    expect(bytes[24]).toBe(1);
+    expect(decodeConfigBody(bytes).sleepOnDock).toBe(true);
+    expect(decodeConfigBody(new Uint8Array([0xf7, ...bytes])).sleepOnDock).toBe(true);
+    expect(configsEqual(DEFAULT_CONFIG, sleepy)).toBe(false);
+    expect(normalizeConfig({ ...DEFAULT_CONFIG, sleepOnDock: 1 as unknown as boolean }).sleepOnDock).toBe(true);
+  });
+
+  test("reads the 24-byte layout of firmware without sleep_on_dock", () => {
+    const legacy = encodeConfigBody(customized).slice(0, CONFIG_BODY_MIN_SIZE);
+
+    expect(decodeConfigBody(legacy)).toEqual({ ...customized, sleepOnDock: false });
+    expect(decodeConfigBody(new Uint8Array([0xf7, ...legacy]))).toEqual({ ...customized, sleepOnDock: false });
+    // Older firmware answers a GET with the 63-byte report, zero padded.
+    const padded = new Uint8Array(63);
+    padded.set(legacy);
+    expect(decodeConfigBody(padded).sleepOnDock).toBe(false);
   });
 
   test("round-trips the new packet fields, with and without a report id prefix", () => {
