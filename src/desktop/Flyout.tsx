@@ -1,19 +1,23 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Ref } from "react";
+import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { applyTheme, readStoredTheme, resolveTheme } from "@/hooks/useTheme";
+import { cx } from "@/ui/cx";
 import { EVENT_FLYOUT_SHOW, desktopApi, onDesktopEvent, type FlyoutPayload } from "./api";
 import { describeFlyout } from "./flyoutContent";
 
-const VISIBLE_MS = 4_000;
-const SLIDE_MS = 220;
-const THEME_STORAGE_KEY = "ds5bridge-theme";
+const VISIBLE_MS = 4_500;
+const SLIDE_MS = 200;
 const LANGUAGE_STORAGE_KEY = "i18nextLng";
+/** Transparent margin around the card, where its shadow is drawn (px, both sides). */
+const FRAME_MARGIN = 24;
 
 /**
  * Content of the flyout notification window (`index.html?flyout`). The Rust
  * side sizes, places and shows the window once this reports its height.
  */
 export function Flyout() {
-  const { t, i18n } = useTranslation();
+  const { i18n } = useTranslation();
   const [payload, setPayload] = useState<FlyoutPayload | null>(null);
   const [serial, setSerial] = useState(0);
   const [visible, setVisible] = useState(false);
@@ -26,35 +30,42 @@ export function Flyout() {
     timers.current = [];
   };
 
+  const hide = useCallback(() => {
+    clearTimers();
+    setVisible(false);
+    timers.current.push(window.setTimeout(() => void desktopApi.flyoutDismissed(), SLIDE_MS));
+  }, []);
+
   const scheduleHide = useCallback(() => {
     clearTimers();
     timers.current.push(
       window.setTimeout(() => {
-        if (hovered.current) {
-          return;
+        if (!hovered.current) {
+          hide();
         }
-        setVisible(false);
-        timers.current.push(window.setTimeout(() => void desktopApi.flyoutDismissed(), SLIDE_MS));
       }, VISIBLE_MS),
     );
-  }, []);
+  }, [hide]);
 
-  const present = useCallback((next: FlyoutPayload) => {
-    // The main window may have changed language or theme since the last one.
-    syncTheme();
-    const language = readStorage(LANGUAGE_STORAGE_KEY);
-    if (language && language !== i18n.resolvedLanguage) {
-      void i18n.changeLanguage(language);
-    }
-    clearTimers();
-    setVisible(false);
-    setPayload(next);
-    setSerial((value) => value + 1);
-  }, [i18n]);
+  const present = useCallback(
+    (next: FlyoutPayload) => {
+      // The main window may have changed language or theme since the last one.
+      applyTheme(resolveTheme(readStoredTheme()));
+      const language = readStorage(LANGUAGE_STORAGE_KEY);
+      if (language && language !== i18n.resolvedLanguage) {
+        void i18n.changeLanguage(language);
+      }
+      clearTimers();
+      setVisible(false);
+      setPayload(next);
+      setSerial((value) => value + 1);
+    },
+    [i18n],
+  );
 
   useEffect(() => {
     document.documentElement.classList.add("flyout-root");
-    syncTheme();
+    applyTheme(resolveTheme(readStoredTheme()));
     const off = onDesktopEvent<FlyoutPayload>(EVENT_FLYOUT_SHOW, present);
     void desktopApi
       .flyoutPending()
@@ -71,7 +82,7 @@ export function Flyout() {
     if (!payload || !cardRef.current) {
       return;
     }
-    const height = Math.ceil(cardRef.current.getBoundingClientRect().height) + 24;
+    const height = Math.ceil(cardRef.current.getBoundingClientRect().height) + FRAME_MARGIN;
     void desktopApi.flyoutReady(height).then(() => {
       requestAnimationFrame(() => setVisible(true));
       scheduleHide();
@@ -82,47 +93,76 @@ export function Flyout() {
     return null;
   }
 
-  const content = describeFlyout(payload, t);
-  const Icon = content.icon;
-
   return (
     <div className="flyout-frame">
-      <div
+      <FlyoutCard
         ref={cardRef}
-        className={`flyout-card${visible ? " visible" : ""} ${content.tone}`}
-        role="status"
+        payload={payload}
+        visible={visible}
         onClick={() => void desktopApi.flyoutClicked()}
-        onMouseEnter={() => {
-          hovered.current = true;
+        onClose={hide}
+        onHover={(inside) => {
+          hovered.current = inside;
+          if (!inside) {
+            scheduleHide();
+          }
         }}
-        onMouseLeave={() => {
-          hovered.current = false;
-          scheduleHide();
-        }}
-      >
-        <div className="flyout-icon">
-          <Icon size={22} aria-hidden="true" />
-        </div>
-        <div className="flyout-body">
-          <strong className="flyout-title">{content.title}</strong>
-          {content.detail && <span className="flyout-detail">{content.detail}</span>}
-          {payload.batteryPercent !== null && payload.kind !== "disconnected" && (
-            <div className="flyout-battery" aria-hidden="true">
-              <div className="flyout-battery-fill" style={{ width: `${payload.batteryPercent}%` }} />
-            </div>
-          )}
-        </div>
-      </div>
+      />
     </div>
   );
 }
 
-function syncTheme() {
-  const stored = readStorage(THEME_STORAGE_KEY);
-  const dark =
-    stored === "dark" || (stored !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-  document.documentElement.classList.toggle("dark", dark);
-  document.documentElement.style.colorScheme = dark ? "dark" : "light";
+export interface FlyoutCardProps {
+  payload: FlyoutPayload;
+  visible: boolean;
+  onClick: () => void;
+  onClose: () => void;
+  onHover?: (inside: boolean) => void;
+  ref?: Ref<HTMLDivElement>;
+}
+
+/** The notification card itself, without the window logic. */
+export function FlyoutCard({ payload, visible, onClick, onClose, onHover, ref }: FlyoutCardProps) {
+  const { t } = useTranslation();
+  const content = describeFlyout(payload, t);
+  const Icon = content.icon;
+  const showBattery = payload.batteryPercent !== null && payload.kind !== "disconnected";
+
+  return (
+    <div
+      ref={ref}
+      className={cx("flyout-card", visible && "is-visible", `flyout-${content.tone}`)}
+      role="status"
+      onClick={onClick}
+      onMouseEnter={() => onHover?.(true)}
+      onMouseLeave={() => onHover?.(false)}
+    >
+      <span className="flyout-icon" aria-hidden="true">
+        <Icon size={20} />
+      </span>
+      <div className="flyout-body">
+        <span className="flyout-app">{t("app.name")}</span>
+        <strong className="flyout-title">{content.title}</strong>
+        {content.detail ? <span className="flyout-detail">{content.detail}</span> : null}
+        {showBattery ? (
+          <span className="flyout-battery" aria-hidden="true">
+            <span className="flyout-battery-fill" style={{ width: `${payload.batteryPercent}%` }} />
+          </span>
+        ) : null}
+      </div>
+      <button
+        type="button"
+        className="flyout-close"
+        aria-label={t("common.close")}
+        onClick={(event) => {
+          event.stopPropagation();
+          onClose();
+        }}
+      >
+        <X size={14} aria-hidden="true" />
+      </button>
+    </div>
+  );
 }
 
 function readStorage(key: string): string | null {

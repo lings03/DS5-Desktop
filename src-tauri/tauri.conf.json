@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "DS5 Bridge",
+  "productName": "DS5 Dongle",
   "version": "0.1.0",
   "identifier": "com.ds5dongle.desktop",
   "build": {
@@ -13,11 +13,11 @@
     "windows": [
       {
         "label": "main",
-        "title": "DS5 Bridge Config",
-        "width": 1280,
-        "height": 860,
-        "minWidth": 720,
-        "minHeight": 560,
+        "title": "DS5 Dongle",
+        "width": 1120,
+        "height": 760,
+        "minWidth": 940,
+        "minHeight": 620,
         "center": true,
         "visible": false
       }
