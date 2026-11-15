@@ -65,7 +65,12 @@ const STATUS_POLL_MS = 5_000;
 /** How long to wait for the dongle to come back after a USB reconnect. */
 const RECONNECT_TIMEOUT_MS = 15_000;
 
-export function useDeviceSession(source: DeviceSource): DeviceSession {
+/**
+ * `overlayRemap`: the remap table a game profile's runtime overlay applies
+ * right now (see `activeOverlayRemap`), or null when the stored table applies.
+ * Captures undo whichever table the dongle actually used on the report.
+ */
+export function useDeviceSession(source: DeviceSource, overlayRemap: readonly number[] | null = null): DeviceSession {
   const { t } = useTranslation();
   const [phase, setPhase] = useState<SessionPhase>(source.supported ? "idle" : "unsupported");
   const [client, setClient] = useState<Ds5BridgeHidClient | null>(null);
@@ -83,6 +88,7 @@ export function useDeviceSession(source: DeviceSource): DeviceSession {
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const reconnectTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const remapRef = useRef<number[] | null>(null);
+  const overlayRemapRef = useRef<readonly number[] | null>(overlayRemap);
   const tRef = useRef(t);
 
   useEffect(() => {
@@ -92,6 +98,10 @@ export function useDeviceSession(source: DeviceSource): DeviceSession {
   useEffect(() => {
     remapRef.current = remap;
   }, [remap]);
+
+  useEffect(() => {
+    overlayRemapRef.current = overlayRemap;
+  }, [overlayRemap]);
 
   /** Device transactions never interleave (a status poll between a SET and its read-back). */
   const enqueue = useCallback(<R,>(task: () => Promise<R>): Promise<R> => {
@@ -270,8 +280,9 @@ export function useDeviceSession(source: DeviceSource): DeviceSession {
           if (!reported) {
             return;
           }
-          const table = remapRef.current;
-          // The dongle remaps the report; captures want the physical button.
+          // The dongle remaps the report (with a profile's overlay table while
+          // one is active, else the stored one); captures want the physical button.
+          const table = overlayRemapRef.current ?? remapRef.current;
           const pressed = table ? reported.map((button) => resolvePhysicalButton(button, table)) : reported;
           listeners.current.forEach((entry) => entry(pressed));
         });

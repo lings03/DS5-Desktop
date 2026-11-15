@@ -3,6 +3,7 @@ import { configAdapter, remapAdapter, shortcutsAdapter } from "@/staged/adapters
 import { useStaged, type Staged } from "@/staged/useStaged";
 import type { ConfigBody } from "@/protocol/config";
 import type { ShortcutSlot } from "@/protocol/buttons";
+import { useOverlayRemap } from "@/profiles/ProfilesContext";
 import type { DeviceSource } from "./sources";
 import { useDeviceSession, type DeviceSession } from "./useDeviceSession";
 
@@ -20,7 +21,8 @@ const DraftsContext = createContext<Drafts | null>(null);
  * here rather than in the pages, so switching pages never drops an edit.
  */
 export function DeviceProvider({ source, children }: { source: DeviceSource; children: ReactNode }) {
-  const session = useDeviceSession(source);
+  // Inside ProfilesProvider: an active profile overlay changes how input reports map back.
+  const session = useDeviceSession(source, useOverlayRemap());
   const config = useStaged(session.config, configAdapter);
   const remap = useStaged(session.remap, remapAdapter);
   const shortcuts = useStaged(session.shortcuts, shortcutsAdapter);
