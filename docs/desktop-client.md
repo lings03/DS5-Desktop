@@ -1,0 +1,96 @@
+# DS5 Dongle desktop client — development notes
+
+The Windows desktop client (Tauri 2) for [lings03/DS5Dongle](https://github.com/lings03/DS5Dongle). The same React
+UI also runs as a web page over WebHID.
+
+## What it does
+
+- **Overview** — the connected controller, battery, charging, signal quality, headset and microphone state, the
+  identity the PC sees, the firmware version, the active game profile, and what to do when nothing is connected.
+- **Game profiles** — per-game controller identity and per-game button mapping / shortcuts. The profiles live on the
+  PC; the Rust backend watches running processes and the foreground window and drives the firmware's runtime profile
+  (a RAM-only overlay with a 30 s lease, see `docs/runtime-profile.md` in the firmware repository). The identity
+  follows *is the game running* (with an exit grace), the mapping follows *the foreground window*.
+- **Buttons / Shortcuts** — the global button remap and the nine shortcut slots (controller trigger → keyboard,
+  media key or dongle action), with "press it on the controller" capture.
+- **Dongle** — every firmware setting, grouped. Edits are staged: nothing is written until **Apply & save**, and
+  settings that only take effect after the dongle re-enumerates are marked and offer **Reconnect now**.
+- **Desktop shell** — finds the dongle on its own, tray icon, start with Windows, and small notifications for
+  connect / disconnect / low battery / charged / profile switches.
+
+Safety properties of the device backend (`src-tauri/src/device`, `src-tauri/src/profiles`):
+
+- A HID handle can only be written to after the device answered like a DS5Dongle (GET `0xF8` + `0xF7`). A real
+  DualSense on the same VID/PID never receives a write.
+- The UI can only use allow-listed feature reports; runtime-profile commands are sent by the backend alone.
+- Runtime commands are never sent to firmware without the extended status report, identity switches are rate
+  limited, and an override that keeps getting lost suspends identity switching instead of re-connecting the
+  controller over and over.
+
+## Building
+
+```sh
+bun install --frozen-lockfile
+bun run dev          # web UI on http://127.0.0.1:5173
+bun test
+bun run build
+```
+
+Desktop app (needs Rust with MSVC and WebView2):
+
+```sh
+bun run tauri dev
+bun run tauri build
+cd src-tauri && cargo test
+```
+
+## Versions and releases
+
+`.github/workflows/build.yml` tests and builds every push. The version is `<upstream version>-lings.<N>`, where `N`
+is the number of commits this fork is ahead of `awalol/ds5dongle-config-web` (the upstream branch and version are set
+at the top of the workflow). CI passes it to `tauri build --config`, so the checkout is not modified; a local build
+reports the placeholder from `src-tauri/tauri.conf.json` (`…-lings.dev`). A successful build of the default branch
+replaces the repository's single `latest` release.
+
+## Mock controller (development only)
+
+The dev server can feed the UI a fake dongle, so every state can be seen without hardware. It is compiled out of
+production builds (`import.meta.env.DEV`).
+
+- Open `http://127.0.0.1:5173/?mock` (or `?mock=<scenario>`; add `&shell=web` for the browser flow with a
+  **Connect** button). Scenarios: `ds-80`, `edge-charging`, `edge-emulated`, `ds-low`, `ds-full-dock`, `legacy`
+  (old firmware), `disconnected`.
+- The choice is remembered; `?mock=off` turns it off. In `bun run tauri dev`, run
+  `localStorage.setItem("ds5-mock", "ds-80")` in the dev tools and reload.
+- Game profiles get a mock backend too (desktop shell only; the browser flow has none, like production). Add
+  `&profiles=<scenario>`: `none`, `idle`, `emulating`, `lingering` (exit grace), `mapping`, `paused`, `off`,
+  `suspended` (flap breaker), `unsupported` (old firmware). Each also picks a fitting controller. The profile
+  document lives in memory and is validated like the real store, so its error messages can be seen too.
+- The **MOCK** pill (top right) switches scenarios, unplugs / plugs the dongle, fails the next write and simulates
+  button presses (passed through the active remap, like the firmware). With profiles it also starts / stops the
+  first profile's game, brings it to the front and trips the flap breaker. **Ctrl+Shift+D** hides it.
+- `?flyout-preview` shows every notification card.
+
+The screenshots in the README are taken from this mock (`?mock=edge-emulated&profiles=emulating`, 1120×720 at 2×).
+
+## Code layout
+
+| Path | What |
+| --- | --- |
+| `src/protocol/` | Byte-level report encoders / decoders (config, remap, shortcuts, status). |
+| `src/device/` | Device session: sources (desktop backend, WebHID), reads, saves, USB reconnect. |
+| `src/staged/` | Staged editing (draft vs. device, rebase, change counting). |
+| `src/editors/` | Pure, controlled `RemapEditor` and `ShortcutsEditor` (no device knowledge). |
+| `src/profiles/` | Game profile editing model and context. |
+| `src/pages/` | Pages; Buttons and Shortcuts bind the editors to the dongle. |
+| `src/ui/`, `src/styles/` | Small UI kit and design tokens (light / dark). |
+| `src/desktop/` | Tauri command / event contract, transport, flyout window. |
+| `src/dev/` | Mock controller and mock profile backend (dev builds only). |
+| `src-tauri/src/device/` | HID worker thread, verified-handle types, protocol. |
+| `src-tauri/src/profiles/` | Profile store, process / foreground watcher, decision engine. |
+| `src-tauri/src/` | Shell: tray, flyout notifications, settings, commands. |
+
+## Licence
+
+MIT, see [LICENSE](../LICENSE). The controller artwork comes from
+[daidr/dualsense-tester](https://github.com/daidr/dualsense-tester) (MIT).
