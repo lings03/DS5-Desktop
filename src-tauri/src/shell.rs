@@ -142,8 +142,14 @@ impl Shell {
         self.quitting.load(Ordering::SeqCst)
     }
 
+    /// Quit (tray, or closing the window without close-to-tray): clears the
+    /// runtime overlay first, best effort and bounded by
+    /// [`crate::profiles::QUIT_TIMEOUT`].
     pub fn quit(&self, app: &AppHandle) {
-        self.quitting.store(true, Ordering::SeqCst);
+        if self.quitting.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        crate::profiles::shutdown(app);
         app.exit(0);
     }
 }

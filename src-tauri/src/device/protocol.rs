@@ -45,9 +45,7 @@ pub const SHORTCUT_SLOT_COUNT: usize = 9;
 pub const RUNTIME_SHORTCUTS_PER_COMMAND: usize = 8;
 
 pub const RUNTIME_PART_IDENTITY: u8 = 0x01;
-#[allow(dead_code)] // used by the process watcher (next phase)
 pub const RUNTIME_PART_REMAP: u8 = 0x02;
-#[allow(dead_code)] // used by the process watcher (next phase)
 pub const RUNTIME_PART_SHORTCUTS: u8 = 0x04;
 
 /// Firmware `Config_body` size; the config tools refuse shorter reads.
@@ -344,10 +342,11 @@ pub fn parse_legacy_status(status_payload: &[u8], input_payload: Option<&[u8]>) 
 
 /// Identity override for [`RuntimeCommand::SetMode`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[allow(dead_code)] // used by the process watcher (next phase)
 pub enum RuntimeMode {
     DualSense,
     DualSenseEdge,
+    /// The profile engine drops the identity with `Clear(RUNTIME_PART_IDENTITY)`
+    /// instead (it also handles this one if it ever sends it).
     NoOverride,
 }
 
@@ -366,7 +365,6 @@ impl RuntimeMode {
 /// renews the 30 s lease, so a 5 s [`RuntimeCommand::Keepalive`] keeps an
 /// overlay alive.
 #[derive(Debug, Clone, PartialEq, Eq)]
-#[allow(dead_code)] // used by the process watcher (next phase)
 pub enum RuntimeCommand {
     SetMode(RuntimeMode),
     SetRemap([u8; BUTTON_REMAP_COUNT]),

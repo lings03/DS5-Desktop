@@ -9,8 +9,9 @@
 //!   while an input stream is requested forward button changes;
 //! - any I/O error closes the handle and reports `Disconnected`.
 //!
-//! A later process watcher adds runtime-profile commands and a keepalive by
-//! sending [`Request::Runtime`] (see [`DeviceManager::runtime`]).
+//! The per-game profile engine (`crate::profiles`) sends runtime-profile
+//! commands and the keepalive as [`Request::Runtime`] (see
+//! [`DeviceManager::runtime`]), over this same verified handle.
 
 pub mod hid;
 pub mod protocol;
@@ -72,7 +73,6 @@ pub enum Request {
     SetFeature(u8, Vec<u8>, Reply<()>),
     StartInput,
     StopInput,
-    #[allow(dead_code)] // used by the process watcher (next phase)
     Runtime(RuntimeCommand, Reply<()>),
 }
 
@@ -109,7 +109,8 @@ impl DeviceManager {
         self.call(|reply| Request::SetFeature(report_id, payload, reply)).await
     }
 
-    #[allow(dead_code)] // used by the process watcher (next phase)
+    /// Runtime-profile command for the profile engine. Not reachable from the
+    /// webview: `set_feature` refuses 0xF6 0x40-0x44.
     pub async fn runtime(&self, command: RuntimeCommand) -> Result<(), String> {
         self.call(|reply| Request::Runtime(command, reply)).await
     }

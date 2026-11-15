@@ -150,7 +150,6 @@ impl VerifiedDongle {
     }
 
     /// Runtime-profile command (0xF6 function ids 0x40-0x44).
-    #[allow(dead_code)] // used by the process watcher (next phase)
     pub fn send_runtime(&self, command: &RuntimeCommand) -> Result<(), HidError> {
         let payload = command.encode().map_err(|e| HidError::Encode(e.to_string()))?;
         self.set_feature(REPORT_SET_COMMAND, &payload)

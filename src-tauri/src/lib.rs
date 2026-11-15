@@ -17,6 +17,8 @@ use tauri_plugin_autostart::MacosLauncher;
 use device::{DeviceEvent, DeviceManager};
 use flyout::{FlyoutKind, PendingFlyout};
 use notify::{BatteryAlerts, ConnectionDebounce};
+use profiles::store::ProfileStore;
+use profiles::Profiles;
 use settings::SettingsStore;
 use shell::{ControllerState, Shell, MAIN_WINDOW};
 use tray::TrayState;
@@ -49,6 +51,9 @@ pub fn run() {
         // Opens the project links in the default browser; the capability
         // limits it to the hosts listed in capabilities/default.json.
         .plugin(tauri_plugin_opener::init())
+        // Native file dialog, used from Rust only (pick_executable); the
+        // webview is granted no dialog permission.
+        .plugin(tauri_plugin_dialog::init())
         .manage(Shell::default())
         .manage(TrayState::default())
         .manage(NotifierState::default())
@@ -56,6 +61,10 @@ pub fn run() {
         .setup(move |app| {
             let handle = app.handle().clone();
             app.manage(SettingsStore::load(&handle));
+            // Before the device starts: it forwards device events to the engine.
+            let store = ProfileStore::load(handle.path().app_config_dir().ok());
+            let paused = settings::get(&handle).profiles_paused;
+            app.manage(Profiles::start(&handle, store, paused));
             tray::create(&handle)?;
             flyout::create(&handle)?;
 
@@ -101,6 +110,13 @@ pub fn run() {
             commands::flyout_ready,
             commands::flyout_dismissed,
             commands::flyout_clicked,
+            commands::get_profile_config,
+            commands::set_profile_config,
+            commands::get_profile_state,
+            commands::set_profiles_paused,
+            commands::resume_profile_identity,
+            commands::list_running_apps,
+            commands::pick_executable,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application");
@@ -116,6 +132,9 @@ pub fn run() {
 }
 
 fn on_device_event(app: &AppHandle, event: DeviceEvent) {
+    // On the device worker thread, right after the event: for a status, the
+    // time it was read. The engine uses it to tell old reads from new ones.
+    profiles::on_device_event(app, &event, Instant::now());
     let shell = app.state::<Shell>();
     let notifier = app.state::<NotifierState>();
     let result = match &event {

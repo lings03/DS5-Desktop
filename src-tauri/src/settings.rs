@@ -8,6 +8,7 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_autostart::ManagerExt;
 
@@ -27,6 +28,11 @@ pub struct DesktopSettings {
     pub notify_disconnected: bool,
     pub notify_low_battery: bool,
     pub notify_charge_complete: bool,
+    /// Flyouts for per-game profile activation / deactivation / suspension.
+    pub notify_profile_switch: bool,
+    /// Master pause for per-game switching (also in the tray menu). Pausing
+    /// clears the dongle's runtime overlay.
+    pub profiles_paused: bool,
 }
 
 impl Default for DesktopSettings {
@@ -39,6 +45,8 @@ impl Default for DesktopSettings {
             notify_disconnected: true,
             notify_low_battery: true,
             notify_charge_complete: true,
+            notify_profile_switch: true,
+            profiles_paused: false,
         }
     }
 }
@@ -94,9 +102,29 @@ pub fn set(app: &AppHandle, settings: DesktopSettings) -> Result<DesktopSettings
         crate::tray::set_autostart(app, settings.autostart)?;
     }
     app.state::<SettingsStore>().store(&settings)?;
+    crate::profiles::set_paused(app, settings.profiles_paused);
     crate::tray::refresh(app);
     notify_changed(app);
     Ok(get(app))
+}
+
+/// Applies the fields present in `patch` over the current settings, so a
+/// caller that does not know a newer field leaves it as it is.
+pub fn update(app: &AppHandle, patch: Value) -> Result<DesktopSettings, String> {
+    let current = serde_json::to_value(get(app)).map_err(|e| e.to_string())?;
+    let merged = merge(current, patch)?;
+    let settings = serde_json::from_value(merged).map_err(|e| format!("invalid settings: {e}"))?;
+    set(app, settings)
+}
+
+fn merge(mut current: Value, patch: Value) -> Result<Value, String> {
+    let (Value::Object(base), Value::Object(patch)) = (&mut current, patch) else {
+        return Err("settings must be an object".into());
+    };
+    for (key, value) in patch {
+        base.insert(key, value);
+    }
+    Ok(current)
 }
 
 pub fn notify_changed(app: &AppHandle) {
@@ -120,5 +148,21 @@ mod tests {
         let json = serde_json::to_value(DesktopSettings::default()).unwrap();
         assert_eq!(json["startMinimized"], true);
         assert_eq!(json["notifyChargeComplete"], true);
+        assert_eq!(json["notifyProfileSwitch"], true);
+        assert_eq!(json["profilesPaused"], false);
+    }
+
+    #[test]
+    fn a_partial_update_keeps_fields_the_caller_does_not_know() {
+        let current = DesktopSettings { profiles_paused: true, notify_profile_switch: false, ..Default::default() };
+        let older_ui = serde_json::json!({
+            "autostart": false, "startMinimized": false, "closeToTray": true, "notifyConnected": true,
+            "notifyDisconnected": true, "notifyLowBattery": false, "notifyChargeComplete": true
+        });
+        let merged = merge(serde_json::to_value(&current).unwrap(), older_ui).unwrap();
+        let settings: DesktopSettings = serde_json::from_value(merged).unwrap();
+        assert!(settings.profiles_paused && !settings.notify_profile_switch, "kept");
+        assert!(!settings.start_minimized && !settings.notify_low_battery, "applied");
+        assert!(merge(serde_json::to_value(&current).unwrap(), serde_json::json!([1])).is_err());
     }
 }
