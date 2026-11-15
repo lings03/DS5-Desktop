@@ -18,9 +18,11 @@ import type { DesktopSettings } from "./api";
  *   is cleared on the dongle, so its stored (global) table applies.
  * - Nothing is sent to firmware without the extended status (status version
  *   >= 1): `state.firmware` is then "unsupported".
- * - Flap breaker: if the identity would need applying a third time within two
- *   minutes, identity switching is suspended (mapping keeps working) until
- *   `resumeProfileIdentity()`, un-pausing, or an app restart.
+ * - Flap breaker: an override that is lost while its game is still running is
+ *   re-applied at most twice within five minutes; if it is lost again, identity
+ *   switching is suspended (mapping keeps working) until
+ *   `resumeProfileIdentity()`, un-pausing, or an app restart. Starting a game
+ *   again is not counted.
  * - The webview cannot send runtime commands itself; these are the only entry
  *   points.
  */

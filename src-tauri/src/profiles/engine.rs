@@ -25,9 +25,12 @@
 //!   (`Connected`), a status read at least [`SETTLE_MIN`] later shows it did
 //!   not re-enumerate, or [`SETTLE_TIMEOUT`] passed while still connected;
 //! - two identity commands are at least [`IDENTITY_MIN_INTERVAL`] apart;
-//! - the flap breaker: when the identity would have to be applied for the
-//!   [`FLAP_APPLIES`]th time within [`FLAP_WINDOW`], that command is not sent;
-//!   identity driving is suspended (mapping keeps working) until [`Engine::resume`];
+//! - the flap breaker: an override that is lost while its game is still
+//!   running (lease ran out, dongle rebooted) is re-applied, but only
+//!   [`FLAP_REAPPLIES`] times within [`FLAP_WINDOW`]; the next one is not sent
+//!   and identity driving is suspended (mapping keeps working) until
+//!   [`Engine::resume`]. Launching a game again is a new application, not a
+//!   re-application, and is limited only by the interval above;
 //! - an identity override is never requested while the physical model is
 //!   unknown (no status, or no controller connected);
 //! - after a failed command nothing is sent for [`FAILURE_BACKOFF`].
@@ -48,8 +51,12 @@ pub const FOREGROUND_DEBOUNCE: Duration = Duration::from_millis(800);
 /// The firmware lease is 30 s; renew well inside it.
 pub const KEEPALIVE_INTERVAL: Duration = Duration::from_secs(5);
 pub const IDENTITY_MIN_INTERVAL: Duration = Duration::from_secs(8);
-pub const FLAP_WINDOW: Duration = Duration::from_secs(120);
-pub const FLAP_APPLIES: usize = 3;
+/// Re-applications of a lost override that are tolerated within
+/// [`FLAP_WINDOW`] (a resume from sleep or a re-plugged dongle each cost one).
+/// Needing more means something keeps undoing the override, and every round
+/// re-enumerates the controller under the running game.
+pub const FLAP_REAPPLIES: usize = 2;
+pub const FLAP_WINDOW: Duration = Duration::from_secs(300);
 /// A status read this long after an identity command, on the same handle,
 /// means the device did not re-enumerate (presented identity unchanged).
 pub const SETTLE_MIN: Duration = Duration::from_secs(1);
@@ -301,7 +308,13 @@ pub struct Engine {
     settling_since: Option<Instant>,
     last_command_at: Option<Instant>,
     last_identity_at: Option<Instant>,
-    identity_applies: VecDeque<Instant>,
+    /// Bumped whenever a new identity hold starts (a game launch, or a
+    /// different profile taking over); unchanged while one hold persists.
+    hold_epoch: u64,
+    /// The hold the last `SetMode` was sent for. A `SetMode` for the same
+    /// hold is a re-application: the dongle lost what we had written.
+    applied_epoch: Option<u64>,
+    identity_reapplies: VecDeque<Instant>,
     backoff_until: Option<Instant>,
     /// The table the planned two-part shortcut write carries.
     pending_shortcuts: Option<ShortcutTable>,
@@ -336,7 +349,9 @@ impl Engine {
             settling_since: None,
             last_command_at: None,
             last_identity_at: None,
-            identity_applies: VecDeque::new(),
+            hold_epoch: 0,
+            applied_epoch: None,
+            identity_reapplies: VecDeque::new(),
             backoff_until: None,
             pending_shortcuts: None,
             fg_candidate: None,
@@ -414,7 +429,8 @@ impl Engine {
     /// Re-enables identity driving after the flap breaker tripped.
     pub fn resume(&mut self) {
         self.suspended = None;
-        self.identity_applies.clear();
+        self.identity_reapplies.clear();
+        self.applied_epoch = None;
     }
 
     pub fn firmware(&self) -> FirmwareSupport {
@@ -477,6 +493,11 @@ impl Engine {
             return;
         }
         if let Some(profile) = config.identity_match(running) {
+            let same_hold =
+                self.hold.as_ref().is_some_and(|h| h.profile_id == profile.id && h.identity == profile.identity);
+            if !same_hold {
+                self.hold_epoch += 1;
+            }
             self.hold =
                 Some(Hold { profile_id: profile.id.clone(), identity: profile.identity, last_seen: now, running: true });
             return;
@@ -576,13 +597,14 @@ impl Engine {
         if self.last_identity_at.is_some_and(|at| now.duration_since(at) < IDENTITY_MIN_INTERVAL) {
             return None;
         }
-        if matches!(command, RuntimeCommand::SetMode(_)) {
-            while self.identity_applies.front().is_some_and(|at| now.duration_since(*at) >= FLAP_WINDOW) {
-                self.identity_applies.pop_front();
+        if matches!(command, RuntimeCommand::SetMode(_)) && self.is_reapplication() {
+            while self.identity_reapplies.front().is_some_and(|at| now.duration_since(*at) >= FLAP_WINDOW) {
+                self.identity_reapplies.pop_front();
             }
-            if self.identity_applies.len() + 1 >= FLAP_APPLIES {
+            if self.identity_reapplies.len() >= FLAP_REAPPLIES {
                 log::warn!(
-                    "identity needed applying {FLAP_APPLIES} times within {}s; suspending identity switching",
+                    "the identity override was lost more than {FLAP_REAPPLIES} times within {}s; \
+                     suspending identity switching",
                     FLAP_WINDOW.as_secs()
                 );
                 self.suspended = Some(SuspendReason::IdentityFlapping);
@@ -591,6 +613,11 @@ impl Engine {
             }
         }
         Some(command)
+    }
+
+    /// A `SetMode` now would be for the hold the previous one was sent for.
+    fn is_reapplication(&self) -> bool {
+        self.applied_epoch == Some(self.hold_epoch)
     }
 
     fn keepalive_due(&self, overlay: &Overlay, now: Instant) -> bool {
@@ -623,7 +650,10 @@ impl Engine {
             self.settling_since = Some(now);
         }
         if let RuntimeCommand::SetMode(_) = command {
-            self.identity_applies.push_back(now);
+            if self.is_reapplication() {
+                self.identity_reapplies.push_back(now);
+            }
+            self.applied_epoch = Some(self.hold_epoch);
         }
         if !ok {
             self.backoff_until = Some(now + FAILURE_BACKOFF);
@@ -1335,16 +1365,20 @@ mod tests {
         assert_eq!(applies, 1);
         h.reenumerate();
 
-        // The overlay keeps getting lost (here: the dongle reboots).
+        // The overlay keeps getting lost while the game runs (here: the
+        // dongle reboots). Two re-applications are tolerated.
+        for reapplied in 1..=FLAP_REAPPLIES {
+            h.advance(10_000);
+            h.dongle = FakeDongle::new(true, h.now);
+            applies += set_mode_count(&h.run_for(4_000));
+            assert_eq!(applies, 1 + reapplied);
+            assert_eq!(h.engine.state().suspended, None);
+            h.reenumerate();
+        }
         h.advance(10_000);
         h.dongle = FakeDongle::new(true, h.now);
-        applies += set_mode_count(&h.run_for(4_000));
-        assert_eq!(applies, 2);
-        h.reenumerate();
-        h.advance(10_000);
-        h.dongle = FakeDongle::new(true, h.now);
-        let third = h.run_for(4_000);
-        assert_eq!(set_mode_count(&third), 0, "the third application is not sent: {third:?}");
+        let next = h.run_for(4_000);
+        assert_eq!(set_mode_count(&next), 0, "one re-application too many is not sent: {next:?}");
         let state = h.engine.state();
         assert_eq!(state.suspended, Some(SuspendReason::IdentityFlapping));
         assert_eq!(state.desired.identity, None);
@@ -1359,33 +1393,62 @@ mod tests {
     }
 
     #[test]
-    fn flap_breaker_trips_on_a_relaunch_loop() {
+    fn relaunching_a_game_is_not_flapping() {
+        // Closing and starting the game again is the user's doing, not a lost
+        // override: each launch is a fresh application, however often.
         let mut h = Harness::connected(vec![game("a", "a.exe", Identity::Dualsense)], true);
         h.set_grace(0);
         let mut applies = 0;
-        for _ in 0..3 {
+        for _ in 0..6 {
             h.running(&["a.exe"]);
             applies += set_mode_count(&h.run_for(10_000));
             h.running(&[]);
             h.run_for(10_000);
         }
-        assert_eq!(applies, 2);
-        assert_eq!(h.engine.state().suspended, Some(SuspendReason::IdentityFlapping));
+        assert_eq!(applies, 6);
+        assert_eq!(h.engine.state().suspended, None);
     }
 
     #[test]
-    fn applies_spread_over_more_than_two_minutes_do_not_trip() {
+    fn reapplications_spread_beyond_the_window_do_not_trip() {
         let mut h = Harness::connected(vec![game("a", "a.exe", Identity::Dualsense)], true);
-        h.set_grace(0);
-        let mut applies = 0;
+        h.running(&["a.exe"]);
+        let mut applies = set_mode_count(&h.run_for(1_000));
         for _ in 0..4 {
-            h.running(&["a.exe"]);
-            applies += set_mode_count(&h.run_for(10_000));
-            h.running(&[]);
-            h.run_for(55_000);
+            h.reenumerate();
+            h.advance(160_000);
+            h.dongle = FakeDongle::new(true, h.now);
+            applies += set_mode_count(&h.run_for(4_000));
         }
-        assert_eq!(applies, 4);
+        assert_eq!(applies, 5);
         assert_eq!(h.engine.state().suspended, None);
+    }
+
+    #[test]
+    fn another_profile_taking_over_is_a_fresh_application() {
+        // b.exe starts while a.exe (higher priority) is not running: the hold
+        // changes profile, so re-applications counted for "a" do not carry over.
+        let mut h = Harness::connected(
+            vec![game("a", "a.exe", Identity::Dualsense), game("b", "b.exe", Identity::Dualsense)],
+            true,
+        );
+        h.set_grace(0);
+        h.running(&["a.exe"]);
+        let mut applies = set_mode_count(&h.run_for(1_000));
+        for _ in 0..FLAP_REAPPLIES {
+            h.reenumerate();
+            h.advance(10_000);
+            h.dongle = FakeDongle::new(true, h.now);
+            applies += set_mode_count(&h.run_for(4_000));
+        }
+        h.reenumerate();
+        h.running(&["b.exe"]);
+        h.advance(10_000);
+        h.dongle = FakeDongle::new(true, h.now);
+        applies += set_mode_count(&h.run_for(4_000));
+        assert_eq!(applies, 2 + FLAP_REAPPLIES);
+        assert_eq!(h.engine.state().suspended, None);
+        assert_eq!(h.engine.state().identity_profile_id.as_deref(), Some("b"));
     }
 
     #[test]
