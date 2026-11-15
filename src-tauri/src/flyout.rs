@@ -14,8 +14,9 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 use crate::notify::BatteryAlert;
+use crate::profiles::store::Identity;
 use crate::settings;
-use crate::shell::{self, ControllerState};
+use crate::shell::{self, ControllerState, Model};
 
 pub const FLYOUT_WINDOW: &str = "flyout";
 pub const EVENT_FLYOUT_SHOW: &str = "ds5://flyout-show";
@@ -35,6 +36,12 @@ pub enum FlyoutKind {
     BatteryLow,
     BatteryCritical,
     ChargeComplete,
+    /// A per-game profile took effect (`profileName`, `emulatedModel`).
+    ProfileActivated,
+    /// A profile's identity override ended (`profileName`, `emulatedModel`).
+    ProfileDeactivated,
+    /// The flap breaker stopped identity switching.
+    ProfileSwitchingSuspended,
 }
 
 impl From<BatteryAlert> for FlyoutKind {
@@ -55,6 +62,11 @@ pub struct FlyoutPayload {
     pub presented_model: Option<&'static str>,
     pub battery_percent: Option<u8>,
     pub charging: bool,
+    /// Profile kinds: the profile's name.
+    pub profile_name: Option<String>,
+    /// Profile kinds: the model the profile presents to the PC
+    /// (`dualsense` / `dualsense-edge`), `null` for a mapping-only profile.
+    pub emulated_model: Option<&'static str>,
 }
 
 impl FlyoutPayload {
@@ -66,6 +78,25 @@ impl FlyoutPayload {
             presented_model: controller.presented_model().map(|m| m.key()),
             battery_percent: battery.map(|b| b.percent),
             charging: battery.is_some_and(|b| b.charging),
+            profile_name: None,
+            emulated_model: None,
+        }
+    }
+
+    pub fn profile(
+        kind: FlyoutKind,
+        controller: &ControllerState,
+        profile_name: Option<String>,
+        emulated: Option<Identity>,
+    ) -> Self {
+        Self {
+            profile_name,
+            emulated_model: emulated.and_then(|identity| match identity {
+                Identity::Native => None,
+                Identity::Dualsense => Some(Model::DualSense.key()),
+                Identity::DualsenseEdge => Some(Model::DualSenseEdge.key()),
+            }),
+            ..Self::new(kind, controller)
         }
     }
 }
@@ -100,6 +131,9 @@ fn enabled(app: &AppHandle, kind: FlyoutKind) -> bool {
         FlyoutKind::Disconnected => settings.notify_disconnected,
         FlyoutKind::BatteryLow | FlyoutKind::BatteryCritical => settings.notify_low_battery,
         FlyoutKind::ChargeComplete => settings.notify_charge_complete,
+        FlyoutKind::ProfileActivated | FlyoutKind::ProfileDeactivated | FlyoutKind::ProfileSwitchingSuspended => {
+            settings.notify_profile_switch
+        }
     }
 }
 
@@ -107,6 +141,19 @@ fn enabled(app: &AppHandle, kind: FlyoutKind) -> bool {
 pub fn notify(app: &AppHandle, kind: FlyoutKind, controller: &ControllerState) {
     if enabled(app, kind) {
         show(app, FlyoutPayload::new(kind, controller));
+    }
+}
+
+/// A profile flyout, if profile notifications are enabled.
+pub fn notify_profile(
+    app: &AppHandle,
+    kind: FlyoutKind,
+    controller: &ControllerState,
+    profile_name: Option<String>,
+    emulated: Option<Identity>,
+) {
+    if enabled(app, kind) {
+        show(app, FlyoutPayload::profile(kind, controller, profile_name, emulated));
     }
 }
 

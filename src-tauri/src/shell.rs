@@ -9,6 +9,8 @@ use tauri::{AppHandle, Manager};
 
 use crate::device::protocol::{DongleStatus, PID_DUALSENSE_EDGE};
 use crate::device::DeviceInfo;
+use crate::profiles::engine::{EngineState, FirmwareSupport};
+use crate::profiles::store::Identity;
 
 pub const MAIN_WINDOW: &str = "main";
 
@@ -27,6 +29,50 @@ pub struct ShellStrings {
     pub model_dual_sense_edge: String,
     pub charging: String,
     pub full: String,
+    // Per-game profiles. Optional so a webview that does not send them yet
+    // keeps working; English until it does. `{name}` / `{model}` are
+    // replaced with the profile name and the emulated model.
+    #[serde(default = "default_tray_pause_profiles")]
+    pub tray_pause_profiles: String,
+    #[serde(default = "default_tray_profile_none")]
+    pub tray_profile_none: String,
+    #[serde(default = "default_tray_profile_active")]
+    pub tray_profile_active: String,
+    #[serde(default = "default_tray_profile_emulating")]
+    pub tray_profile_emulating: String,
+    #[serde(default = "default_tray_profile_paused")]
+    pub tray_profile_paused: String,
+    #[serde(default = "default_tray_profile_disabled")]
+    pub tray_profile_disabled: String,
+    #[serde(default = "default_tray_profile_suspended")]
+    pub tray_profile_suspended: String,
+    #[serde(default = "default_tray_profile_unsupported")]
+    pub tray_profile_unsupported: String,
+}
+
+fn default_tray_pause_profiles() -> String {
+    "Pause per-game switching".into()
+}
+fn default_tray_profile_none() -> String {
+    "No game profile active".into()
+}
+fn default_tray_profile_active() -> String {
+    "Profile: {name}".into()
+}
+fn default_tray_profile_emulating() -> String {
+    "Profile: {name} (as {model})".into()
+}
+fn default_tray_profile_paused() -> String {
+    "Per-game switching paused".into()
+}
+fn default_tray_profile_disabled() -> String {
+    "Per-game switching off".into()
+}
+fn default_tray_profile_suspended() -> String {
+    "Model switching suspended (switched too often)".into()
+}
+fn default_tray_profile_unsupported() -> String {
+    "Per-game profiles need newer dongle firmware".into()
 }
 
 impl Default for ShellStrings {
@@ -41,7 +87,42 @@ impl Default for ShellStrings {
             model_dual_sense_edge: "DualSense Edge".into(),
             charging: "Charging".into(),
             full: "Fully charged".into(),
+            tray_pause_profiles: default_tray_pause_profiles(),
+            tray_profile_none: default_tray_profile_none(),
+            tray_profile_active: default_tray_profile_active(),
+            tray_profile_emulating: default_tray_profile_emulating(),
+            tray_profile_paused: default_tray_profile_paused(),
+            tray_profile_disabled: default_tray_profile_disabled(),
+            tray_profile_suspended: default_tray_profile_suspended(),
+            tray_profile_unsupported: default_tray_profile_unsupported(),
         }
+    }
+}
+
+/// The tray's per-game profile line.
+pub fn profile_summary(state: &EngineState, strings: &ShellStrings) -> String {
+    if state.firmware == FirmwareSupport::Unsupported {
+        return strings.tray_profile_unsupported.clone();
+    }
+    if !state.enabled {
+        return strings.tray_profile_disabled.clone();
+    }
+    if state.paused {
+        return strings.tray_profile_paused.clone();
+    }
+    if state.suspended.is_some() {
+        return strings.tray_profile_suspended.clone();
+    }
+    if let (Some(name), Some(model)) = (&state.identity_profile_name, state.desired.identity) {
+        let model = match model {
+            Identity::DualsenseEdge => &strings.model_dual_sense_edge,
+            _ => &strings.model_dual_sense,
+        };
+        return strings.tray_profile_emulating.replace("{name}", name).replace("{model}", model);
+    }
+    match state.mapping_profile_name.as_ref().or(state.identity_profile_name.as_ref()) {
+        Some(name) => strings.tray_profile_active.replace("{name}", name),
+        None => strings.tray_profile_none.clone(),
     }
 }
 
@@ -196,5 +277,44 @@ mod tests {
         legacy.status.as_mut().unwrap().battery = Some(battery_from(3, 0));
         assert_eq!(legacy.summary(&strings), "DualSense Edge · 30%");
         assert_eq!(ControllerState::default().summary(&strings), "No controller connected");
+    }
+
+    #[test]
+    fn new_strings_are_optional() {
+        let strings: ShellStrings = serde_json::from_value(serde_json::json!({
+            "appName": "DS5 桥", "trayOpen": "打开", "trayQuit": "退出", "trayAutostart": "开机启动",
+            "trayNoController": "未连接手柄", "modelDualSense": "DualSense", "modelDualSenseEdge": "DualSense Edge",
+            "charging": "充电中", "full": "已充满", "trayProfileNone": "无"
+        }))
+        .unwrap();
+        assert_eq!(strings.tray_quit, "退出");
+        assert_eq!(strings.tray_profile_none, "无");
+        assert_eq!(strings.tray_pause_profiles, "Pause per-game switching");
+    }
+
+    #[test]
+    fn profile_summary_lines() {
+        use crate::profiles::engine::{Engine, OverlayParts, SuspendReason};
+        let strings = ShellStrings::default();
+        let idle = Engine::new().state();
+        assert_eq!(profile_summary(&idle, &strings), "No game profile active");
+
+        let emulating = EngineState {
+            identity_profile_id: Some("a".into()),
+            identity_profile_name: Some("Elden Ring".into()),
+            desired: OverlayParts { identity: Some(Identity::Dualsense), ..Default::default() },
+            ..idle.clone()
+        };
+        assert_eq!(profile_summary(&emulating, &strings), "Profile: Elden Ring (as DualSense)");
+
+        let mapping = EngineState { mapping_profile_name: Some("Photoshop".into()), ..idle.clone() };
+        assert_eq!(profile_summary(&mapping, &strings), "Profile: Photoshop");
+
+        let suspended = EngineState { suspended: Some(SuspendReason::IdentityFlapping), ..emulating.clone() };
+        assert_eq!(profile_summary(&suspended, &strings), "Model switching suspended (switched too often)");
+        let paused = EngineState { paused: true, ..suspended.clone() };
+        assert_eq!(profile_summary(&paused, &strings), "Per-game switching paused");
+        let old = EngineState { firmware: FirmwareSupport::Unsupported, ..paused };
+        assert_eq!(profile_summary(&old, &strings), "Per-game profiles need newer dongle firmware");
     }
 }
