@@ -1,78 +1,85 @@
-# DS5Dongle-Config-Web
+# DS5 Dongle — configuration client
 
-## 致谢
+Desktop app (Windows, Tauri 2) and web page for configuring a **DS5Dongle**: firmware that turns a Raspberry Pi
+Pico 2 W into a Bluetooth adapter presenting a DualSense / DualSense Edge to the PC as a wired controller.
 
-- [daidr/dualsense-tester](https://github.com/daidr/dualsense-tester)
+> **This repository** — [lings03/ds5dongle-config-web](https://github.com/lings03/ds5dongle-config-web), the client
+> for the firmware fork [lings03/DS5Dongle](https://github.com/lings03/DS5Dongle) — is a fork.
+>
+> **Original project by awalol:** [awalol/DS5Dongle](https://github.com/awalol/DS5Dongle) (firmware) and
+> [awalol/ds5dongle-config-web](https://github.com/awalol/ds5dongle-config-web) (configuration page). The firmware
+> and this client are built on awalol's work; please credit and support the original project.
 
-All code were written by GPT-5.5 xhigh
+## Acknowledgements
 
-Web Config for DS5Dongle v0.8.1
+- [daidr/dualsense-tester](https://github.com/daidr/dualsense-tester) — the controller artwork (MIT)
 
+## What it does
+
+- **Overview** — the connected controller, battery, charging, signal quality, headset and microphone state, the
+  identity the PC sees, the firmware version, and what to do when nothing is connected.
+- **Buttons / Shortcuts** — the global button remap and the nine shortcut slots (controller trigger → keyboard,
+  media key or dongle action), with "press it on the controller" capture.
+- **Dongle** — every firmware setting, grouped. Edits are staged: nothing is written until **Apply & save**, and
+  settings that only take effect after the dongle re-enumerates are marked and offer **Reconnect now**.
+- **Game profiles** — per-game controller identity and mapping (in progress).
+- **Desktop app** — finds the dongle on its own, tray icon, start with Windows, and small notifications for
+  connect / disconnect / low battery / charged. The Rust backend owns the HID handle, only writes to a device after
+  it answered like a DS5Dongle (GET 0xF8 + 0xF7), and allow-lists the feature reports the UI may use.
+
+The same UI runs in Chrome / Edge over WebHID; there you pick the dongle once with **Connect**.
 
 ## Development
 
 ```sh
 bun install --frozen-lockfile
-bun run dev
+bun run dev          # web UI on http://127.0.0.1:5173
 bun test
 bun run build
 ```
 
-## Desktop app (Windows)
-
-The same page also runs as a Tauri 2 desktop app (`src-tauri/`). It finds the
-dongle on its own (no WebHID permission prompt), lives in the tray, shows the
-controller battery and pops flyout notifications for connect / disconnect /
-low battery. The Rust backend owns the HID handle, only writes to a device
-after it answered like a DS5Dongle (GET 0xF8 + 0xF7), and allow-lists the
-feature reports the page may use.
+Desktop app (needs Rust with MSVC and WebView2):
 
 ```sh
-bun run tauri dev     # needs Rust (MSVC) and WebView2
+bun run tauri dev
 bun run tauri build
 cd src-tauri && cargo test
 ```
 
-## Keyboard hold mappings
+### Mock controller (development only)
 
-The shortcut editor supports **Hold to press** and **Hold chord to press**.
-These modes follow physical button state instead of emitting a timed pulse.
-They support keyboard keys/modifiers only, and controller capture preserves
-hold mode when switching between one-button and two-button triggers.
+The dev server can feed the UI a fake dongle, so every state can be seen without hardware. It is compiled out of
+production builds (`import.meta.env.DEV`).
 
-Enable the keyboard interface (or wake) and reconnect USB first. Firmware must
-include `ENABLE_WAKE_HID` and support `SHORTCUT_FLAG_HOLD` (`0x02` in report
-`0xFB`). Older firmware disables hold slots; read-back verification reports
-that mismatch. Existing tap/double-tap shortcuts and the 63-byte layout are
-unchanged. Gamepad output remains active unless its source is disabled on the
-remapping page.
+- Open `http://127.0.0.1:5173/?mock` (or `?mock=<scenario>`; add `&shell=web` for the browser flow with a
+  **Connect** button). Scenarios: `ds-80`, `edge-charging`, `edge-emulated`, `ds-low`, `ds-full-dock`, `legacy`
+  (old firmware), `disconnected`.
+- The choice is remembered; `?mock=off` turns it off. In `bun run tauri dev`, run
+  `localStorage.setItem("ds5-mock", "ds-80")` in the dev tools and reload.
+- The **MOCK** pill (top right) switches scenarios, unplugs / plugs the dongle, fails the next write and simulates
+  button presses. **Ctrl+Shift+D** hides it.
+- `?flyout-preview` shows every notification card.
 
-Tests cover protocol round-trips, invalid combinations, gesture/capture
-transitions and English/Chinese/French page rendering. Physical WebHID device
-validation remains a separate hardware check.
+## Code layout
 
-## Keep modifiers held / 修饰键保持
+| Path | What |
+| --- | --- |
+| `src/protocol/` | Byte-level report encoders / decoders (config, remap, shortcuts, status). |
+| `src/device/` | Device session: sources (desktop backend, WebHID), reads, saves, USB reconnect. |
+| `src/staged/` | Staged editing (draft vs. device, rebase, change counting). |
+| `src/editors/` | Pure, controlled `RemapEditor` and `ShortcutsEditor` (no device knowledge). |
+| `src/pages/` | Pages; Buttons and Shortcuts bind the editors to the dongle. |
+| `src/ui/`, `src/styles/` | Small UI kit and design tokens (light / dark). |
+| `src/desktop/` | Tauri command / event contract, transport, flyout window. |
+| `src/dev/` | Mock controller (dev builds only). |
 
-Select **Hold chord to press** (中文：**组合键跟随**) in the shortcut editor,
-then turn on **Keep modifiers held** (中文：**保持修饰键**).
-Turning it off restores the standard two-button hold behavior.
+## Shortcut hold modes
 
-1. Assign **A: Hold modifiers** and **B: Control the key**, e.g. L1 and R1.
-2. Select at least one modifier and one regular key, e.g. Alt + Tab.
-3. Save to the device. Holding both buttons in either order activates the mapping.
-   Keep A held and tap B repeatedly; release A to finish.
+**Hold** and **Hold chord** follow the physical button state instead of sending a timed tap. They support keyboard
+output only, and need the keyboard interface (or wake) enabled and a USB reconnect. Firmware must support
+`SHORTCUT_FLAG_HOLD` (`0x02` in report `0xFB`).
 
-Neither button alone triggers this mapping. B follows press/release state, including
-holding the ordinary key down. The A and B selectors determine their roles.
-For controller capture, press A first and then B before releasing
-both. Capturing only one button keeps the original configuration.
-
-This mode uses flag `0x04` in the existing 7-byte shortcut slot and requires updated
-firmware. It cannot be combined with double-tap or other hold flags, media output,
-or modifier-only/key-only output. Read-back verification detects unsupported firmware
-before saving to Flash. Other explicitly configured hold mappings remain independent,
-and the original gamepad output remains active.
-
-Run `bun test` for protocol, capture, read-back verification and four-language
-(English, Chinese, French and Russian) rendering checks. Use `bun run dev` for
-interactive debugging and `bun run build` for the production build.
+**Keep modifiers held** (on top of Hold chord): A holds the modifiers, B presses and releases the key (e.g. hold
+Alt on L1, tap Tab on R1). Neither button alone triggers it. It uses flag `0x04` and needs updated firmware;
+read-back verification detects firmware that does not support it before anything is saved to flash. The original
+gamepad buttons stay active unless they are disabled on the Buttons page.
