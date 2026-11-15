@@ -224,7 +224,11 @@ export async function refreshWebCache() {
   }
 }
 
-const updateServiceWorker = registerSW({
+let updateServiceWorker: (reloadPage?: boolean) => Promise<void> = async () => undefined;
+
+/** Registers the service worker. Not used by the desktop app, which ships its own files. */
+export function initPwa() {
+  updateServiceWorker = registerSW({
   immediate: true,
   onOfflineReady() {
     toast.success(t("pwa.offlineReady"), { id: "pwa-offline-ready" });
@@ -265,3 +269,4 @@ const updateServiceWorker = registerSW({
     console.error("PWA service worker registration failed", error);
   },
 });
+}

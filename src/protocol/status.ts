@@ -1,0 +1,131 @@
+/**
+ * Extended dongle status (feature report 0xF9, status version >= 1), see
+ * DS5Dongle/docs/runtime-profile.md. The desktop backend sends the same shape
+ * in its `ds5://status` event, so the UI does not care where it came from.
+ */
+export interface DongleStatus {
+  /** 0 on firmware without the extension (the data then came from an input report). */
+  statusVersion: number;
+  source: "extended" | "legacyInput";
+  rssi: number | null;
+  audio: { micActive: boolean; speakerActive: boolean } | null;
+  link: DongleLinkStatus | null;
+  battery: DongleBatteryStatus | null;
+  plug: DonglePlugStatus | null;
+  runtime: DongleRuntimeStatus | null;
+}
+
+export interface DongleLinkStatus {
+  controllerConnected: boolean;
+  /** The physical controller is a DualSense Edge. */
+  realEdge: boolean;
+  /** The PC currently sees a DualSense Edge. */
+  presentedEdge: boolean;
+  /** The presented model differs from the physical one. */
+  emulated: boolean;
+}
+
+export interface DongleBatteryStatus {
+  /** 0-10, in steps of 10 %. */
+  level: number;
+  percent: number;
+  powerState: number;
+  charging: boolean;
+  full: boolean;
+  error: boolean;
+}
+
+export interface DonglePlugStatus {
+  headphones: boolean;
+  mic: boolean;
+  usbPower: boolean;
+  dock: boolean;
+}
+
+export interface DongleRuntimeStatus {
+  mode: number;
+  parts: number;
+  leaseSeconds: number;
+  generation: number;
+}
+
+export const STATUS_REPORT_ID = 0xf9;
+const EXTENDED_STATUS_SIZE = 12;
+
+const POWER_DISCHARGING = 0x00;
+const POWER_CHARGING = 0x01;
+const POWER_FULL = 0x02;
+
+/**
+ * Parses the extended 0xF9 layout. Returns null for firmware that only sends
+ * the original two bytes (byte 2, the status version, is 0 there).
+ */
+export function decodeDongleStatus(source: ArrayBuffer | DataView | Uint8Array): DongleStatus | null {
+  const bytes = toUint8Array(source);
+  // Chromium prefixes numbered reports with their id; the RSSI byte can never
+  // be 0xF9 and also leave a valid version byte, so strip it when present.
+  const payload =
+    bytes.length >= EXTENDED_STATUS_SIZE + 1 && bytes[0] === STATUS_REPORT_ID ? bytes.subarray(1) : bytes;
+  if (payload.length < EXTENDED_STATUS_SIZE || payload[2] < 1) {
+    return null;
+  }
+
+  const rssi = payload[0] > 0x7f ? payload[0] - 0x100 : payload[0];
+  const audioFlags = payload[1];
+  const link = payload[3];
+  const plug = payload[6];
+
+  return {
+    statusVersion: payload[2],
+    source: "extended",
+    rssi: rssi <= 0 ? rssi : null,
+    audio:
+      (audioFlags & 0x80) !== 0
+        ? { micActive: (audioFlags & 0x01) !== 0, speakerActive: (audioFlags & 0x02) !== 0 }
+        : null,
+    link: {
+      controllerConnected: (link & 0x01) !== 0,
+      realEdge: (link & 0x02) !== 0,
+      presentedEdge: (link & 0x04) !== 0,
+      emulated: (link & 0x08) !== 0,
+    },
+    battery: decodeBattery(payload[4], payload[5]),
+    plug: {
+      headphones: (plug & 0x01) !== 0,
+      mic: (plug & 0x02) !== 0,
+      usbPower: (plug & 0x10) !== 0,
+      dock: (plug & 0x40) !== 0,
+    },
+    runtime: {
+      mode: payload[7],
+      parts: payload[8],
+      leaseSeconds: payload[9],
+      generation: payload[10],
+    },
+  };
+}
+
+export function decodeBattery(level: number, powerState: number): DongleBatteryStatus {
+  const clamped = Math.min(10, level & 0x0f);
+  const full = powerState === POWER_FULL;
+  return {
+    level: clamped,
+    percent: full ? 100 : clamped * 10,
+    powerState,
+    charging: powerState === POWER_CHARGING,
+    full,
+    error: powerState !== POWER_DISCHARGING && powerState !== POWER_CHARGING && !full,
+  };
+}
+
+function toUint8Array(source: ArrayBuffer | DataView | Uint8Array): Uint8Array {
+  if (source instanceof Uint8Array) {
+    return source;
+  }
+
+  if (source instanceof DataView) {
+    return new Uint8Array(source.buffer, source.byteOffset, source.byteLength);
+  }
+
+  return new Uint8Array(source);
+}

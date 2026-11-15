@@ -88,6 +88,7 @@ export default function App() {
             audioActivity={bridge.audioActivity}
             isBusy={isBusy}
             supported={bridge.supported}
+            desktop={bridge.desktop}
             onConnect={bridge.connect}
             onConnectAuthorized={bridge.connectAuthorized}
           >

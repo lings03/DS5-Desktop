@@ -71,6 +71,7 @@ export const zh = {
     applied: "已应用到设备",
     saved: "已保存到 Flash",
     connected: "已连接",
+    waitingForController: "等待手柄连接",
   },
   notice: {
     webHidUnsupported: "WebHID 仅在基于 Chromium 的浏览器与安全来源中可用。",

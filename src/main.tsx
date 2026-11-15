@@ -2,8 +2,13 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import "./i18n";
-import "./pwa";
+import { initPwa } from "./pwa";
+import { isDesktopRuntime } from "./desktop/runtime";
 import "./styles.css";
+
+if (!isDesktopRuntime()) {
+  initPwa();
+}
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

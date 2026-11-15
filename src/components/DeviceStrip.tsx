@@ -15,6 +15,7 @@ interface DeviceStripProps {
   audioActivity: AudioActivityState | null;
   isBusy: boolean;
   supported: boolean;
+  desktop?: boolean;
   onConnect: () => void;
   onConnectAuthorized: (device: HIDDevice) => void;
 }
@@ -29,6 +30,7 @@ export function DeviceStrip({
   audioActivity,
   isBusy,
   supported,
+  desktop = false,
   onConnect,
   onConnectAuthorized,
 }: DeviceStripProps) {
@@ -68,7 +70,8 @@ export function DeviceStrip({
           </div>
         </div>
         {children}
-        <div className="device-actions">
+        {/* The desktop app connects on its own, so there is nothing to pick. */}
+        {!desktop && <div className="device-actions">
           {authorizedDevices.length > 0 && !connected && (
             <Button
               type="button"
@@ -90,7 +93,7 @@ export function DeviceStrip({
             <Usb size={17} />
             {t("device.connect")}
           </Button>
-        </div>
+        </div>}
       </CardContent>
     </Card>
   );

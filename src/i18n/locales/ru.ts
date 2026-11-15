@@ -71,6 +71,7 @@ export const ru = {
     applied: "Применено к устройству",
     saved: "Сохранено в память",
     connected: "Подключено",
+    waitingForController: "Ожидание контроллера",
   },
   notice: {
     webHidUnsupported: "WebHID доступен в браузерах на базе Chromium при использовании защищённого источника (HTTPS).",

@@ -30,6 +30,19 @@ import {
 } from "../protocol/ds5BridgeHid";
 import type { AudioActivityState, ControllerModel } from "../protocol/ds5BridgeHid";
 import { decodePressedButtons, resolvePhysicalButton } from "../protocol/controllerState";
+import type { DongleStatus } from "../protocol/status";
+import { WebHidTransport } from "../protocol/transport";
+import { isDesktopRuntime } from "../desktop/runtime";
+import { DesktopTransport } from "../desktop/desktopTransport";
+import {
+  EVENT_DEVICE_CONNECTED,
+  EVENT_DEVICE_DISCONNECTED,
+  EVENT_STATUS,
+  desktopApi,
+  onDesktopEvent,
+  type DesktopDeviceInfo,
+  type DeviceDisconnectedPayload,
+} from "../desktop/api";
 
 type Operation =
   | "connecting"
@@ -55,6 +68,10 @@ export type ControllerButtonListener = (pressed: readonly number[]) => void;
 
 export interface UseDs5BridgeResult {
   supported: boolean;
+  /** Running in the desktop app: the backend connects on its own. */
+  desktop: boolean;
+  /** Extended dongle status (battery, link); null on older firmware. */
+  dongleStatus: DongleStatus | null;
   client: Ds5BridgeHidClient | null;
   controllerModel: ControllerModel | null;
   deviceLabel: string;
@@ -100,8 +117,10 @@ export interface UseDs5BridgeResult {
 
 export function useDs5Bridge(): UseDs5BridgeResult {
   const { t } = useTranslation();
-  const supported = webHidAvailable();
+  const desktop = isDesktopRuntime();
+  const supported = desktop || webHidAvailable();
   const [client, setClient] = useState<Ds5BridgeHidClient | null>(null);
+  const [dongleStatus, setDongleStatus] = useState<DongleStatus | null>(null);
   const [authorizedDevices, setAuthorizedDevices] = useState<HIDDevice[]>([]);
   const [firmwareVersion, setFirmwareVersion] = useState<string | null>(null);
   const [signalStrengthRssi, setSignalStrengthRssi] = useState<number | null>(null);
@@ -125,13 +144,13 @@ export function useDs5Bridge(): UseDs5BridgeResult {
   const applyQueuedRef = useRef(false);
 
   const issues = useMemo(() => validateConfig(draft), [draft]);
-  const isConnected = Boolean(client?.device.opened);
+  const isConnected = Boolean(client?.opened);
   const isDirty = !configsEqual(config, draft);
   const isButtonRemapDirty = !buttonRemapsEqual(buttonRemap, savedButtonRemap);
   const areShortcutsDirty = !shortcutSlotsEqual(shortcuts, savedShortcuts);
   const isDefaultConfig = configsEqual(draft, DEFAULT_CONFIG);
-  const controllerModel = getControllerModel(client?.device ?? null);
-  const deviceLabel = getDeviceLabel(client?.device ?? null);
+  const controllerModel = getControllerModel(client?.transport ?? null);
+  const deviceLabel = getDeviceLabel(client?.transport ?? null);
 
   const statusText = useMemo(() => {
     if (!supported) {
@@ -141,7 +160,7 @@ export function useDs5Bridge(): UseDs5BridgeResult {
       return operationLabel(operation, t);
     }
     if (!client) {
-      return t("status.ready");
+      return desktop ? t("status.waitingForController") : t("status.ready");
     }
     if (isDirty || isButtonRemapDirty || areShortcutsDirty) {
       return t("status.unsaved");
@@ -153,16 +172,16 @@ export function useDs5Bridge(): UseDs5BridgeResult {
       return t("status.saved");
     }
     return t("status.connected");
-  }, [areShortcutsDirty, client, isButtonRemapDirty, isDirty, operation, saveState, supported, t]);
+  }, [areShortcutsDirty, client, desktop, isButtonRemapDirty, isDirty, operation, saveState, supported, t]);
 
   const refreshAuthorizedDevices = useCallback(async () => {
-    if (!supported) {
+    if (!supported || desktop) {
       setAuthorizedDevices([]);
       return;
     }
 
     setAuthorizedDevices(await Ds5BridgeHidClient.authorizedDevices());
-  }, [supported]);
+  }, [desktop, supported]);
 
   const readConfigWithClient = useCallback(async (nextClient: Ds5BridgeHidClient, syncUsbEffectiveConfig = false) => {
     setOperation("reading");
@@ -214,11 +233,13 @@ export function useDs5Bridge(): UseDs5BridgeResult {
       if (clientRef.current === nextClient) {
         setSignalStrengthRssi(nextSignalStrength.rssi);
         setAudioActivity(nextSignalStrength.audioActivity);
+        setDongleStatus(nextSignalStrength.status ?? null);
       }
     } catch {
       if (clientRef.current === nextClient) {
         setSignalStrengthRssi(null);
         setAudioActivity(null);
+        setDongleStatus(null);
       }
     }
   }, []);
@@ -231,8 +252,12 @@ export function useDs5Bridge(): UseDs5BridgeResult {
         clientRef.current = nextClient;
         setClient(nextClient);
         setFirmwareVersion(null);
-        setSignalStrengthRssi(null);
-        setAudioActivity(null);
+        if (!desktop) {
+          // The desktop backend delivers status itself (see the effect below).
+          setSignalStrengthRssi(null);
+          setAudioActivity(null);
+          setDongleStatus(null);
+        }
         setError(null);
       } finally {
         setOperation(null);
@@ -251,9 +276,18 @@ export function useDs5Bridge(): UseDs5BridgeResult {
         setError(errorMessage(cause, t));
         setOperation(null);
       }
-      void readSignalStrengthWithClient(nextClient);
+      if (!desktop) {
+        void readSignalStrengthWithClient(nextClient);
+      }
     },
-    [readButtonSettingsWithClient, readConfigWithClient, readFirmwareVersionWithClient, readSignalStrengthWithClient, t],
+    [
+      desktop,
+      readButtonSettingsWithClient,
+      readConfigWithClient,
+      readFirmwareVersionWithClient,
+      readSignalStrengthWithClient,
+      t,
+    ],
   );
 
   const connect = useCallback(async () => {
@@ -269,7 +303,7 @@ export function useDs5Bridge(): UseDs5BridgeResult {
   const connectAuthorized = useCallback(
     async (device: HIDDevice) => {
       try {
-        await attachClient(new Ds5BridgeHidClient(device));
+        await attachClient(new Ds5BridgeHidClient(new WebHidTransport(device)));
       } catch (cause) {
         setError(errorMessage(cause, t));
         setOperation(null);
@@ -390,7 +424,7 @@ export function useDs5Bridge(): UseDs5BridgeResult {
 
   const setDraftField = useCallback(
     <Key extends keyof ConfigBody>(field: Key, value: ConfigBody[Key]) => {
-      if (!clientRef.current?.device.opened) {
+      if (!clientRef.current?.opened) {
         return;
       }
 
@@ -405,7 +439,7 @@ export function useDs5Bridge(): UseDs5BridgeResult {
 
   const setButtonRemap = useCallback((source: number, target: number) => {
     if (
-      !clientRef.current?.device.opened ||
+      !clientRef.current?.opened ||
       !Number.isInteger(source) ||
       source < 0 ||
       source >= BUTTON_SOURCE_COUNT ||
@@ -425,7 +459,7 @@ export function useDs5Bridge(): UseDs5BridgeResult {
   }, []);
 
   const resetButtonRemap = useCallback(() => {
-    if (!clientRef.current?.device.opened) {
+    if (!clientRef.current?.opened) {
       return;
     }
     setButtonRemapState([...DEFAULT_BUTTON_REMAP]);
@@ -473,27 +507,24 @@ export function useDs5Bridge(): UseDs5BridgeResult {
   // Input reports arrive at the controller's polling rate, so the listener is
   // only attached while something is actually watching for button presses.
   useEffect(() => {
-    const device = client?.device;
-    if (!device || buttonListeners.length === 0) {
+    const transport = client?.transport;
+    if (!transport || buttonListeners.length === 0) {
       return;
     }
 
-    const onInputReport = (event: HIDInputReportEvent) => {
-      const reported = decodePressedButtons(event.reportId, event.data);
+    return transport.subscribeInputReports((reportId, data) => {
+      const reported = decodePressedButtons(reportId, data);
       if (!reported) {
         return;
       }
 
       const pressed = reported.map((button) => resolvePhysicalButton(button, savedButtonRemap));
       buttonListeners.forEach((listener) => listener(pressed));
-    };
-
-    device.addEventListener("inputreport", onInputReport);
-    return () => device.removeEventListener("inputreport", onInputReport);
+    });
   }, [buttonListeners, client, savedButtonRemap]);
 
   const setShortcut = useCallback((slot: number, shortcut: ShortcutSlot) => {
-    if (!clientRef.current?.device.opened || !Number.isInteger(slot) || slot < 0 || slot >= SHORTCUT_COUNT) {
+    if (!clientRef.current?.opened || !Number.isInteger(slot) || slot < 0 || slot >= SHORTCUT_COUNT) {
       return;
     }
 
@@ -510,7 +541,7 @@ export function useDs5Bridge(): UseDs5BridgeResult {
   }, [setShortcut]);
 
   const resetShortcuts = useCallback(() => {
-    if (!clientRef.current?.device.opened) {
+    if (!clientRef.current?.opened) {
       return;
     }
     setShortcuts(createDefaultShortcutSlots());
@@ -568,7 +599,8 @@ export function useDs5Bridge(): UseDs5BridgeResult {
   }, [refreshAuthorizedDevices]);
 
   useEffect(() => {
-    if (!client) {
+    // The desktop backend polls status itself and pushes it as events.
+    if (!client || desktop) {
       return;
     }
 
@@ -577,32 +609,98 @@ export function useDs5Bridge(): UseDs5BridgeResult {
     }, SIGNAL_STRENGTH_REFRESH_INTERVAL_MS);
 
     return () => window.clearInterval(intervalId);
-  }, [client, readSignalStrengthWithClient]);
+  }, [client, desktop, readSignalStrengthWithClient]);
+
+  const detachClient = useCallback(
+    (reportError: boolean) => {
+      clientRef.current = null;
+      configRef.current = null;
+      draftRef.current = DEFAULT_CONFIG;
+      usbEffectiveConfigRef.current = null;
+      setClient(null);
+      setFirmwareVersion(null);
+      setSignalStrengthRssi(null);
+      setAudioActivity(null);
+      setDongleStatus(null);
+      setConfig(null);
+      setDraft(DEFAULT_CONFIG);
+      setSavedButtonRemap([...DEFAULT_BUTTON_REMAP]);
+      setButtonRemapState([...DEFAULT_BUTTON_REMAP]);
+      setSavedShortcuts(createDefaultShortcutSlots());
+      setShortcuts(createDefaultShortcutSlots());
+      setNeedsUsbReconnect(false);
+      setSaveState("idle");
+      if (reportError) {
+        setError(t("errors.disconnected"));
+      }
+    },
+    [t],
+  );
+
+  // Desktop: no device picker. The UI follows the backend, which finds,
+  // verifies and opens the dongle on its own.
+  useEffect(() => {
+    if (!desktop) {
+      return;
+    }
+
+    let active = true;
+    const attachDesktopDevice = (info: DesktopDeviceInfo) => {
+      const previous = clientRef.current?.transport;
+      if (previous instanceof DesktopTransport) {
+        previous.markClosed();
+      }
+      setDongleStatus(info.status);
+      setSignalStrengthRssi(info.status?.rssi ?? null);
+      setAudioActivity(info.status?.audio ?? null);
+      attachClient(new Ds5BridgeHidClient(new DesktopTransport(info))).catch((cause) => {
+        setError(errorMessage(cause, t));
+        setOperation(null);
+      });
+    };
+
+    const offConnected = onDesktopEvent<DesktopDeviceInfo>(EVENT_DEVICE_CONNECTED, attachDesktopDevice);
+    const offDisconnected = onDesktopEvent<DeviceDisconnectedPayload>(EVENT_DEVICE_DISCONNECTED, (payload) => {
+      const previous = clientRef.current?.transport;
+      if (previous instanceof DesktopTransport) {
+        previous.markClosed();
+      }
+      if (clientRef.current) {
+        detachClient(!payload.expected);
+      }
+    });
+    const offStatus = onDesktopEvent<DongleStatus>(EVENT_STATUS, (status) => {
+      setDongleStatus(status);
+      setSignalStrengthRssi(status.rssi);
+      setAudioActivity(status.audio);
+    });
+
+    void desktopApi
+      .deviceInfo()
+      .then((info) => {
+        if (active && info && !clientRef.current) {
+          attachDesktopDevice(info);
+        }
+      })
+      .catch(() => undefined);
+
+    return () => {
+      active = false;
+      offConnected();
+      offDisconnected();
+      offStatus();
+    };
+  }, [attachClient, desktop, detachClient, t]);
 
   useEffect(() => {
-    if (!navigator.hid) {
+    if (desktop || !navigator.hid) {
       return;
     }
 
     const handleDisconnect = (event: HIDConnectionEvent) => {
-      if (client?.device === event.device) {
-        clientRef.current = null;
-        configRef.current = null;
-        draftRef.current = DEFAULT_CONFIG;
-        usbEffectiveConfigRef.current = null;
-        setClient(null);
-        setFirmwareVersion(null);
-        setSignalStrengthRssi(null);
-        setAudioActivity(null);
-        setConfig(null);
-        setDraft(DEFAULT_CONFIG);
-        setSavedButtonRemap([...DEFAULT_BUTTON_REMAP]);
-        setButtonRemapState([...DEFAULT_BUTTON_REMAP]);
-        setSavedShortcuts(createDefaultShortcutSlots());
-        setShortcuts(createDefaultShortcutSlots());
-        setNeedsUsbReconnect(false);
-        setSaveState("idle");
-        setError(t("errors.disconnected"));
+      const transport = client?.transport;
+      if (transport instanceof WebHidTransport && transport.device === event.device) {
+        detachClient(true);
       }
       void refreshAuthorizedDevices();
     };
@@ -618,10 +716,12 @@ export function useDs5Bridge(): UseDs5BridgeResult {
       navigator.hid?.removeEventListener("disconnect", handleDisconnect);
       navigator.hid?.removeEventListener("connect", handleConnect);
     };
-  }, [client, refreshAuthorizedDevices, t]);
+  }, [client, desktop, detachClient, refreshAuthorizedDevices]);
 
   return {
     supported,
+    desktop,
+    dongleStatus,
     client,
     controllerModel,
     deviceLabel,
@@ -740,6 +840,10 @@ function errorMessage(cause: unknown, t: (key: string, values?: Record<string, u
 
     if (cause.message === WEBHID_UNAVAILABLE_ERROR) {
       return t("errors.webHidUnavailable");
+    }
+
+    if (cause.message === "deviceClosed") {
+      return t("errors.disconnected");
     }
 
     return cause.message;

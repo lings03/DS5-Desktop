@@ -17,6 +17,8 @@ import {
   SHORTCUT_FLAG_MODIFIER_HOLD,
   shortcutSlotsEqual,
 } from "./buttons";
+import { WebHidTransport, type Ds5Transport } from "./transport";
+import { decodeDongleStatus, type DongleStatus } from "./status";
 
 export const SONY_VENDOR_ID = 0x054c;
 export const DUALSENSE_PRODUCT_ID = 0x0ce6;
@@ -47,10 +49,21 @@ export interface AudioActivityState {
 export interface SignalStrengthReport {
   rssi: number | null;
   audioActivity: AudioActivityState | null;
+  /** Extended status (battery, link), on firmware that sends it. */
+  status?: DongleStatus | null;
 }
 
 export class Ds5BridgeHidClient {
-  constructor(public readonly device: HIDDevice) {}
+  readonly transport: Ds5Transport;
+
+  /** A bare HIDDevice is wrapped in a WebHidTransport. */
+  constructor(transport: Ds5Transport | HIDDevice) {
+    this.transport = "subscribeInputReports" in transport ? transport : new WebHidTransport(transport);
+  }
+
+  get opened(): boolean {
+    return this.transport.opened;
+  }
 
   static isSupportedDevice(device: HIDDevice): boolean {
     return (
@@ -76,7 +89,7 @@ export class Ds5BridgeHidClient {
       throw new Error(NO_DEVICE_SELECTED_ERROR);
     }
 
-    return new Ds5BridgeHidClient(device);
+    return new Ds5BridgeHidClient(new WebHidTransport(device));
   }
 
   static async authorizedDevices(): Promise<HIDDevice[]> {
@@ -84,44 +97,40 @@ export class Ds5BridgeHidClient {
     return devices.filter(Ds5BridgeHidClient.isSupportedDevice);
   }
 
-  async open(): Promise<void> {
-    if (!this.device.opened) {
-      await this.device.open();
-    }
+  open(): Promise<void> {
+    return this.transport.open();
   }
 
-  async close(): Promise<void> {
-    if (this.device.opened) {
-      await this.device.close();
-    }
+  close(): Promise<void> {
+    return this.transport.close();
   }
 
   async readConfig(): Promise<ConfigBody> {
     await this.open();
-    const report = await this.device.receiveFeatureReport(REPORT_GET_CONFIG);
+    const report = await this.transport.receiveFeatureReport(REPORT_GET_CONFIG);
     return decodeConfigBody(report);
   }
 
   async readFirmwareVersion(): Promise<string> {
     await this.open();
-    const report = await this.device.receiveFeatureReport(REPORT_GET_FIRMWARE_VERSION);
+    const report = await this.transport.receiveFeatureReport(REPORT_GET_FIRMWARE_VERSION);
     return decodeFirmwareVersion(report);
   }
 
   async readSignalStrength(): Promise<SignalStrengthReport> {
     await this.open();
-    const report = await this.device.receiveFeatureReport(REPORT_GET_SIGNAL_STRENGTH);
-    return decodeSignalStrength(report);
+    const report = await this.transport.receiveFeatureReport(REPORT_GET_SIGNAL_STRENGTH);
+    return { ...decodeSignalStrength(report), status: decodeDongleStatus(report) };
   }
 
   async readButtonRemap(): Promise<number[]> {
     await this.open();
-    return decodeButtonRemap(await this.device.receiveFeatureReport(REPORT_BUTTON_REMAP));
+    return decodeButtonRemap(await this.transport.receiveFeatureReport(REPORT_BUTTON_REMAP));
   }
 
   async readShortcuts(): Promise<ShortcutSlot[]> {
     await this.open();
-    return decodeShortcutSlots(await this.device.receiveFeatureReport(REPORT_BUTTON_SHORTCUT));
+    return decodeShortcutSlots(await this.transport.receiveFeatureReport(REPORT_BUTTON_SHORTCUT));
   }
 
   async applyConfig(config: ConfigBody): Promise<ConfigBody> {
@@ -129,8 +138,8 @@ export class Ds5BridgeHidClient {
     const body = encodeConfigBody(config);
     const report = commandReport(CMD_UPDATE_CONFIG);
     report.set(body, 1);
-    await this.device.sendFeatureReport(REPORT_SET_CONFIG, report);
-    await settleFeatureReport();
+    await this.transport.sendFeatureReport(REPORT_SET_CONFIG, report);
+    await this.settle();
     return this.readConfig();
   }
 
@@ -140,8 +149,8 @@ export class Ds5BridgeHidClient {
     // Pad the 28-byte remap table because some host HID stacks reject short writes.
     const report = new Uint8Array(new ArrayBuffer(FEATURE_REPORT_PAYLOAD_SIZE));
     report.set(encodeButtonRemap(remap));
-    await this.device.sendFeatureReport(REPORT_BUTTON_REMAP, report);
-    await settleFeatureReport();
+    await this.transport.sendFeatureReport(REPORT_BUTTON_REMAP, report);
+    await this.settle();
 
     const applied = await this.readButtonRemap();
     if (!buttonRemapsEqual(applied, remap)) {
@@ -154,8 +163,8 @@ export class Ds5BridgeHidClient {
 
   async applyShortcuts(shortcuts: readonly ShortcutSlot[]): Promise<ShortcutSlot[]> {
     await this.open();
-    await this.device.sendFeatureReport(REPORT_BUTTON_SHORTCUT, encodeShortcutSlots(shortcuts));
-    await settleFeatureReport();
+    await this.transport.sendFeatureReport(REPORT_BUTTON_SHORTCUT, encodeShortcutSlots(shortcuts));
+    await this.settle();
 
     const applied = await this.readShortcuts();
     if (!shortcutSlotsEqual(applied, shortcuts)) {
@@ -171,15 +180,21 @@ export class Ds5BridgeHidClient {
     return this.readShortcuts();
   }
 
+  private async settle(): Promise<void> {
+    if (!this.transport.settlesWrites) {
+      await settleFeatureReport();
+    }
+  }
+
   async saveToFlash(): Promise<void> {
     await this.open();
-    await this.device.sendFeatureReport(REPORT_SET_CONFIG, commandReport(CMD_SAVE_TO_FLASH));
-    await settleFeatureReport();
+    await this.transport.sendFeatureReport(REPORT_SET_CONFIG, commandReport(CMD_SAVE_TO_FLASH));
+    await this.settle();
   }
 
   async reconnectUsb(): Promise<void> {
     await this.open();
-    await this.device.sendFeatureReport(REPORT_SET_CONFIG, commandReport(CMD_RECONNECT_USB));
+    await this.transport.sendFeatureReport(REPORT_SET_CONFIG, commandReport(CMD_RECONNECT_USB));
   }
 
   /**
@@ -189,7 +204,7 @@ export class Ds5BridgeHidClient {
    */
   async startShortcutLearning(): Promise<void> {
     await this.open();
-    await this.device.sendFeatureReport(
+    await this.transport.sendFeatureReport(
       REPORT_SET_CONFIG,
       commandReport(CMD_SHORTCUT_LEARNING, 0x01),
     );
@@ -200,7 +215,9 @@ export function webHidAvailable(): boolean {
   return typeof navigator !== "undefined" && Boolean(navigator.hid);
 }
 
-export function getDeviceLabel(device: HIDDevice | null): string {
+type DeviceIdentity = Pick<Ds5Transport, "productId" | "productName">;
+
+export function getDeviceLabel(device: DeviceIdentity | null): string {
   if (!device) {
     return "No device";
   }
@@ -209,7 +226,7 @@ export function getDeviceLabel(device: HIDDevice | null): string {
   return `${device.productName || "DS5 Bridge"} · 054C:${productId}`;
 }
 
-export function getControllerModel(device: HIDDevice | null): ControllerModel | null {
+export function getControllerModel(device: DeviceIdentity | null): ControllerModel | null {
   if (!device) {
     return null;
   }

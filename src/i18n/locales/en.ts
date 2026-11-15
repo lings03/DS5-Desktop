@@ -71,6 +71,7 @@ export const en = {
     applied: "Applied to device",
     saved: "Saved to flash",
     connected: "Connected",
+    waitingForController: "Waiting for controller",
   },
   notice: {
     webHidUnsupported: "WebHID is available in Chromium-based browsers on secure origins.",

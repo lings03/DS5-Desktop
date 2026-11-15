@@ -71,6 +71,7 @@ export const fr = {
     applied: "Appliqué à l'appareil",
     saved: "Enregistré dans la flash",
     connected: "Connecté",
+    waitingForController: "En attente de la manette",
   },
   notice: {
     webHidUnsupported: "WebHID est disponible dans les navigateurs basés sur Chromium via une origine sécurisée.",
