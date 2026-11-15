@@ -13,11 +13,13 @@ import { ShortcutsPage } from "./components/shortcuts/ShortcutsPage";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui/tabs";
 import { useDs5Bridge } from "./hooks/useDs5Bridge";
 import { useTheme } from "./hooks/useTheme";
+import { useDesktopShellStrings } from "./desktop/useDesktopShell";
 
 export default function App() {
   const { t } = useTranslation();
   const bridge = useDs5Bridge();
   const theme = useTheme();
+  useDesktopShellStrings();
   const isBusy = bridge.operation !== null;
   const [activePage, setActivePage] = useState<AppPage>(pageFromHash);
 

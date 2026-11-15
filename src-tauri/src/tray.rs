@@ -1,0 +1,109 @@
+//! Tray icon: tooltip with the controller summary, a menu with open /
+//! status / start with Windows / quit, and left click to open the window.
+
+use std::sync::Mutex;
+
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
+use tauri::{AppHandle, Manager};
+use tauri_plugin_autostart::ManagerExt;
+
+use crate::shell::{self, Shell};
+
+const TRAY_ID: &str = "main";
+const MENU_OPEN: &str = "open";
+const MENU_STATUS: &str = "status";
+const MENU_AUTOSTART: &str = "autostart";
+const MENU_QUIT: &str = "quit";
+
+pub struct Tray {
+    icon: TrayIcon,
+    open: MenuItem<tauri::Wry>,
+    status: MenuItem<tauri::Wry>,
+    autostart: CheckMenuItem<tauri::Wry>,
+    quit: MenuItem<tauri::Wry>,
+}
+
+#[derive(Default)]
+pub struct TrayState(pub Mutex<Option<Tray>>);
+
+pub fn create(app: &AppHandle) -> tauri::Result<()> {
+    let strings = app.state::<Shell>().strings();
+    let autostart_enabled = app.autolaunch().is_enabled().unwrap_or(false);
+
+    let open = MenuItem::with_id(app, MENU_OPEN, &strings.tray_open, true, None::<&str>)?;
+    let status = MenuItem::with_id(app, MENU_STATUS, &strings.tray_no_controller, false, None::<&str>)?;
+    let autostart =
+        CheckMenuItem::with_id(app, MENU_AUTOSTART, &strings.tray_autostart, true, autostart_enabled, None::<&str>)?;
+    let quit = MenuItem::with_id(app, MENU_QUIT, &strings.tray_quit, true, None::<&str>)?;
+    let menu = Menu::with_items(
+        app,
+        &[
+            &open,
+            &PredefinedMenuItem::separator(app)?,
+            &status,
+            &PredefinedMenuItem::separator(app)?,
+            &autostart,
+            &quit,
+        ],
+    )?;
+
+    let mut builder = TrayIconBuilder::with_id(TRAY_ID)
+        .menu(&menu)
+        .show_menu_on_left_click(false)
+        .tooltip(&strings.app_name)
+        .on_menu_event(|app, event| match event.id().as_ref() {
+            MENU_OPEN => shell::show_main(app),
+            MENU_AUTOSTART => toggle_autostart(app),
+            MENU_QUIT => app.state::<Shell>().quit(app),
+            _ => {}
+        })
+        .on_tray_icon_event(|tray, event| {
+            if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = event {
+                shell::show_main(tray.app_handle());
+            }
+        });
+    if let Some(icon) = app.default_window_icon() {
+        builder = builder.icon(icon.clone());
+    }
+    let icon = builder.build(app)?;
+
+    let tray = Tray { icon, open, status, autostart, quit };
+    if let Ok(mut guard) = app.state::<TrayState>().0.lock() {
+        *guard = Some(tray);
+    }
+    refresh(app);
+    Ok(())
+}
+
+/// Re-applies strings, tooltip, status line and the autostart check mark.
+pub fn refresh(app: &AppHandle) {
+    let shell = app.state::<Shell>();
+    let strings = shell.strings();
+    let summary = shell.controller().summary(&strings);
+    let autostart_enabled = app.autolaunch().is_enabled().unwrap_or(false);
+    let state = app.state::<TrayState>();
+    let Ok(guard) = state.0.lock() else { return };
+    let Some(tray) = guard.as_ref() else { return };
+    let _ = tray.open.set_text(&strings.tray_open);
+    let _ = tray.status.set_text(&summary);
+    let _ = tray.autostart.set_text(&strings.tray_autostart);
+    let _ = tray.autostart.set_checked(autostart_enabled);
+    let _ = tray.quit.set_text(&strings.tray_quit);
+    let _ = tray.icon.set_tooltip(Some(format!("{} · {}", strings.app_name, summary)));
+}
+
+pub fn set_autostart(app: &AppHandle, enabled: bool) -> Result<(), String> {
+    let launcher = app.autolaunch();
+    let result = if enabled { launcher.enable() } else { launcher.disable() };
+    result.map_err(|e| e.to_string())
+}
+
+fn toggle_autostart(app: &AppHandle) {
+    let enabled = app.autolaunch().is_enabled().unwrap_or(false);
+    if let Err(error) = set_autostart(app, !enabled) {
+        log::warn!("autostart toggle failed: {error}");
+    }
+    refresh(app);
+    crate::settings::notify_changed(app);
+}
