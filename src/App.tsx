@@ -86,6 +86,7 @@ export default function App() {
             firmwareVersion={bridge.firmwareVersion}
             signalStrengthRssi={bridge.signalStrengthRssi}
             audioActivity={bridge.audioActivity}
+            dongleStatus={bridge.dongleStatus}
             isBusy={isBusy}
             supported={bridge.supported}
             desktop={bridge.desktop}

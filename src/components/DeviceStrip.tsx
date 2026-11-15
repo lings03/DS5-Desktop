@@ -1,9 +1,19 @@
 import type { ReactNode } from "react";
-import { Power, Usb } from "lucide-react";
+import {
+  Battery,
+  BatteryCharging,
+  BatteryFull,
+  BatteryLow,
+  BatteryMedium,
+  BatteryWarning,
+  Power,
+  Usb,
+} from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { AudioActivityState } from "../protocol/ds5BridgeHid";
+import type { DongleBatteryStatus, DongleStatus } from "../protocol/status";
 
 interface DeviceStripProps {
   children?: ReactNode;
@@ -13,6 +23,7 @@ interface DeviceStripProps {
   firmwareVersion: string | null;
   signalStrengthRssi: number | null;
   audioActivity: AudioActivityState | null;
+  dongleStatus?: DongleStatus | null;
   isBusy: boolean;
   supported: boolean;
   desktop?: boolean;
@@ -28,6 +39,7 @@ export function DeviceStrip({
   firmwareVersion,
   signalStrengthRssi,
   audioActivity,
+  dongleStatus = null,
   isBusy,
   supported,
   desktop = false,
@@ -57,6 +69,22 @@ export function DeviceStrip({
                   <span>{t("device.signalStrength")}</span>
                   <code>{formatSignalStrength(signalStrengthRssi, t)}</code>
                 </span>
+                {dongleStatus?.battery && <BatteryItem battery={dongleStatus.battery} />}
+                {dongleStatus?.link && (
+                  <span className="device-metadata-item" title={t("device.controllerTitle")}>
+                    <span>{t("device.controller")}</span>
+                    <code>{t(dongleStatus.link.realEdge ? "device.modelDualSenseEdge" : "device.modelDualSense")}</code>
+                    {dongleStatus.link.emulated && (
+                      <span className="device-presented-as">
+                        {t("device.presentedAs", {
+                          model: t(
+                            dongleStatus.link.presentedEdge ? "device.modelDualSenseEdge" : "device.modelDualSense",
+                          ),
+                        })}
+                      </span>
+                    )}
+                  </span>
+                )}
                 {audioActivity && (
                   <span className="device-metadata-item device-audio-activity">
                     <span>{t("device.audioSpeaker")}</span>
@@ -96,6 +124,41 @@ export function DeviceStrip({
         </div>}
       </CardContent>
     </Card>
+  );
+}
+
+function BatteryItem({ battery }: { battery: DongleBatteryStatus }) {
+  const { t } = useTranslation();
+  const Icon = battery.error
+    ? BatteryWarning
+    : battery.charging
+      ? BatteryCharging
+      : battery.full || battery.percent >= 80
+        ? BatteryFull
+        : battery.percent <= 20
+          ? BatteryLow
+          : battery.percent <= 50
+            ? BatteryMedium
+            : Battery;
+  const state = battery.error
+    ? t("device.batteryError")
+    : battery.full
+      ? t("device.batteryFull")
+      : battery.charging
+        ? t("device.batteryCharging")
+        : null;
+  const low = !battery.charging && !battery.full && battery.percent <= 20;
+
+  return (
+    <span
+      className={`device-metadata-item device-battery${low ? " low" : ""}${battery.charging ? " charging" : ""}`}
+      title={state ?? t("device.battery")}
+    >
+      <span>{t("device.battery")}</span>
+      <Icon size={15} aria-hidden="true" />
+      <code>{battery.error ? "--" : `${battery.percent}%`}</code>
+      {state && <span className="device-battery-state">{state}</span>}
+    </span>
   );
 }
 

@@ -412,6 +412,25 @@ h2 {
   overflow-wrap: anywhere;
 }
 
+.device-battery svg {
+  flex: 0 0 auto;
+}
+
+.device-battery.charging svg {
+  color: var(--primary);
+}
+
+.device-battery.low svg,
+.device-battery.low code {
+  color: var(--app-error);
+}
+
+.device-battery-state,
+.device-presented-as {
+  color: var(--muted-foreground);
+  font-weight: 600;
+}
+
 .device-icon {
   display: grid;
   width: 38px;
