@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
 use serde::Deserialize;
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager};
 
 use crate::device::protocol::{DongleStatus, PID_DUALSENSE_EDGE};
 use crate::device::DeviceInfo;
@@ -13,6 +13,9 @@ use crate::profiles::engine::{EngineState, FirmwareSupport};
 use crate::profiles::store::Identity;
 
 pub const MAIN_WINDOW: &str = "main";
+/// Sent to the main window when Quit found unsaved edits in it; the webview
+/// asks the user and calls `quit_app` (or `set_unsaved_changes` to stay).
+pub const EVENT_QUIT_REQUESTED: &str = "ds5://quit-requested";
 
 /// Strings the Rust side shows (tray menu and tooltip). The webview pushes
 /// them through `set_shell_strings` whenever the language changes, so the
@@ -202,6 +205,11 @@ pub struct Shell {
     pub strings: Mutex<ShellStrings>,
     pub controller: Mutex<ControllerState>,
     quitting: AtomicBool,
+    /// The main window holds edits that are not applied / saved yet.
+    unsaved: AtomicBool,
+    /// The user was already asked about them for this Quit; a second Quit
+    /// goes through, so a webview that cannot answer never blocks quitting.
+    quit_asked: AtomicBool,
 }
 
 impl Shell {
@@ -223,10 +231,29 @@ impl Shell {
         self.quitting.load(Ordering::SeqCst)
     }
 
-    /// Quit (tray, or closing the window without close-to-tray): clears the
-    /// runtime overlay first, best effort and bounded by
-    /// [`crate::profiles::QUIT_TIMEOUT`].
+    /// Set by the webview whenever its unsaved state changes. Also re-arms
+    /// the question after the user chose to keep the app open.
+    pub fn set_unsaved(&self, unsaved: bool) {
+        self.unsaved.store(unsaved, Ordering::SeqCst);
+        self.quit_asked.store(false, Ordering::SeqCst);
+    }
+
+    /// Quit (tray, or closing the window without close-to-tray). With unsaved
+    /// edits the window is shown and the user asked first, once; otherwise
+    /// as [`Shell::quit_now`].
     pub fn quit(&self, app: &AppHandle) {
+        if self.unsaved.load(Ordering::SeqCst) && !self.quit_asked.swap(true, Ordering::SeqCst) {
+            show_main(app);
+            if app.emit_to(MAIN_WINDOW, EVENT_QUIT_REQUESTED, ()).is_ok() {
+                return;
+            }
+        }
+        self.quit_now(app);
+    }
+
+    /// Quits without asking: clears the runtime overlay first, best effort
+    /// and bounded by [`crate::profiles::QUIT_TIMEOUT`].
+    pub fn quit_now(&self, app: &AppHandle) {
         if self.quitting.swap(true, Ordering::SeqCst) {
             return;
         }

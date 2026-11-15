@@ -87,8 +87,10 @@ pub fn run() {
                 if app.state::<Shell>().is_quitting() {
                     return;
                 }
+                // Either way the window stays until Quit decides: hidden to
+                // the tray, or kept while the user is asked about unsaved edits.
+                api.prevent_close();
                 if settings::get(app).close_to_tray {
-                    api.prevent_close();
                     let _ = window.hide();
                 } else {
                     app.state::<Shell>().quit(app);
@@ -110,6 +112,8 @@ pub fn run() {
             commands::flyout_ready,
             commands::flyout_dismissed,
             commands::flyout_clicked,
+            commands::set_unsaved_changes,
+            commands::quit_app,
             commands::get_profile_config,
             commands::set_profile_config,
             commands::get_profile_state,

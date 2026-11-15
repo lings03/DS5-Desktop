@@ -5,7 +5,9 @@ import { useRoute, type Route } from "@/app/routes";
 import { DeviceProvider, useDrafts } from "@/device/DeviceContext";
 import type { DeviceSource } from "@/device/sources";
 import type { DesktopSettingsBackend } from "@/desktop/settingsBackend";
+import type { ProfilesBackend } from "@/desktop/profilesBackend";
 import { useAppBehaviour } from "@/desktop/useAppBehaviour";
+import { useQuitGuard } from "@/desktop/useQuitGuard";
 import { useDesktopShellStrings } from "@/desktop/useDesktopShell";
 import { useTheme } from "@/hooks/useTheme";
 import { AboutPage } from "@/pages/about/AboutPage";
@@ -15,6 +17,7 @@ import { OverviewPage } from "@/pages/overview/OverviewPage";
 import { GameProfilesPage } from "@/pages/profiles/GameProfilesPage";
 import { SettingsPage } from "@/pages/settings/SettingsPage";
 import { ShortcutsPage } from "@/pages/shortcuts/ShortcutsPage";
+import { ProfilesProvider, useProfiles } from "@/profiles/ProfilesContext";
 import { AppToaster } from "@/ui/toast";
 import { SettingsBackendContext } from "@/pages/settings/useDesktopSettings";
 
@@ -22,6 +25,8 @@ export interface AppEnvironment {
   source: DeviceSource;
   /** Desktop-only settings; null in the browser. */
   settingsBackend: DesktopSettingsBackend | null;
+  /** Game profiles; null in the browser (they need the desktop app). */
+  profilesBackend: ProfilesBackend | null;
   /** Development helpers (mock controls); never present in a production build. */
   devTools?: ReactNode;
 }
@@ -40,11 +45,13 @@ export default function App({ environment }: { environment: AppEnvironment }) {
   return (
     <AppContext.Provider value={app}>
       <SettingsBackendContext.Provider value={environment.settingsBackend}>
-        <DeviceProvider source={environment.source}>
-          <Shell route={route} navigate={navigate} />
-          <AppToaster />
-          {environment.devTools}
-        </DeviceProvider>
+        <ProfilesProvider backend={environment.profilesBackend}>
+          <DeviceProvider source={environment.source}>
+            <Shell route={route} navigate={navigate} />
+            <AppToaster />
+            {environment.devTools}
+          </DeviceProvider>
+        </ProfilesProvider>
       </SettingsBackendContext.Provider>
     </AppContext.Provider>
   );
@@ -53,7 +60,7 @@ export default function App({ environment }: { environment: AppEnvironment }) {
 function Shell({ route, navigate }: { route: Route; navigate: (route: Route) => void }) {
   const contentRef = useRef<HTMLElement>(null);
   const firstRender = useRef(true);
-  useUnloadGuard();
+  const quitDialog = useUnloadGuard();
 
   // A new page starts at the top, and keyboard users land on its title.
   useEffect(() => {
@@ -71,6 +78,7 @@ function Shell({ route, navigate }: { route: Route; navigate: (route: Route) => 
       <main className="content" ref={contentRef}>
         <PageFor route={route} />
       </main>
+      {quitDialog}
     </div>
   );
 }
@@ -94,10 +102,15 @@ function PageFor({ route }: { route: Route }) {
   }
 }
 
-/** Unsaved drafts survive page switches; a browser tab reload asks first. */
+/**
+ * Unsaved drafts survive page switches; a browser tab reload asks first, and
+ * so does quitting the desktop app (tray Quit, or closing without close-to-tray).
+ */
 function useUnloadGuard() {
   const drafts = useDrafts();
-  const dirty = drafts.config.dirty || drafts.remap.dirty || drafts.shortcuts.dirty;
+  const profiles = useProfiles();
+  const dirty = drafts.config.dirty || drafts.remap.dirty || drafts.shortcuts.dirty || profiles.draftDirty;
+  const quitDialog = useQuitGuard(dirty);
   useEffect(() => {
     if (!dirty) {
       return;
@@ -108,4 +121,5 @@ function useUnloadGuard() {
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [dirty]);
+  return quitDialog;
 }

@@ -112,6 +112,18 @@ pub fn set_shell_strings(app: AppHandle, shell: State<'_, Shell>, strings: Shell
     tray::refresh(&app);
 }
 
+/// The main window reports whether it holds unsaved edits, so Quit can ask first.
+#[tauri::command]
+pub fn set_unsaved_changes(shell: State<'_, Shell>, unsaved: bool) {
+    shell.set_unsaved(unsaved);
+}
+
+/// Quit after the user confirmed dropping unsaved edits.
+#[tauri::command]
+pub fn quit_app(app: AppHandle, shell: State<'_, Shell>) {
+    shell.quit_now(&app);
+}
+
 // ---- per-game profiles ------------------------------------------------------
 
 #[tauri::command]
