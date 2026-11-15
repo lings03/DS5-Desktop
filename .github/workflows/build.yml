@@ -1,0 +1,186 @@
+name: Build desktop client
+
+# Every push tests and builds the Windows client. A successful build of the
+# default branch then replaces the repository's single `latest` release, so
+# there is always exactly one release and it always matches the tip of that
+# branch.
+#
+# Versions are <upstream version>-lings.<N>, where N is the number of commits
+# this fork is ahead of the original project (awalol/ds5dongle-config-web).
+# The app reports that version and the installer is named after it
+# (DS5-Dongle_0.8.1-lings.40_x64-setup.exe).
+
+on:
+  push:
+    branches:
+      - "**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  UPSTREAM_REPO: awalol/ds5dongle-config-web
+  # The upstream branch this fork is based on, and the version it stands for
+  # (upstream names its branches after the firmware version they target).
+  # Change both when moving to a newer upstream branch.
+  UPSTREAM_REF: 0.8.1
+  UPSTREAM_VERSION: 0.8.1
+
+jobs:
+  build:
+    name: Test and build
+    runs-on: windows-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0   # the whole history: commits ahead of upstream are counted
+
+      - name: Resolve version
+        id: version
+        shell: pwsh
+        run: |
+          git fetch --quiet --no-tags "https://github.com/${env:UPSTREAM_REPO}.git" "${env:UPSTREAM_REF}"
+          if ($LASTEXITCODE -ne 0) { throw "could not fetch ${env:UPSTREAM_REPO}@${env:UPSTREAM_REF}" }
+          $ahead = (git rev-list --count FETCH_HEAD..HEAD).Trim()
+          if ($LASTEXITCODE -ne 0 -or $ahead -notmatch '^\d+$') { throw "could not count commits ahead of upstream" }
+          $version = "${env:UPSTREAM_VERSION}-lings.$ahead"
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          # Passed to `tauri build --config`: overrides the version in
+          # tauri.conf.json without touching the checkout.
+          @{ version = $version } | ConvertTo-Json -Compress |
+            Set-Content -Path (Join-Path $env:RUNNER_TEMP 'tauri-version.json') -Encoding utf8NoBOM
+          Write-Host "Version: $version ($ahead commits ahead of ${env:UPSTREAM_REPO}@${env:UPSTREAM_REF})"
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Test the UI
+        run: bun test
+
+      - name: Build the UI
+        run: bun run build
+
+      - name: Test the backend
+        working-directory: src-tauri
+        run: cargo test --locked
+
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          bun run tauri build --config (Join-Path $env:RUNNER_TEMP 'tauri-version.json')
+          if ($LASTEXITCODE -ne 0) { throw "tauri build failed" }
+
+      - name: Collect release assets
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          New-Item -ItemType Directory -Force release-assets | Out-Null
+          $installer = Get-ChildItem 'src-tauri/target/release/bundle/nsis' -Filter "*_${env:VERSION}_x64-setup.exe"
+          if (@($installer).Count -ne 1) {
+            Get-ChildItem 'src-tauri/target/release/bundle/nsis' | Out-String | Write-Host
+            throw "expected exactly one installer for version ${env:VERSION}"
+          }
+          Copy-Item $installer.FullName "release-assets/DS5-Dongle_${env:VERSION}_x64-setup.exe"
+          # The app itself, for running without installing (needs WebView2,
+          # which Windows 11 ships with).
+          Copy-Item 'src-tauri/target/release/ds5dongle-desktop.exe' "release-assets/DS5-Dongle_${env:VERSION}_x64-portable.exe"
+          Get-ChildItem release-assets | Format-Table Name, Length | Out-String | Write-Host
+
+      - name: Upload build
+        uses: actions/upload-artifact@v7
+        with:
+          name: DS5-Dongle_${{ steps.version.outputs.version }}
+          path: release-assets/*
+          if-no-files-found: error
+
+  latest:
+    name: Update the latest release
+    needs: build
+    # Only the default branch feeds the release; other branches just build.
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    # Two pushes in a row must not interleave delete/create; the newer run
+    # waits for the older one and then replaces its release.
+    concurrency:
+      group: latest-release
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Download build
+        uses: actions/download-artifact@v8
+        with:
+          name: DS5-Dongle_${{ needs.build.outputs.version }}
+          path: release-assets
+
+      - name: Replace the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          set -euo pipefail
+          ls -l release-assets
+          test -f "release-assets/DS5-Dongle_${VERSION}_x64-setup.exe"
+
+          subject="$(git log -1 --format=%s "$GITHUB_SHA")"
+          short="${GITHUB_SHA::7}"
+          {
+            echo "Automatic build of \`${GITHUB_REF_NAME}\` at [\`${short}\`](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}): ${subject}"
+            echo
+            echo "\`${VERSION}\` = upstream \`${UPSTREAM_VERSION}\` ([${UPSTREAM_REPO}](${GITHUB_SERVER_URL}/${UPSTREAM_REPO})) plus the commits this fork is ahead."
+            echo "This release is replaced by every successful build, so it always matches the tip of the branch."
+            echo
+            echo "| File | |"
+            echo "| --- | --- |"
+            echo "| \`DS5-Dongle_${VERSION}_x64-setup.exe\` | Installer for Windows 10 / 11 (64-bit) |"
+            echo "| \`DS5-Dongle_${VERSION}_x64-portable.exe\` | The app without an installer |"
+            echo
+            echo "The per-game features need the firmware from [lings03/DS5Dongle](${GITHUB_SERVER_URL}/lings03/DS5Dongle/releases/latest)."
+          } > notes.md
+
+          # One release only: drop the previous one together with its tag, then
+          # publish this build under the same tag at the new commit. Done
+          # inside the retry loop so a half-created release is cleared as well.
+          created=false
+          for attempt in 1 2 3; do
+            gh release delete latest --cleanup-tag --yes >/dev/null 2>&1 || true
+            # A tag left behind without a release (deleted by hand, say) would
+            # make the new release point at an old commit.
+            gh api -X DELETE "repos/${GITHUB_REPOSITORY}/git/refs/tags/latest" >/dev/null 2>&1 || true
+
+            if gh release create latest release-assets/* \
+                --target "$GITHUB_SHA" \
+                --title "$VERSION" \
+                --notes-file notes.md \
+                --latest; then
+              created=true
+              break
+            fi
+            echo "Release creation failed (attempt ${attempt}); retrying" >&2
+            sleep 5
+          done
+          [ "$created" = true ]
