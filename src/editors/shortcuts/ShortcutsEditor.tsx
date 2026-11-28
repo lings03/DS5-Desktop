@@ -1,14 +1,15 @@
-import { useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { BluetoothOff, Gamepad2, Keyboard, Plus, Trash2, Volume2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import {
-  BUTTON_SOURCE_COUNT,
-  DPAD_MAX_ID,
   SHORTCUT_ACTION_BT_DISCONNECT,
   SHORTCUT_ACTION_CONSUMER,
   SHORTCUT_ACTION_KEYBOARD,
+  SHORTCUT_TRIGGER_IDS,
+  canChordTriggers,
   createDisabledShortcut,
   isShortcutDisabled,
+  isStickTrigger,
   type ShortcutAction,
   type ShortcutSlot,
 } from "@/protocol/buttons";
@@ -174,6 +175,7 @@ function SlotForm({ slot, onChange, input, disabled }: SlotFormProps) {
   const capture = useButtonCapture(disabled ? null : input, {
     maxButtons: 2,
     completeOn: "release",
+    sticks: true,
     onComplete: (buttons) => {
       const next = captureTrigger(slot, buttons);
       // Modifier hold needs both roles; a single press keeps the old trigger.
@@ -187,11 +189,13 @@ function SlotForm({ slot, onChange, input, disabled }: SlotFormProps) {
     onTimeout: (captured) => setNeedsPair(modifierHold && captured.length === 1),
   });
 
-  const sources = useMemo(() => Array.from({ length: BUTTON_SOURCE_COUNT }, (_, index) => index), []);
-  const sourceOptions = sources.map((value) => ({ value, label: button(value) }));
-  const secondOptions = sources
-    .filter((value) => value !== slot.triggerA && !(value <= DPAD_MAX_ID && slot.triggerA <= DPAD_MAX_ID))
-    .map((value) => ({ value, label: button(value) }));
+  const triggerOption = (value: number) => ({
+    value,
+    label: button(value),
+    group: t(isStickTrigger(value) ? "shortcuts.triggerGroups.sticks" : "shortcuts.triggerGroups.buttons"),
+  });
+  const sourceOptions = SHORTCUT_TRIGGER_IDS.map(triggerOption);
+  const secondOptions = SHORTCUT_TRIGGER_IDS.filter((value) => canChordTriggers(slot.triggerA, value)).map(triggerOption);
 
   const setEditorGesture = (next: EditorGesture) => {
     capture.cancel();

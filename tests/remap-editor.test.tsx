@@ -124,6 +124,10 @@ describe("RemapEditor (controlled)", () => {
     expect(captures).toBe(1);
     expect(listener).not.toBeNull();
 
+    // Stick directions exist for shortcuts only; a remap capture ignores them.
+    await act(async () => listener!([28]));
+    expect(listener).not.toBeNull();
+
     await act(async () => listener!([25]));
     expect(models).toEqual(["dualsense-edge"]);
     expect(listener).toBeNull();

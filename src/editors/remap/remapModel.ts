@@ -2,8 +2,8 @@ import {
   BUTTON_DISABLE_ID,
   BUTTON_REMAP_COUNT,
   BUTTON_SOURCE_COUNT,
-  BUTTON_TRANSLATION_KEYS,
   DUALSENSE_BUTTON_SOURCE_COUNT,
+  shortcutTriggerTranslationKey,
 } from "@/protocol/buttons";
 import type { ControllerModel } from "@/protocol/ds5BridgeHid";
 
@@ -82,7 +82,7 @@ export function targetGroups(model: ControllerModel): TargetGroup[] {
 
 /** i18n key for a button (source or target) id. */
 export function buttonKey(button: number): string {
-  return `buttons.${BUTTON_TRANSLATION_KEYS[button] ?? BUTTON_TRANSLATION_KEYS[0]}`;
+  return `buttons.${shortcutTriggerTranslationKey(button)}`;
 }
 
 function normalizeTable(table: readonly number[]): number[] {

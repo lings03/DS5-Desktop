@@ -362,6 +362,14 @@ export const en = {
     rightFunction: "Right Fn",
     leftPaddle: "Left paddle",
     rightPaddle: "Right paddle",
+    leftStickUp: "Left stick up",
+    leftStickDown: "Left stick down",
+    leftStickLeft: "Left stick left",
+    leftStickRight: "Left stick right",
+    rightStickUp: "Right stick up",
+    rightStickDown: "Right stick down",
+    rightStickLeft: "Right stick left",
+    rightStickRight: "Right stick right",
     disable: "Disabled",
   },
   shortcuts: {
@@ -401,6 +409,7 @@ export const en = {
     button: "Button",
     firstButton: "First button",
     secondButton: "Second button",
+    triggerGroups: { buttons: "Buttons", sticks: "Analog sticks" },
     modifierHoldA: "A · holds the modifiers",
     modifierHoldB: "B · presses the key",
     capture: {

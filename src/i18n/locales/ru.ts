@@ -365,6 +365,14 @@ export const ru = {
     rightFunction: "Правая Fn",
     leftPaddle: "Левый лепесток",
     rightPaddle: "Правый лепесток",
+    leftStickUp: "Левый стик вверх",
+    leftStickDown: "Левый стик вниз",
+    leftStickLeft: "Левый стик влево",
+    leftStickRight: "Левый стик вправо",
+    rightStickUp: "Правый стик вверх",
+    rightStickDown: "Правый стик вниз",
+    rightStickLeft: "Правый стик влево",
+    rightStickRight: "Правый стик вправо",
     disable: "Отключено",
   },
   shortcuts: {
@@ -404,6 +412,7 @@ export const ru = {
     button: "Кнопка",
     firstButton: "Первая кнопка",
     secondButton: "Вторая кнопка",
+    triggerGroups: { buttons: "Кнопки", sticks: "Аналоговые стики" },
     modifierHoldA: "A · держит модификаторы",
     modifierHoldB: "B · нажимает клавишу",
     capture: {

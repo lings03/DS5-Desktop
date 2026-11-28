@@ -364,6 +364,14 @@ export const fr = {
     rightFunction: "Fn droite",
     leftPaddle: "Palette gauche",
     rightPaddle: "Palette droite",
+    leftStickUp: "Stick gauche haut",
+    leftStickDown: "Stick gauche bas",
+    leftStickLeft: "Stick gauche gauche",
+    leftStickRight: "Stick gauche droite",
+    rightStickUp: "Stick droit haut",
+    rightStickDown: "Stick droit bas",
+    rightStickLeft: "Stick droit gauche",
+    rightStickRight: "Stick droit droite",
     disable: "Désactivé",
   },
   shortcuts: {
@@ -403,6 +411,7 @@ export const fr = {
     button: "Bouton",
     firstButton: "Premier bouton",
     secondButton: "Second bouton",
+    triggerGroups: { buttons: "Boutons", sticks: "Sticks analogiques" },
     modifierHoldA: "A · maintient les modificateurs",
     modifierHoldB: "B · appuie sur la touche",
     capture: {

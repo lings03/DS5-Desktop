@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { DPAD_MAX_ID } from "@/protocol/buttons";
+import { canChordTriggers, isStickTrigger } from "@/protocol/buttons";
 import { CAPTURE_WINDOW_MS, type ControllerInput } from "./controllerInput";
 
 export interface ButtonCaptureOptions {
@@ -7,6 +7,8 @@ export interface ButtonCaptureOptions {
   maxButtons: 1 | 2;
   /** "press": done on the first press. "release": done once every captured button is up again. */
   completeOn: "press" | "release";
+  /** Stick directions count as buttons. Shortcut triggers only: the remap table has no such ids. */
+  sticks?: boolean;
   onComplete: (buttons: number[]) => void;
   /** The capture window ran out; `captured` may be empty or partial. */
   onTimeout?: (captured: number[]) => void;
@@ -23,14 +25,14 @@ export interface ButtonCapture {
 }
 
 /**
- * The firmware rejects a repeated button and a chord of two d-pad directions,
- * so neither can ever enter a capture.
+ * The firmware rejects a repeated button, a chord of two d-pad directions and
+ * one of opposite stick directions, so none of them can ever enter a capture.
  */
 export function canExtendCapture(captured: readonly number[], button: number, maxButtons: number): boolean {
   return (
     captured.length < maxButtons &&
     !captured.includes(button) &&
-    !(captured.length > 0 && captured[0] <= DPAD_MAX_ID && button <= DPAD_MAX_ID)
+    (captured.length === 0 || canChordTriggers(captured[0], button))
   );
 }
 
@@ -71,9 +73,10 @@ export function useButtonCapture(input: ControllerInput | null | undefined, opti
       optionsRef.current.onComplete(buttons);
     };
 
-    const unsubscribe = input.subscribe((pressed) => {
+    const unsubscribe = input.subscribe((reported) => {
       const current = capturedRef.current;
-      const { maxButtons, completeOn } = optionsRef.current;
+      const { maxButtons, completeOn, sticks } = optionsRef.current;
+      const pressed = sticks ? reported : reported.filter((button) => !isStickTrigger(button));
       const added = pressed.filter((button) => canExtendCapture(current, button, maxButtons));
       if (added.length > 0) {
         current.push(...added.slice(0, maxButtons - current.length));

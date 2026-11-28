@@ -351,6 +351,14 @@ export const zh = {
     rightFunction: "右 Fn",
     leftPaddle: "左背键",
     rightPaddle: "右背键",
+    leftStickUp: "左摇杆上",
+    leftStickDown: "左摇杆下",
+    leftStickLeft: "左摇杆左",
+    leftStickRight: "左摇杆右",
+    rightStickUp: "右摇杆上",
+    rightStickDown: "右摇杆下",
+    rightStickLeft: "右摇杆左",
+    rightStickRight: "右摇杆右",
     disable: "禁用",
   },
   shortcuts: {
@@ -389,6 +397,7 @@ export const zh = {
     button: "按键",
     firstButton: "第一个按键",
     secondButton: "第二个按键",
+    triggerGroups: { buttons: "按键", sticks: "摇杆" },
     modifierHoldA: "A · 保持修饰键",
     modifierHoldB: "B · 按下普通键",
     capture: {
