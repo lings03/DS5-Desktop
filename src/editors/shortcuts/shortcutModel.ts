@@ -101,6 +101,21 @@ export function allSlotsValid(slots: readonly ShortcutSlot[]): boolean {
   return slots.every((slot) => slotProblem(slot) === null);
 }
 
+/**
+ * Whether some slot's action has no USB interface to go out on (firmware
+ * update_shortcut_permissions()): Wake adds the keyboard but not the media one.
+ */
+export function needsKeyboardInterface(
+  slots: readonly ShortcutSlot[],
+  config: { enableKeyboard: boolean; enableWake: boolean },
+): boolean {
+  return slots.some((slot) => {
+    if (isShortcutDisabled(slot)) return false;
+    if (slot.action === SHORTCUT_ACTION_KEYBOARD) return !config.enableKeyboard && !config.enableWake;
+    return slot.action === SHORTCUT_ACTION_CONSUMER && !config.enableKeyboard;
+  });
+}
+
 type Translate = (key: string, values?: Record<string, unknown>) => string;
 
 /** "PS", "PS ×2", "L1 + R1", "L1 + R1 · Hold" … */

@@ -261,7 +261,7 @@ export const fr = {
       label: "Mettre le PC en veille sur le socle",
       description: "Met le PC en veille quand la manette reste 2 secondes sur le socle.",
       details:
-        "Envoie la touche Veille du système via l’interface clavier du dongle, que ce réglage ajoute. Reconnectez l’USB après l’activation.",
+        "Le dongle devient brièvement un clavier qui envoie la commande Veille du système, puis revient à la normale.",
     },
     enableWake: {
       label: "Réveiller le PC avec PS",
@@ -273,7 +273,7 @@ export const fr = {
       label: "Interface clavier et multimédia",
       description: "Nécessaire aux raccourcis clavier et multimédia.",
       details: "Ajoute des interfaces USB clavier et contrôle multimédia. Les actions du dongle, comme Déconnecter le Bluetooth, s’en passent.",
-      implied: "Déjà présente, car le réveil ou la veille sur le socle est activé.",
+      implied: "Le réveil ajoute déjà le clavier ; les actions multimédias ont encore besoin de ce réglage.",
     },
     disablePicoLed: {
       label: "LED du dongle",

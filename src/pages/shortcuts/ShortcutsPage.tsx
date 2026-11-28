@@ -5,8 +5,7 @@ import { useApp } from "@/app/AppContext";
 import { UnsavedBar } from "@/components/UnsavedBar";
 import { useDevice, useDrafts } from "@/device/DeviceContext";
 import { ShortcutsEditor } from "@/editors/shortcuts/ShortcutsEditor";
-import { allSlotsValid } from "@/editors/shortcuts/shortcutModel";
-import { SHORTCUT_ACTION_BT_DISCONNECT, isShortcutDisabled } from "@/protocol/buttons";
+import { allSlotsValid, needsKeyboardInterface } from "@/editors/shortcuts/shortcutModel";
 import { Button } from "@/ui/Button";
 import { Notice } from "@/ui/Notice";
 import { Page } from "@/ui/Page";
@@ -27,8 +26,7 @@ export function ShortcutsPage() {
   const changedSlots = useMemo(() => new Set(shortcuts.changed.map(Number)), [shortcuts.changed]);
 
   const config = device.config;
-  const keyboardInterface = config ? config.enableKeyboard || config.enableWake || config.sleepOnDock : true;
-  const needsKeyboard = draft?.some((slot) => !isShortcutDisabled(slot) && slot.action !== SHORTCUT_ACTION_BT_DISCONNECT);
+  const keyboardMissing = config && draft ? needsKeyboardInterface(draft, config) : false;
   const valid = draft ? allSlotsValid(draft) : true;
 
   const save = async () => {
@@ -56,7 +54,7 @@ export function ShortcutsPage() {
     >
       <DeviceGate hasDraft={draft !== null} dirtyCount={shortcuts.changed.length}>
         <div className="stack-lg">
-          {!keyboardInterface && needsKeyboard ? (
+          {keyboardMissing ? (
             <Notice
               tone="warning"
               title={t("shortcuts.keyboardOffTitle")}

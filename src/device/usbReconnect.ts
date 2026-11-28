@@ -4,7 +4,6 @@ import type { ConfigBody } from "@/protocol/config";
  * Fields the firmware only reads while building its USB descriptors
  * (DS5Dongle/src/usb_descriptors.cpp and the polling loop set up at
  * enumeration), so a change takes effect after the dongle re-enumerates.
- * `sleep_on_dock` belongs here because it adds the keyboard interface.
  */
 export const USB_RECONNECT_FIELDS = [
   "pollingRateMode",
@@ -12,7 +11,6 @@ export const USB_RECONNECT_FIELDS = [
   "enableUsbSn",
   "enableKeyboard",
   "enableWake",
-  "sleepOnDock",
 ] as const satisfies ReadonlyArray<keyof ConfigBody>;
 
 export type UsbReconnectField = (typeof USB_RECONNECT_FIELDS)[number];

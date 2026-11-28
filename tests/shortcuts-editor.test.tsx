@@ -6,6 +6,7 @@ import { ShortcutsEditor, type ShortcutsEditorProps } from "../src/editors/short
 import {
   actionSummary,
   allSlotsValid,
+  needsKeyboardInterface,
   replaceSlot,
   slotProblem,
   starterShortcut,
@@ -50,6 +51,15 @@ describe("shortcut model", () => {
     );
     expect(slotProblem({ ...starterShortcut(), payload: [0, 0, 0] })).toBe("shortcuts.problem.incomplete");
     expect(allSlotsValid(createDefaultShortcutSlots())).toBe(true);
+  });
+
+  test("media actions need the keyboard setting, keyboard actions also work with wake", () => {
+    const slots = (action: ShortcutSlot["action"]) => [{ ...starterShortcut(), action }];
+    const wakeOnly = { enableKeyboard: false, enableWake: true };
+    expect(needsKeyboardInterface(slots(0), wakeOnly)).toBe(false);
+    expect(needsKeyboardInterface(slots(2), wakeOnly)).toBe(true);
+    expect(needsKeyboardInterface(slots(2), { enableKeyboard: true, enableWake: false })).toBe(false);
+    expect(needsKeyboardInterface(slots(1), { enableKeyboard: false, enableWake: false })).toBe(false);
   });
 
   test("summaries", async () => {

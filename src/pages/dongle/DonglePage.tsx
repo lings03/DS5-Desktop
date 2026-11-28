@@ -184,7 +184,7 @@ function DongleForm({ draft, changed, disabled, onChange }: DongleFormProps) {
     value: value as AudioDeviceSelect,
     label: t(`dongle.audioDevice.${key}`),
   }));
-  const keyboardImplied = !draft.enableKeyboard && (draft.enableWake || draft.sleepOnDock);
+  const keyboardImplied = !draft.enableKeyboard && draft.enableWake;
   const gpioDisabled = draft.statusGpioPin === STATUS_GPIO_DISABLED;
 
   return (

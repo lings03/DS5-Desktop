@@ -49,10 +49,11 @@ describe("signal quality", () => {
 describe("USB reconnect fields", () => {
   test("covers every setting read while building the USB descriptors", () => {
     expect([...USB_RECONNECT_FIELDS].sort()).toEqual(
-      ["controllerMode", "enableKeyboard", "enableUsbSn", "enableWake", "pollingRateMode", "sleepOnDock"].sort(),
+      ["controllerMode", "enableKeyboard", "enableUsbSn", "enableWake", "pollingRateMode"].sort(),
     );
     expect(needsUsbReconnect("hapticsGain")).toBe(false);
-    expect(needsUsbReconnect("sleepOnDock")).toBe(true);
+    // The sleep command goes out over a temporary device, not the enumerated one.
+    expect(needsUsbReconnect("sleepOnDock")).toBe(false);
   });
 
   test("lists stored values the dongle has not enumerated with", () => {

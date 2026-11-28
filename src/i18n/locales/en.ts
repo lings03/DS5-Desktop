@@ -259,7 +259,7 @@ export const en = {
       label: "Sleep the PC on the dock",
       description: "Puts the PC to sleep when the controller rests on the dock for 2 seconds.",
       details:
-        "Sends the system Sleep key through the dongle's keyboard interface, which this setting adds. Reconnect USB after turning it on.",
+        "Briefly turns the dongle into a keyboard that sends the system Sleep command, then switches back.",
     },
     enableWake: {
       label: "Wake the PC with PS",
@@ -271,7 +271,7 @@ export const en = {
       label: "Keyboard & media interface",
       description: "Needed for keyboard and media shortcut actions.",
       details: "Adds USB keyboard and media-control interfaces. Dongle actions such as Disconnect Bluetooth work without it.",
-      implied: "Already present, because Wake or Sleep on the dock is on.",
+      implied: "Wake already adds the keyboard; media actions still need this on.",
     },
     disablePicoLed: {
       label: "Dongle LED",

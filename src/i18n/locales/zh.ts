@@ -250,7 +250,7 @@ export const zh = {
     sleepOnDock: {
       label: "放上底座时电脑睡眠",
       description: "手柄在底座上放置 2 秒后让电脑进入睡眠。",
-      details: "通过适配器的键盘接口发送系统“睡眠”键，开启此项会自动添加该接口。开启后请重连 USB。",
+      details: "适配器会短暂切换为键盘并发送系统“睡眠”指令，之后恢复原状。",
     },
     enableWake: {
       label: "按 PS 唤醒电脑",
@@ -262,7 +262,7 @@ export const zh = {
       label: "键盘与多媒体接口",
       description: "快捷键的键盘和多媒体操作需要它。",
       details: "添加 USB 键盘与多媒体控制接口。“断开蓝牙”等适配器操作不需要它。",
-      implied: "已经存在，因为“唤醒电脑”或“底座睡眠”已开启。",
+      implied: "“唤醒电脑”已添加键盘接口；多媒体操作仍需开启此项。",
     },
     disablePicoLed: {
       label: "适配器指示灯",
