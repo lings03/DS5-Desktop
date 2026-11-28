@@ -1,9 +1,10 @@
 export const CONFIG_BODY_VERSION = 5;
-/** Current Config_body layout, including `sleep_on_dock` (byte 24). */
-export const CONFIG_BODY_SIZE = 25;
+/** Current Config_body layout, up to the touchpad mouse fields (bytes 25-30). */
+export const CONFIG_BODY_SIZE = 31;
 /**
- * Layout before `sleep_on_dock`, still version 5. Firmware that predates the
- * field copies only these bytes on SET and leaves the rest of a GET zeroed.
+ * Layout before `sleep_on_dock` and the touchpad mouse, still version 5.
+ * Firmware that predates a field copies only the bytes it knows on SET and
+ * leaves the rest of a GET zeroed.
  */
 export const CONFIG_BODY_MIN_SIZE = 24;
 export const FEATURE_REPORT_PAYLOAD_SIZE = 63;
@@ -14,6 +15,14 @@ export type AudioDeviceSelect = 0 | 1 | 2 | 3;
 export type StatusGpioMode = 0 | 1;
 export type PacketMode = 0 | 1;
 export type LockVolumeMode = 0 | 1 | 2;
+// 0: off, 1: mouse + gamepad, 2: mouse only (gamepad sees an idle touchpad).
+export type TouchpadMouseMode = 0 | 1 | 2;
+
+export const TOUCHPAD_MOUSE_SPEED_MIN = 1;
+export const TOUCHPAD_MOUSE_SPEED_MAX = 20;
+export const TOUCHPAD_MOUSE_SPEED_DEFAULT = 10;
+export const TOUCHPAD_MOUSE_ACCEL_MAX = 10;
+export const TOUCHPAD_MOUSE_ACCEL_DEFAULT = 3;
 
 export const STATUS_GPIO_DISABLED = 0xff;
 
@@ -53,6 +62,12 @@ export interface ConfigBody {
   disconnectOnDock: boolean;
   /** Put the PC to sleep after the controller rests on the dock for 2 s. */
   sleepOnDock: boolean;
+  touchpadMouse: TouchpadMouseMode;
+  touchpadMouseSpeed: number;
+  touchpadMouseScrollSpeed: number;
+  touchpadMouseScrollInvert: boolean;
+  touchpadMouseTap: boolean;
+  touchpadMouseAccel: number;
 }
 
 export interface ConfigValidationIssue {
@@ -81,6 +96,12 @@ export const DEFAULT_CONFIG: ConfigBody = {
   packetMode: 0,
   disconnectOnDock: false,
   sleepOnDock: false,
+  touchpadMouse: 0,
+  touchpadMouseSpeed: TOUCHPAD_MOUSE_SPEED_DEFAULT,
+  touchpadMouseScrollSpeed: TOUCHPAD_MOUSE_SPEED_DEFAULT,
+  touchpadMouseScrollInvert: false,
+  touchpadMouseTap: true,
+  touchpadMouseAccel: TOUCHPAD_MOUSE_ACCEL_DEFAULT,
 };
 
 export const POLLING_RATE_OPTIONS: Array<{
@@ -174,6 +195,12 @@ export function encodeConfigBody(config: ConfigBody): Uint8Array<ArrayBuffer> {
   view.setUint8(22, config.packetMode);
   view.setUint8(23, config.disconnectOnDock ? 1 : 0);
   view.setUint8(24, config.sleepOnDock ? 1 : 0);
+  view.setUint8(25, config.touchpadMouse);
+  view.setUint8(26, config.touchpadMouseSpeed);
+  view.setUint8(27, config.touchpadMouseScrollSpeed);
+  view.setUint8(28, config.touchpadMouseScrollInvert ? 1 : 0);
+  view.setUint8(29, config.touchpadMouseTap ? 0 : 1); // firmware stores tap_disable
+  view.setUint8(30, config.touchpadMouseAccel);
   return bytes;
 }
 
@@ -244,6 +271,26 @@ export function validateConfig(config: ConfigBody): ConfigValidationIssue[] {
     issues.push({ field: "packetMode" });
   }
 
+  if (!Number.isInteger(config.touchpadMouse) || config.touchpadMouse < 0 || config.touchpadMouse > 2) {
+    issues.push({ field: "touchpadMouse" });
+  }
+
+  if (!isTouchpadMouseSpeed(config.touchpadMouseSpeed)) {
+    issues.push({ field: "touchpadMouseSpeed" });
+  }
+
+  if (!isTouchpadMouseSpeed(config.touchpadMouseScrollSpeed)) {
+    issues.push({ field: "touchpadMouseScrollSpeed" });
+  }
+
+  if (
+    !Number.isInteger(config.touchpadMouseAccel) ||
+    config.touchpadMouseAccel < 0 ||
+    config.touchpadMouseAccel > TOUCHPAD_MOUSE_ACCEL_MAX
+  ) {
+    issues.push({ field: "touchpadMouseAccel" });
+  }
+
   return issues;
 }
 
@@ -272,7 +319,27 @@ export function normalizeConfig(config: ConfigBody): ConfigBody {
     packetMode: clampInteger(config.packetMode, 0, 1) as PacketMode,
     disconnectOnDock: Boolean(config.disconnectOnDock),
     sleepOnDock: Boolean(config.sleepOnDock),
+    touchpadMouse: clampInteger(config.touchpadMouse, 0, 2) as TouchpadMouseMode,
+    touchpadMouseSpeed: clampInteger(
+      config.touchpadMouseSpeed,
+      TOUCHPAD_MOUSE_SPEED_MIN,
+      TOUCHPAD_MOUSE_SPEED_MAX,
+    ),
+    touchpadMouseScrollSpeed: clampInteger(
+      config.touchpadMouseScrollSpeed,
+      TOUCHPAD_MOUSE_SPEED_MIN,
+      TOUCHPAD_MOUSE_SPEED_MAX,
+    ),
+    touchpadMouseScrollInvert: Boolean(config.touchpadMouseScrollInvert),
+    touchpadMouseTap: Boolean(config.touchpadMouseTap),
+    touchpadMouseAccel: clampInteger(config.touchpadMouseAccel, 0, TOUCHPAD_MOUSE_ACCEL_MAX),
   };
+}
+
+function isTouchpadMouseSpeed(value: number): boolean {
+  return (
+    Number.isInteger(value) && value >= TOUCHPAD_MOUSE_SPEED_MIN && value <= TOUCHPAD_MOUSE_SPEED_MAX
+  );
 }
 
 export function shouldSuggestSinglePacket(
@@ -311,7 +378,13 @@ export function configsEqual(left: ConfigBody | null, right: ConfigBody | null):
     left.statusGpioMode === right.statusGpioMode &&
     left.packetMode === right.packetMode &&
     left.disconnectOnDock === right.disconnectOnDock &&
-    left.sleepOnDock === right.sleepOnDock
+    left.sleepOnDock === right.sleepOnDock &&
+    left.touchpadMouse === right.touchpadMouse &&
+    left.touchpadMouseSpeed === right.touchpadMouseSpeed &&
+    left.touchpadMouseScrollSpeed === right.touchpadMouseScrollSpeed &&
+    left.touchpadMouseScrollInvert === right.touchpadMouseScrollInvert &&
+    left.touchpadMouseTap === right.touchpadMouseTap &&
+    left.touchpadMouseAccel === right.touchpadMouseAccel
   );
 }
 
@@ -343,7 +416,7 @@ function decodeAt(bytes: Uint8Array, offset: number): DecodedConfigCandidate | n
     return null;
   }
 
-  const view = new DataView(bytes.buffer, bytes.byteOffset + offset, Math.min(available, CONFIG_BODY_SIZE));
+  const view = new DataView(bytes.buffer, bytes.byteOffset + offset, available);
   return {
     version: view.getUint8(0),
     config: {
@@ -367,9 +440,26 @@ function decodeAt(bytes: Uint8Array, offset: number): DecodedConfigCandidate | n
       statusGpioMode: view.getUint8(21) as StatusGpioMode,
       packetMode: view.getUint8(22) as PacketMode,
       disconnectOnDock: view.getUint8(23) === 1,
-      sleepOnDock: view.byteLength > 24 && view.getUint8(24) === 1,
+      sleepOnDock: available >= 25 ? view.getUint8(24) === 1 : false,
+      // Firmware without the touchpad mouse (or a short read) reports zeros
+      // here; zero means "default" for every touchpad field.
+      touchpadMouse: (available >= 26 && view.getUint8(25) <= 2 ? view.getUint8(25) : 0) as TouchpadMouseMode,
+      touchpadMouseSpeed: decodeTouchpadSpeed(view, 26, available),
+      touchpadMouseScrollSpeed: decodeTouchpadSpeed(view, 27, available),
+      touchpadMouseScrollInvert: available >= 29 ? view.getUint8(28) === 1 : false,
+      touchpadMouseTap: available >= 30 ? view.getUint8(29) !== 1 : true,
+      // 0 is a real setting here (acceleration off); only out-of-range means default.
+      touchpadMouseAccel:
+        available >= 31 && view.getUint8(30) <= TOUCHPAD_MOUSE_ACCEL_MAX
+          ? view.getUint8(30)
+          : TOUCHPAD_MOUSE_ACCEL_DEFAULT,
     },
   };
+}
+
+function decodeTouchpadSpeed(view: DataView, offset: number, available: number): number {
+  const value = available > offset ? view.getUint8(offset) : 0;
+  return isTouchpadMouseSpeed(value) ? value : TOUCHPAD_MOUSE_SPEED_DEFAULT;
 }
 
 function uniqueVersions(versions: number[]): number[] {

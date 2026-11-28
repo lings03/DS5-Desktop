@@ -1,5 +1,6 @@
 import {
   CONFIG_BODY_MIN_SIZE,
+  CONFIG_BODY_SIZE,
   DEFAULT_CONFIG,
   decodeConfigBody,
   encodeConfigBody,
@@ -147,10 +148,9 @@ export class MockTransport implements Ds5Transport {
     }
     switch (data[0]) {
       case 0x01: {
-        const body = data.slice(1, 1 + 25);
-        const next = decodeConfigBody(body);
+        const body = data.slice(1, 1 + CONFIG_BODY_SIZE);
         // Older firmware copies only the 24 bytes it knows.
-        this.state.ram = this.scenario.legacyConfig ? { ...next, sleepOnDock: false } : next;
+        this.state.ram = decodeConfigBody(this.scenario.legacyConfig ? body.slice(0, CONFIG_BODY_MIN_SIZE) : body);
         return;
       }
       case 0x02:
