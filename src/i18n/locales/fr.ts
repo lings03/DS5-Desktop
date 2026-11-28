@@ -174,6 +174,7 @@ export const fr = {
       haptics: "Vibrations et gâchettes",
       power: "Alimentation et veille",
       keyboard: "Interface clavier",
+      touchpad: "Pavé tactile en souris",
       hardware: "Voyants et matériel",
     },
     controllerMode: {
@@ -274,6 +275,35 @@ export const fr = {
       description: "Nécessaire aux raccourcis clavier et multimédia.",
       details: "Ajoute des interfaces USB clavier et contrôle multimédia. Les actions du dongle, comme Déconnecter le Bluetooth, s’en passent.",
       implied: "Le réveil ajoute déjà le clavier ; les actions multimédias ont encore besoin de ce réglage.",
+    },
+    touchpadMouse: {
+      label: "Utiliser le pavé tactile comme souris",
+      description: "Déplacez le curseur du PC avec le pavé tactile. PS + clic du pavé désactive et réactive la souris.",
+      details:
+        "Un doigt : déplacer le curseur\nDeux doigts : défiler\nClic ou toucher : clic gauche ; à deux doigts, clic droit\nGlisser : maintenez le clic du pavé et faites glisser le doigt\n\nSouris et manette : les jeux reçoivent toujours le pavé tactile.\nSouris uniquement : tant que la souris est active, les jeux voient un pavé inactif.",
+      off: "Désactivé",
+      shared: "Souris et manette",
+      exclusive: "Souris uniquement",
+    },
+    touchpadMouseSpeed: {
+      label: "Vitesse du curseur",
+      description: "Distance parcourue par le curseur avec le doigt.",
+    },
+    touchpadMouseAccel: {
+      label: "Accélération du curseur",
+      description: "Distance supplémentaire lors des gestes rapides. 0 la désactive.",
+    },
+    touchpadMouseScrollSpeed: {
+      label: "Vitesse de défilement",
+      description: "Vitesse du défilement à deux doigts.",
+    },
+    touchpadMouseScrollInvert: {
+      label: "Sens de défilement classique",
+      description: "Défiler comme une molette au lieu de suivre les doigts.",
+    },
+    touchpadMouseTap: {
+      label: "Toucher pour cliquer",
+      description: "Un toucher rapide clique sans appuyer sur le pavé.",
     },
     disablePicoLed: {
       label: "LED du dongle",
@@ -810,5 +840,9 @@ export const fr = {
     speakerSelect: "Choisissez une sortie audio.",
     statusGpioPin: "Choisissez une broche disponible du Pico 2 W, ou Désactivée.",
     statusGpioMode: "Choisissez un mode de sortie d’état.",
+    touchpadMouse: "Choisissez un mode de souris tactile.",
+    touchpadMouseSpeed: "La vitesse du curseur doit être entre 1 et 20.",
+    touchpadMouseScrollSpeed: "La vitesse de défilement doit être entre 1 et 20.",
+    touchpadMouseAccel: "L’accélération du curseur doit être entre 0 et 10.",
   },
 } as const;

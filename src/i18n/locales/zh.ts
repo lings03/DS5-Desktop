@@ -167,6 +167,7 @@ export const zh = {
       haptics: "震动与扳机",
       power: "电源与睡眠",
       keyboard: "键盘接口",
+      touchpad: "触摸板鼠标",
       hardware: "指示灯与硬件",
     },
     controllerMode: {
@@ -263,6 +264,35 @@ export const zh = {
       description: "快捷键的键盘和多媒体操作需要它。",
       details: "添加 USB 键盘与多媒体控制接口。“断开蓝牙”等适配器操作不需要它。",
       implied: "“唤醒电脑”已添加键盘接口；多媒体操作仍需开启此项。",
+    },
+    touchpadMouse: {
+      label: "把触摸板用作鼠标",
+      description: "用触摸板移动电脑光标。PS + 按下触摸板可随时关闭或重新开启。",
+      details:
+        "单指：移动光标\n双指：滚动\n按下或轻触：左键；双指为右键\n拖动：按住触摸板不放并滑动手指\n\n鼠标和手柄：游戏仍会收到触摸板输入。\n仅鼠标：鼠标开启时，游戏看到的触摸板没有被触摸。",
+      off: "关闭",
+      shared: "鼠标和手柄",
+      exclusive: "仅鼠标",
+    },
+    touchpadMouseSpeed: {
+      label: "光标速度",
+      description: "光标随手指移动的快慢。",
+    },
+    touchpadMouseAccel: {
+      label: "光标加速度",
+      description: "快速滑动时光标额外移动的程度，0 为关闭。",
+    },
+    touchpadMouseScrollSpeed: {
+      label: "滚动速度",
+      description: "双指滚动的快慢。",
+    },
+    touchpadMouseScrollInvert: {
+      label: "传统滚动方向",
+      description: "像鼠标滚轮一样滚动，而不是让内容跟随手指。",
+    },
+    touchpadMouseTap: {
+      label: "轻触点击",
+      description: "轻触即可点击，无需按下触摸板。",
     },
     disablePicoLed: {
       label: "适配器指示灯",
@@ -777,5 +807,9 @@ export const zh = {
     speakerSelect: "请选择音频输出。",
     statusGpioPin: "请选择 Pico 2 W 可用的引脚，或选择关闭。",
     statusGpioMode: "请选择状态输出模式。",
+    touchpadMouse: "请选择触摸板鼠标模式。",
+    touchpadMouseSpeed: "光标速度必须在 1 到 20 之间。",
+    touchpadMouseScrollSpeed: "滚动速度必须在 1 到 20 之间。",
+    touchpadMouseAccel: "光标加速度必须在 0 到 10 之间。",
   },
 } as const;

@@ -49,7 +49,7 @@ describe("signal quality", () => {
 describe("USB reconnect fields", () => {
   test("covers every setting read while building the USB descriptors", () => {
     expect([...USB_RECONNECT_FIELDS].sort()).toEqual(
-      ["controllerMode", "enableKeyboard", "enableUsbSn", "enableWake", "pollingRateMode"].sort(),
+      ["controllerMode", "enableKeyboard", "enableUsbSn", "enableWake", "pollingRateMode", "touchpadMouse"].sort(),
     );
     expect(needsUsbReconnect("hapticsGain")).toBe(false);
     // The sleep command goes out over a temporary device, not the enumerated one.
@@ -60,5 +60,11 @@ describe("USB reconnect fields", () => {
     const stored = { ...DEFAULT_CONFIG, pollingRateMode: 2 as const, hapticsGain: 1.5, enableWake: true };
     expect(pendingUsbFields(DEFAULT_CONFIG, stored)).toEqual(["pollingRateMode", "enableWake"]);
     expect(pendingUsbFields(null, stored)).toEqual([]);
+  });
+
+  test("the touchpad mouse needs a reconnect only when it is turned on or off", () => {
+    const shared = { ...DEFAULT_CONFIG, touchpadMouse: 1 as const };
+    expect(pendingUsbFields(DEFAULT_CONFIG, shared)).toEqual(["touchpadMouse"]);
+    expect(pendingUsbFields(shared, { ...shared, touchpadMouse: 2 as const })).toEqual([]);
   });
 });

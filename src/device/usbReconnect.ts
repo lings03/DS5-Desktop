@@ -11,6 +11,7 @@ export const USB_RECONNECT_FIELDS = [
   "enableUsbSn",
   "enableKeyboard",
   "enableWake",
+  "touchpadMouse",
 ] as const satisfies ReadonlyArray<keyof ConfigBody>;
 
 export type UsbReconnectField = (typeof USB_RECONNECT_FIELDS)[number];
@@ -26,5 +27,10 @@ export function pendingUsbFields(enumerated: ConfigBody | null, stored: ConfigBo
   if (!enumerated || !stored) {
     return [];
   }
-  return USB_RECONNECT_FIELDS.filter((field) => enumerated[field] !== stored[field]);
+  return USB_RECONNECT_FIELDS.filter((field) =>
+    // The descriptors only know whether the mouse is there, not which mode it is in.
+    field === "touchpadMouse"
+      ? (enumerated[field] !== 0) !== (stored[field] !== 0)
+      : enumerated[field] !== stored[field],
+  );
 }

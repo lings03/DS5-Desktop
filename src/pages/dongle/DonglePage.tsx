@@ -5,6 +5,7 @@ import {
   Cpu,
   Keyboard,
   Moon,
+  MousePointer2,
   RefreshCw,
   RotateCcw,
   Usb,
@@ -19,6 +20,11 @@ import {
   DEFAULT_CONFIG,
   PICO2_W_STATUS_GPIO_PINS,
   STATUS_GPIO_DISABLED,
+  TOUCHPAD_MOUSE_ACCEL_DEFAULT,
+  TOUCHPAD_MOUSE_ACCEL_MAX,
+  TOUCHPAD_MOUSE_SPEED_DEFAULT,
+  TOUCHPAD_MOUSE_SPEED_MAX,
+  TOUCHPAD_MOUSE_SPEED_MIN,
   configsEqual,
   shouldSuggestSinglePacket,
   validateConfig,
@@ -28,6 +34,7 @@ import {
   type LockVolumeMode,
   type PollingRateMode,
   type StatusGpioMode,
+  type TouchpadMouseMode,
 } from "@/protocol/config";
 import { Button } from "@/ui/Button";
 import { Group } from "@/ui/Group";
@@ -185,6 +192,7 @@ function DongleForm({ draft, changed, disabled, onChange }: DongleFormProps) {
     label: t(`dongle.audioDevice.${key}`),
   }));
   const keyboardImplied = !draft.enableKeyboard && draft.enableWake;
+  const mouseOff = draft.touchpadMouse === 0;
   const gpioDisabled = draft.statusGpioPin === STATUS_GPIO_DISABLED;
 
   return (
@@ -469,6 +477,104 @@ function DongleForm({ draft, changed, disabled, onChange }: DongleFormProps) {
               </Notice>
             ) : null,
           },
+        )}
+      </Group>
+
+      <Group title={t("dongle.groups.touchpad")} icon={MousePointer2} flush id="dongle-touchpad">
+        {row(
+          "touchpadMouse",
+          (ids) => (
+            <Segmented<TouchpadMouseMode>
+              value={draft.touchpadMouse}
+              onChange={(value) => set("touchpadMouse", value)}
+              disabled={disabled}
+              aria-labelledby={ids.labelId}
+              aria-describedby={ids.descriptionId}
+              options={[
+                { value: 0, label: t("dongle.touchpadMouse.off") },
+                { value: 1, label: t("dongle.touchpadMouse.shared") },
+                { value: 2, label: t("dongle.touchpadMouse.exclusive") },
+              ]}
+            />
+          ),
+          { layout: "stacked", details: true },
+        )}
+        {row(
+          "touchpadMouseSpeed",
+          (ids) => (
+            <RangeField
+              value={draft.touchpadMouseSpeed}
+              min={TOUCHPAD_MOUSE_SPEED_MIN}
+              max={TOUCHPAD_MOUSE_SPEED_MAX}
+              step={1}
+              onChange={(value) => set("touchpadMouseSpeed", value)}
+              disabled={disabled || mouseOff}
+              describeValue={(value) => (value === TOUCHPAD_MOUSE_SPEED_DEFAULT ? t("common.default") : null)}
+              aria-labelledby={ids.labelId}
+              aria-describedby={ids.descriptionId}
+            />
+          ),
+          { disabled: mouseOff },
+        )}
+        {row(
+          "touchpadMouseAccel",
+          (ids) => (
+            <RangeField
+              value={draft.touchpadMouseAccel}
+              min={0}
+              max={TOUCHPAD_MOUSE_ACCEL_MAX}
+              step={1}
+              onChange={(value) => set("touchpadMouseAccel", value)}
+              disabled={disabled || mouseOff}
+              describeValue={(value) => (value === TOUCHPAD_MOUSE_ACCEL_DEFAULT ? t("common.default") : null)}
+              aria-labelledby={ids.labelId}
+              aria-describedby={ids.descriptionId}
+            />
+          ),
+          { disabled: mouseOff },
+        )}
+        {row(
+          "touchpadMouseScrollSpeed",
+          (ids) => (
+            <RangeField
+              value={draft.touchpadMouseScrollSpeed}
+              min={TOUCHPAD_MOUSE_SPEED_MIN}
+              max={TOUCHPAD_MOUSE_SPEED_MAX}
+              step={1}
+              onChange={(value) => set("touchpadMouseScrollSpeed", value)}
+              disabled={disabled || mouseOff}
+              describeValue={(value) => (value === TOUCHPAD_MOUSE_SPEED_DEFAULT ? t("common.default") : null)}
+              aria-labelledby={ids.labelId}
+              aria-describedby={ids.descriptionId}
+            />
+          ),
+          { disabled: mouseOff },
+        )}
+        {row(
+          "touchpadMouseScrollInvert",
+          (ids) => (
+            <Switch
+              checked={draft.touchpadMouseScrollInvert}
+              onChange={(value) => set("touchpadMouseScrollInvert", value)}
+              disabled={disabled || mouseOff}
+              aria-labelledby={ids.labelId}
+              aria-describedby={ids.descriptionId}
+            />
+          ),
+          { disabled: mouseOff },
+        )}
+        {row(
+          "touchpadMouseTap",
+          (ids) => (
+            <Switch
+              checked={draft.touchpadMouseTap}
+              onChange={(value) => set("touchpadMouseTap", value)}
+              disabled={disabled || mouseOff}
+              aria-labelledby={ids.labelId}
+              aria-describedby={ids.descriptionId}
+            />
+          ),
+          { disabled: mouseOff },
         )}
       </Group>
 

@@ -172,6 +172,7 @@ export const en = {
       haptics: "Haptics & triggers",
       power: "Power & sleep",
       keyboard: "Keyboard interface",
+      touchpad: "Touchpad mouse",
       hardware: "Indicators & hardware",
     },
     controllerMode: {
@@ -272,6 +273,35 @@ export const en = {
       description: "Needed for keyboard and media shortcut actions.",
       details: "Adds USB keyboard and media-control interfaces. Dongle actions such as Disconnect Bluetooth work without it.",
       implied: "Wake already adds the keyboard; media actions still need this on.",
+    },
+    touchpadMouse: {
+      label: "Use the touchpad as a mouse",
+      description: "Move the PC's cursor with the touchpad. PS + touchpad click turns it off and back on.",
+      details:
+        "One finger: move the cursor\nTwo fingers: scroll\nClick or tap: left click; with two fingers, right click\nDrag: hold the touchpad click down and slide the finger\n\nMouse and gamepad: games still receive the touchpad.\nMouse only: while the mouse is on, games see an untouched touchpad.",
+      off: "Off",
+      shared: "Mouse and gamepad",
+      exclusive: "Mouse only",
+    },
+    touchpadMouseSpeed: {
+      label: "Cursor speed",
+      description: "How far the cursor moves with the finger.",
+    },
+    touchpadMouseAccel: {
+      label: "Cursor acceleration",
+      description: "How much further fast swipes go. 0 turns it off.",
+    },
+    touchpadMouseScrollSpeed: {
+      label: "Scroll speed",
+      description: "How fast two fingers scroll.",
+    },
+    touchpadMouseScrollInvert: {
+      label: "Traditional scroll direction",
+      description: "Scroll like a mouse wheel instead of moving the content with the fingers.",
+    },
+    touchpadMouseTap: {
+      label: "Tap to click",
+      description: "A quick touch clicks without pressing the touchpad.",
     },
     disablePicoLed: {
       label: "Dongle LED",
@@ -803,5 +833,9 @@ export const en = {
     speakerSelect: "Choose an audio output.",
     statusGpioPin: "Choose an available Pico 2 W pin, or Off.",
     statusGpioMode: "Choose a status output mode.",
+    touchpadMouse: "Choose a touchpad mouse mode.",
+    touchpadMouseSpeed: "Cursor speed must be between 1 and 20.",
+    touchpadMouseScrollSpeed: "Scroll speed must be between 1 and 20.",
+    touchpadMouseAccel: "Cursor acceleration must be between 0 and 10.",
   },
 } as const;
