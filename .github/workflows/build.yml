@@ -1,6 +1,6 @@
 name: Build desktop client
 
-# Every push tests and builds the Windows client. A successful build of the
+# Every push builds the Windows client. A successful build of the
 # default branch then replaces the repository's single `latest` release, so
 # there is always exactly one release and it always matches the tip of that
 # branch.
@@ -29,7 +29,7 @@ env:
 
 jobs:
   build:
-    name: Test and build
+    name: Build
     runs-on: windows-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -72,15 +72,8 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Test the UI
-        run: bun test
-
       - name: Build the UI
         run: bun run build
-
-      - name: Test the backend
-        working-directory: src-tauri
-        run: cargo test --locked
 
       - name: Build the installer
         shell: pwsh

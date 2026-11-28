@@ -46,7 +46,7 @@ cd src-tauri && cargo test
 
 ## Versions and releases
 
-`.github/workflows/build.yml` tests and builds every push. The version is `<upstream version>-lings.<N>`, where `N`
+`.github/workflows/build.yml` builds every push; run the tests locally. The version is `<upstream version>-lings.<N>`, where `N`
 is the number of commits this fork is ahead of `awalol/ds5dongle-config-web` (the upstream branch and version are set
 at the top of the workflow). CI passes it to `tauri build --config`, so the checkout is not modified; a local build
 reports the placeholder from `src-tauri/tauri.conf.json` (`…-lings.dev`). A successful build of the default branch
