@@ -1,6 +1,6 @@
 # DS5 Dongle desktop client — development notes
 
-The Windows desktop client (Tauri 2) for [lings03/DS5Dongle](https://github.com/lings03/DS5Dongle). The same React
+The Windows desktop client (Tauri 2) for [lings03/DS5-Dongle](https://github.com/lings03/DS5-Dongle). The same React
 UI also runs as a web page over WebHID.
 
 ## What it does

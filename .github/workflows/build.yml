@@ -152,7 +152,7 @@ jobs:
             echo "| \`DS5-Dongle_${VERSION}_x64-setup.exe\` | Installer for Windows 10 / 11 (64-bit) |"
             echo "| \`DS5-Dongle_${VERSION}_x64-portable.exe\` | The app without an installer |"
             echo
-            echo "The per-game features need the firmware from [lings03/DS5Dongle](${GITHUB_SERVER_URL}/lings03/DS5Dongle/releases/latest)."
+            echo "The per-game features need the firmware from [lings03/DS5-Dongle](${GITHUB_SERVER_URL}/lings03/DS5-Dongle/releases/latest)."
           } > notes.md
 
           # One release only: drop the previous one together with its tag, then

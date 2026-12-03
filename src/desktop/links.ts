@@ -1,11 +1,11 @@
 /** Project links. Ours first; the original project is always credited next to them. */
 export const LINKS = {
-  firmware: "https://github.com/lings03/DS5Dongle",
-  client: "https://github.com/lings03/ds5dongle-config-web",
+  firmware: "https://github.com/lings03/DS5-Dongle",
+  client: "https://github.com/lings03/DS5-Desktop",
   upstreamFirmware: "https://github.com/awalol/DS5Dongle",
   upstreamClient: "https://github.com/awalol/ds5dongle-config-web",
   dualsenseTester: "https://github.com/daidr/dualsense-tester",
-  firmwareReleases: "https://github.com/lings03/DS5Dongle/releases",
+  firmwareReleases: "https://github.com/lings03/DS5-Dongle/releases",
   discord: "https://discord.gg/hM4ntchGCa",
 } as const;
 

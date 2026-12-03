@@ -1,5 +1,5 @@
-> This repository — [lings03/ds5dongle-config-web](https://github.com/lings03/ds5dongle-config-web), the client for the
-> firmware fork [lings03/DS5Dongle](https://github.com/lings03/DS5Dongle) — is a fork.
+> This repository — [lings03/DS5-Desktop](https://github.com/lings03/DS5-Desktop), the client for the
+> firmware fork [lings03/DS5-Dongle](https://github.com/lings03/DS5-Dongle) — is a fork.
 > Original project by awalol: [awalol/DS5Dongle](https://github.com/awalol/DS5Dongle) (firmware) and
 > [awalol/ds5dongle-config-web](https://github.com/awalol/ds5dongle-config-web) (configuration page).
 
@@ -14,7 +14,7 @@ This fork turns the configuration page into a Windows desktop client and adds wh
   on connect, disconnect, low battery and full charge, without taking focus from a game.
 - **Game profiles** — present the controller as the other model (DualSense ↔ DualSense Edge) only while a chosen game
   is running, and use a different button mapping or different shortcuts while a chosen game or application is in the
-  foreground. Needs the firmware from [lings03/DS5Dongle](https://github.com/lings03/DS5Dongle).
+  foreground. Needs the firmware from [lings03/DS5-Dongle](https://github.com/lings03/DS5-Dongle).
 - **A redesigned interface** — edits are staged and saved together, settings that need a USB reconnect say so, and
   everything is available in English, Chinese, French and Russian, light and dark.
 

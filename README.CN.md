@@ -1,5 +1,5 @@
-> 本仓库 —— [lings03/ds5dongle-config-web](https://github.com/lings03/ds5dongle-config-web)，固件分支
-> [lings03/DS5Dongle](https://github.com/lings03/DS5Dongle) 的配套客户端 —— 是一个分支（fork）。
+> 本仓库 —— [lings03/DS5-Desktop](https://github.com/lings03/DS5-Desktop)，固件分支
+> [lings03/DS5-Dongle](https://github.com/lings03/DS5-Dongle) 的配套客户端 —— 是一个分支（fork）。
 > 原项目由 awalol 开发：[awalol/DS5Dongle](https://github.com/awalol/DS5Dongle)（固件）和
 > [awalol/ds5dongle-config-web](https://github.com/awalol/ds5dongle-config-web)（配置网页）。
 
@@ -12,7 +12,7 @@
 - **自动连接** —— 不用每次授权设备；手柄一开机，客户端就能找到适配器。
 - **常驻托盘** —— 可开机自启，显示手柄电量；连接、断开、电量不足、充满时在屏幕角落弹出提示，不会抢走游戏的焦点。
 - **游戏配置** —— 只在指定游戏运行期间把手柄呈现为另一种型号（DualSense ↔ DualSense Edge）；指定的游戏或
-  应用处于前台时，使用另一套按键映射或快捷键。需要配合 [lings03/DS5Dongle](https://github.com/lings03/DS5Dongle)
+  应用处于前台时，使用另一套按键映射或快捷键。需要配合 [lings03/DS5-Dongle](https://github.com/lings03/DS5-Dongle)
   的固件。
 - **重新设计的界面** —— 修改先暂存、统一保存；需要重新连接 USB 才生效的设置会明确标出；提供中文、英文、法文、
   俄文，支持浅色和深色。
