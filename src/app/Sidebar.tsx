@@ -64,7 +64,7 @@ export function Sidebar({ route, onNavigate }: { route: Route; onNavigate: (rout
   return (
     <aside className="sidebar">
       <div className="sidebar-brand">
-        <img src="/pwa-icon.svg" alt="" width={24} height={24} draggable={false} />
+        <img src="/pwa-icon-small.svg" alt="" width={24} height={24} draggable={false} />
         <span className="sidebar-brand-name">{t("app.name")}</span>
       </div>
       <nav className="sidebar-nav" aria-label={t("nav.label")} ref={listRef} onKeyDown={onKeyDown}>

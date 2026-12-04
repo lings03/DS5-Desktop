@@ -4,6 +4,7 @@
 
 use std::sync::Mutex;
 
+use tauri::image::Image;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager};
@@ -75,8 +76,8 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
                 shell::show_main(tray.app_handle());
             }
         });
-    if let Some(icon) = app.default_window_icon() {
-        builder = builder.icon(icon.clone());
+    if let Some(icon) = tray_image(app) {
+        builder = builder.icon(icon);
     }
     let icon = builder.build(app)?;
 
@@ -86,6 +87,24 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     }
     refresh(app);
     Ok(())
+}
+
+/// The tray draws at the small icon size (16 px at 100 % scaling). Loading that
+/// size from the executable's icon picks the simplified small artwork, instead
+/// of Windows shrinking the 32 px window icon with its signal arcs.
+fn tray_image(app: &AppHandle) -> Option<Image<'static>> {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_CXSMICON};
+        let size = match unsafe { GetSystemMetrics(SM_CXSMICON) } {
+            n if n > 0 => n as u32,
+            _ => 16,
+        };
+        if let Ok(image) = Image::from_app_icon_resource(size) {
+            return Some(image);
+        }
+    }
+    app.default_window_icon().map(|image| image.clone().to_owned())
 }
 
 /// Re-applies strings, tooltip, status lines and the check marks.
