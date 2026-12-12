@@ -62,10 +62,10 @@ const POWER_FULL = 0x02;
  */
 export function decodeDongleStatus(source: ArrayBuffer | DataView | Uint8Array): DongleStatus | null {
   const bytes = toUint8Array(source);
-  // Chromium prefixes numbered reports with their id; the RSSI byte can never
-  // be 0xF9 and also leave a valid version byte, so strip it when present.
-  const payload =
-    bytes.length >= EXTENDED_STATUS_SIZE + 1 && bytes[0] === STATUS_REPORT_ID ? bytes.subarray(1) : bytes;
+  // A bare payload can also start with 0xF9 (RSSI -7). Its third byte
+  // is the status version, while a prefixed report has audio flags there.
+  const hasReportId = bytes.length >= 3 && bytes[0] === STATUS_REPORT_ID && (bytes[2] === 0 || (bytes[2] & 0x80) !== 0);
+  const payload = hasReportId ? bytes.subarray(1) : bytes;
   if (payload.length < EXTENDED_STATUS_SIZE || payload[2] < 1) {
     return null;
   }
@@ -73,29 +73,32 @@ export function decodeDongleStatus(source: ArrayBuffer | DataView | Uint8Array):
   const rssi = payload[0] > 0x7f ? payload[0] - 0x100 : payload[0];
   const audioFlags = payload[1];
   const link = payload[3];
+  const connected = (link & 0x01) !== 0;
   const plug = payload[6];
 
   return {
     statusVersion: payload[2],
     source: "extended",
-    rssi: rssi <= 0 ? rssi : null,
+    rssi: connected && rssi <= 0 ? rssi : null,
     audio:
       (audioFlags & 0x80) !== 0
         ? { micActive: (audioFlags & 0x01) !== 0, speakerActive: (audioFlags & 0x02) !== 0 }
         : null,
     link: {
-      controllerConnected: (link & 0x01) !== 0,
+      controllerConnected: connected,
       realEdge: (link & 0x02) !== 0,
       presentedEdge: (link & 0x04) !== 0,
       emulated: (link & 0x08) !== 0,
     },
-    battery: decodeBattery(payload[4], payload[5]),
-    plug: {
-      headphones: (plug & 0x01) !== 0,
-      mic: (plug & 0x02) !== 0,
-      usbPower: (plug & 0x10) !== 0,
-      dock: (plug & 0x40) !== 0,
-    },
+    battery: connected ? decodeBattery(payload[4], payload[5]) : null,
+    plug: connected
+      ? {
+          headphones: (plug & 0x01) !== 0,
+          mic: (plug & 0x02) !== 0,
+          usbPower: (plug & 0x10) !== 0,
+          dock: (plug & 0x40) !== 0,
+        }
+      : null,
     runtime: {
       mode: payload[7],
       parts: payload[8],

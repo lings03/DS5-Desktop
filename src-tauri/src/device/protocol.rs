@@ -301,19 +301,22 @@ pub fn parse_extended_status(payload: &[u8]) -> Option<DongleStatus> {
         return None;
     }
     let link = payload[3];
+    // The USB handle can outlive the BT link. The firmware's idle input
+    // report then contains a placeholder battery marked fully charged.
+    let connected = link & 0x01 != 0;
     Some(DongleStatus {
         status_version: payload[2],
         source: StatusSource::Extended,
-        rssi: rssi_from(payload[0]),
+        rssi: rssi_from(payload[0]).filter(|_| connected),
         audio: audio_from(payload[1], false),
         link: Some(LinkStatus {
-            controller_connected: link & 0x01 != 0,
+            controller_connected: connected,
             real_edge: link & 0x02 != 0,
             presented_edge: link & 0x04 != 0,
             emulated: link & 0x08 != 0,
         }),
-        battery: Some(battery_from(payload[4], payload[5])),
-        plug: Some(plug_from(payload[6])),
+        battery: connected.then(|| battery_from(payload[4], payload[5])),
+        plug: connected.then(|| plug_from(payload[6])),
         runtime: Some(RuntimeStatus {
             mode: payload[7],
             parts: payload[8],
@@ -537,6 +540,14 @@ mod tests {
         );
         assert_eq!(status.plug, Some(PlugStatus { headphones: false, mic: false, usb_power: true, dock: true }));
         assert_eq!(status.runtime, Some(RuntimeStatus { mode: 0, parts: 1, lease_seconds: 28, generation: 3 }));
+    }
+
+    #[test]
+    fn bt_disconnect_does_not_report_the_placeholder_as_a_full_battery() {
+        let status = parse_extended_status(&[0, 0x80, 1, 0, 9, 2, 0x18, 0xFF, 0, 0, 3, 0]).unwrap();
+        assert!(!status.link.unwrap().controller_connected);
+        assert_eq!((status.battery, status.plug, status.rssi), (None, None, None));
+        assert_eq!(status.runtime.unwrap().generation, 3);
     }
 
     #[test]

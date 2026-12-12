@@ -43,7 +43,7 @@ use serde::Serialize;
 use super::matching::{ExePattern, ProcessId, RunningSet};
 use super::store::{Identity, ProfileConfig};
 use crate::device::protocol::{
-    DongleStatus, RuntimeCommand, RuntimeMode, BUTTON_REMAP_COUNT, RUNTIME_PART_IDENTITY, RUNTIME_PART_REMAP,
+    DongleStatus, RuntimeCommand, RuntimeMode, RuntimeStatus, BUTTON_REMAP_COUNT, RUNTIME_PART_IDENTITY, RUNTIME_PART_REMAP,
     RUNTIME_PART_SHORTCUTS, RUNTIME_SHORTCUTS_PER_COMMAND, SHORTCUT_SLOT_COUNT, SHORTCUT_SLOT_SIZE,
 };
 
@@ -204,6 +204,8 @@ enum Content<T> {
 /// What the dongle's overlay is believed to be.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 struct Overlay {
+    /// Expected firmware counter after the last successful command.
+    generation: u8,
     /// Identity override byte, `None` when the identity part is inactive.
     mode: Option<u8>,
     remap: Option<Content<RemapTable>>,
@@ -225,11 +227,13 @@ impl Overlay {
         parts
     }
 
-    /// The status' parts and mode, keeping content we know for parts that
-    /// are still active.
-    fn from_status(mode: u8, parts: u8, previous: Option<Overlay>) -> Self {
-        let previous = previous.unwrap_or_default();
+    /// An unexpected change can replace a table without changing its part bit.
+    /// Trust cached bytes only while the firmware counter agrees with us.
+    fn from_status(runtime: RuntimeStatus, previous: Option<Overlay>) -> Self {
+        let RuntimeStatus { mode, parts, generation, .. } = runtime;
+        let previous = previous.filter(|old| old.generation == generation).unwrap_or_default();
         Self {
+            generation,
             mode: (parts & RUNTIME_PART_IDENTITY != 0 && mode != MODE_NONE).then_some(mode),
             remap: (parts & RUNTIME_PART_REMAP != 0).then(|| previous.remap.unwrap_or(Content::Unknown)),
             shortcuts: (parts & RUNTIME_PART_SHORTCUTS != 0).then(|| previous.shortcuts.unwrap_or(Content::Unknown)),
@@ -378,9 +382,7 @@ impl Engine {
         self.settling_since = None;
         let previous = self.overlay.take();
         self.status = status;
-        self.overlay = self.status.as_ref().and_then(supported_runtime).map(|(mode, parts)| {
-            Overlay::from_status(mode, parts, previous)
-        });
+        self.overlay = self.status.as_ref().and_then(supported_runtime).map(|r| Overlay::from_status(r, previous));
     }
 
     /// `expected`: after an identity / reconnect command. The overlay
@@ -409,13 +411,7 @@ impl Engine {
         if !fresh {
             return;
         }
-        match runtime {
-            Some((mode, parts)) => {
-                let previous = self.overlay.take();
-                self.overlay = Some(Overlay::from_status(mode, parts, previous));
-            }
-            None => self.overlay = None,
-        }
+        self.overlay = runtime.map(|r| Overlay::from_status(r, self.overlay.take()));
         if let Some(since) = self.settling_since {
             if read_at >= since + SETTLE_MIN {
                 // Same handle, well after the command: no re-enumeration.
@@ -665,6 +661,11 @@ impl Engine {
             return;
         }
         let Some(overlay) = self.overlay.as_mut() else { return };
+        // runtime_profile.cpp increments once per write (including each
+        // shortcut chunk and clear). A keepalive only renews the lease.
+        if !matches!(command, RuntimeCommand::Keepalive) {
+            overlay.generation = overlay.generation.wrapping_add(1);
+        }
         match command {
             RuntimeCommand::SetMode(mode) => {
                 overlay.mode = (*mode != RuntimeMode::NoOverride).then_some(mode.byte());
@@ -748,12 +749,11 @@ impl Engine {
     }
 }
 
-/// `(mode, parts)` when the status is the extended layout with runtime fields.
-fn supported_runtime(status: &DongleStatus) -> Option<(u8, u8)> {
+fn supported_runtime(status: &DongleStatus) -> Option<RuntimeStatus> {
     if status.status_version < 1 {
         return None;
     }
-    status.runtime.map(|r| (r.mode, r.parts))
+    status.runtime
 }
 
 fn identity_of(mode: u8) -> Option<Identity> {
@@ -778,6 +778,7 @@ mod tests {
     /// Firmware model: applies commands like `runtime_profile.cpp`.
     struct FakeDongle {
         real_edge: bool,
+        generation: u8,
         mode: u8,
         parts: u8,
         lease_until: Instant,
@@ -789,6 +790,7 @@ mod tests {
         fn new(real_edge: bool, now: Instant) -> Self {
             Self {
                 real_edge,
+                generation: 0,
                 mode: MODE_NONE,
                 parts: 0,
                 lease_until: now,
@@ -798,6 +800,9 @@ mod tests {
         }
 
         fn apply(&mut self, command: &RuntimeCommand, now: Instant) {
+            if !matches!(command, RuntimeCommand::Keepalive) {
+                self.generation = self.generation.wrapping_add(1);
+            }
             match command {
                 RuntimeCommand::SetMode(mode) => {
                     self.mode = mode.byte();
@@ -838,8 +843,11 @@ mod tests {
             if self.parts != 0 && now >= self.lease_until {
                 self.parts = 0;
                 self.mode = MODE_NONE;
+                self.generation = self.generation.wrapping_add(1);
             }
-            status_bytes(self.real_edge, self.mode, self.parts)
+            let mut status = status_bytes(self.real_edge, self.mode, self.parts);
+            status.runtime.as_mut().unwrap().generation = self.generation;
+            status
         }
     }
 
@@ -1170,6 +1178,26 @@ mod tests {
         let second = h.run_for(1_500);
         let table: RemapTable = remap_table(2).try_into().unwrap();
         assert_eq!(second, vec![RuntimeCommand::Clear(SHORTCUTS), RuntimeCommand::SetRemap(table)]);
+    }
+
+    #[test]
+    fn unexpected_generation_invalidates_tables_even_when_parts_are_unchanged() {
+        let mut h = Harness::new(vec![mapped("a", "game.exe", Some(9), Some(3))], false);
+        h.dongle.generation = 254;
+        h.connect();
+        h.foreground(Some("game.exe"));
+        let first = h.run_for(2_000);
+        assert_eq!(first.len(), 3); // One remap and two shortcut chunks wrap to 1.
+        assert_eq!(h.dongle.generation, 1);
+        h.reenumerate();
+        assert_eq!(h.run_for(4_000), vec![RuntimeCommand::Keepalive]);
+
+        // Another host command overwrites the remap. Status cannot tell us
+        // which table changed, so restore both once.
+        h.dongle.apply(&RuntimeCommand::SetRemap([0; BUTTON_REMAP_COUNT]), h.now);
+        h.poll();
+        assert_eq!(h.tick(), first);
+        assert!(h.run_for(2_000).is_empty());
     }
 
     #[test]

@@ -162,6 +162,7 @@ impl ControllerState {
             return None;
         }
         let edge = match self.status.as_ref().and_then(|s| s.link) {
+            Some(link) if !link.controller_connected => return None,
             Some(link) => link.real_edge,
             None => self.product_id == PID_DUALSENSE_EDGE,
         };
@@ -171,7 +172,7 @@ impl ControllerState {
     /// The model the PC sees, when it differs from the physical one.
     pub fn presented_model(&self) -> Option<Model> {
         let link = self.status.as_ref()?.link?;
-        link.emulated
+        (link.controller_connected && link.emulated)
             .then_some(if link.presented_edge { Model::DualSenseEdge } else { Model::DualSense })
     }
 

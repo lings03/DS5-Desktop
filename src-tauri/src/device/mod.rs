@@ -6,7 +6,7 @@
 //! - no device: every [`DISCOVERY_INTERVAL`], enumerate candidate interfaces,
 //!   open, verify (GET only), then report `Connected`;
 //! - device open: serve requests, poll status every [`STATUS_INTERVAL`], and
-//!   while an input stream is requested forward button changes;
+//!   while an input stream is requested forward button and stick changes;
 //! - any I/O error closes the handle and reports `Disconnected`.
 //!
 //! The per-game profile engine (`crate::profiles`) sends runtime-profile
@@ -168,7 +168,7 @@ struct Connection {
     dongle: VerifiedDongle,
     next_status: Instant,
     input_until: Option<Instant>,
-    last_forwarded: Option<[u8; 3]>,
+    last_forwarded: Option<CaptureState>,
     last_forward_at: Instant,
     expect_reenumeration_until: Option<Instant>,
 }
@@ -419,17 +419,16 @@ impl Worker {
         let Some(payload) = connection.dongle.read_state_report(INPUT_READ_TIMEOUT_MS)? else {
             return Ok(());
         };
-        let Some(buttons) = button_bytes(&payload) else {
+        let Some(state) = capture_state(&payload) else {
             return Ok(());
         };
         let now = Instant::now();
-        if should_forward(connection.last_forwarded, buttons, connection.last_forward_at, now) {
-            connection.last_forwarded = Some(buttons);
+        if should_forward(connection.last_forwarded, state, connection.last_forward_at, now) {
+            connection.last_forwarded = Some(state);
             connection.last_forward_at = now;
-            let len = payload.len().min(STATE_FORWARD_LEN);
             (self.emit)(DeviceEvent::Input(InputReport {
                 report_id: protocol::INPUT_REPORT_STATE,
-                data: payload[..len].to_vec(),
+                data: payload[..STATE_FORWARD_LEN].to_vec(),
             }));
         }
         Ok(())
@@ -450,13 +449,33 @@ impl Worker {
     }
 }
 
-fn button_bytes(payload: &[u8]) -> Option<[u8; 3]> {
-    payload.get(STATE_BUTTON_BYTES).and_then(|bytes| bytes.try_into().ok())
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct CaptureState {
+    buttons: [u8; 3],
+    sticks: [i8; 4],
+}
+
+fn capture_state(payload: &[u8]) -> Option<CaptureState> {
+    let report = payload.get(..STATE_FORWARD_LEN)?;
+    let axes: [u8; 4] = report[..4].try_into().ok()?;
+    // Match collectStickDirections in controllerState.ts. Forward crossings
+    // in either direction (including releases), ignoring analog jitter.
+    const STICK_TRIGGER_PRESS: u8 = 80;
+    let sticks = axes.map(|axis| {
+        if axis <= 128 - STICK_TRIGGER_PRESS {
+            -1
+        } else if axis >= 128 + STICK_TRIGGER_PRESS {
+            1
+        } else {
+            0
+        }
+    });
+    Some(CaptureState { buttons: report[STATE_BUTTON_BYTES].try_into().ok()?, sticks })
 }
 
 /// Forward on change only, and no more often than ~60 Hz. A change held back
 /// by the rate limit goes out with the next report (they arrive at up to 1 kHz).
-fn should_forward(last: Option<[u8; 3]>, current: [u8; 3], last_at: Instant, now: Instant) -> bool {
+fn should_forward(last: Option<CaptureState>, current: CaptureState, last_at: Instant, now: Instant) -> bool {
     match last {
         None => true,
         Some(last) => last != current && now.duration_since(last_at) >= INPUT_FORWARD_MIN_INTERVAL,
@@ -516,8 +535,8 @@ mod tests {
     #[test]
     fn input_forwarding_is_on_change_and_rate_limited() {
         let start = Instant::now();
-        let a = [0x08, 0, 0];
-        let b = [0x28, 0, 0];
+        let a = CaptureState { buttons: [0x08, 0, 0], sticks: [0; 4] };
+        let b = CaptureState { buttons: [0x28, 0, 0], ..a };
         assert!(should_forward(None, a, start, start), "first report after start");
         assert!(!should_forward(Some(a), a, start, start + Duration::from_secs(1)), "unchanged");
         assert!(!should_forward(Some(a), b, start, start + Duration::from_millis(5)), "too soon");
@@ -525,12 +544,20 @@ mod tests {
     }
 
     #[test]
-    fn button_bytes_come_from_offsets_7_to_9() {
-        let mut payload = vec![0u8; 63];
-        payload[7] = 0x28;
-        payload[8] = 0x01;
-        payload[9] = 0x10;
-        assert_eq!(button_bytes(&payload), Some([0x28, 0x01, 0x10]));
-        assert_eq!(button_bytes(&payload[..9]), None);
+    fn capture_forwards_stick_presses_and_releases_with_unchanged_buttons() {
+        let mut payload = [128, 128, 128, 128, 0, 0, 0, 0x08, 0, 1]; // Home held
+        let idle = capture_state(&payload).unwrap();
+        assert_eq!(idle.buttons, [0x08, 0, 1]);
+        assert_eq!(capture_state(&payload[..9]), None);
+        payload[..4].copy_from_slice(&[49, 207, 130, 126]);
+        payload[6] += 1; // sequence number
+        assert_eq!(capture_state(&payload), Some(idle));
+
+        payload[..4].copy_from_slice(&[48, 208, 208, 48]);
+        let pressed = capture_state(&payload).unwrap();
+        assert_eq!(pressed.sticks, [-1, 1, 1, -1]);
+        let now = Instant::now();
+        assert!(should_forward(Some(idle), pressed, now, now + INPUT_FORWARD_MIN_INTERVAL));
+        assert!(should_forward(Some(pressed), idle, now, now + INPUT_FORWARD_MIN_INTERVAL));
     }
 }

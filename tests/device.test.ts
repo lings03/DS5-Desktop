@@ -26,6 +26,7 @@ describe("controller identity", () => {
       confirmed: false,
     });
     expect(resolveIdentity(null, null)).toBeNull();
+    expect(resolveIdentity(DUALSENSE_PRODUCT_ID, extended(0))).toBeNull();
   });
 
   test("runtime profiles need the extended status", () => {

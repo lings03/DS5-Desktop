@@ -198,6 +198,7 @@ function padded(bytes: Uint8Array): Uint8Array {
 /** USBGetStateData button bytes 7-9 for a set of held source buttons. */
 function encodeButtons(buttons: readonly number[]): Uint8Array {
   const data = new Uint8Array(63);
+  data.fill(128, 0, 4); // Both sticks centred, including on release.
   const dpad = buttons.find((button) => button <= 7);
   let face = 0;
   let shoulder = 0;

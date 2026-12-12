@@ -30,6 +30,12 @@ test("decodes the extended status layout", () => {
 
 test("accepts a payload without the report id", () => {
   expect(decodeDongleStatus(report([0xd0, 0x80, 1, 0x01, 10, 2], false))?.battery?.percent).toBe(100);
+  expect(decodeDongleStatus(report([0xf9, 0x80, 1, 0x01, 7, 0], false))?.rssi).toBe(-7);
+});
+
+test("a disconnected controller has no live readings even while USB is mounted", () => {
+  const status = decodeDongleStatus(report([0, 0x80, 1, 0, 9, 2, 0x18, 0xff, 0, 0, 3, 0]));
+  expect(status).toMatchObject({ rssi: null, battery: null, plug: null, runtime: { generation: 3 } });
 });
 
 test("returns null for the original two-byte report", () => {

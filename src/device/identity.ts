@@ -18,7 +18,7 @@ export interface ControllerIdentity {
  */
 export function resolveIdentity(productId: number | null, status: DongleStatus | null): ControllerIdentity | null {
   const link = status?.link ?? null;
-  if (productId === null && !link) {
+  if (link ? !link.controllerConnected : productId === null) {
     return null;
   }
   const presented: ControllerModel = link
