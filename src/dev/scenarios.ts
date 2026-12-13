@@ -49,7 +49,7 @@ function extended(input: StatusInput): DongleStatus {
   };
 }
 
-const base = { connected: true, firmware: "v0.8.1-lings.3", legacyConfig: false };
+const base = { connected: true, firmware: typeof __SUPPORTED_FIRMWARE__ === "string" ? __SUPPORTED_FIRMWARE__ : "dev", legacyConfig: false };
 
 export const SCENARIOS: readonly Scenario[] = [
   { ...base, id: "ds-80", label: "DualSense · 80 %", productId: DUALSENSE_PRODUCT_ID, status: extended({ level: 8 }) },

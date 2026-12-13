@@ -39,6 +39,29 @@ pub const CMD_RUNTIME_KEEPALIVE: u8 = 0x43;
 pub const CMD_RUNTIME_CLEAR: u8 = 0x44;
 
 pub const BUTTON_REMAP_COUNT: usize = 28;
+pub const TOUCHPAD_REMAP_SIZE: usize = 37;
+pub const REMAP_REPORT_SIZE: usize = 55;
+pub type RemapTable = [u8; REMAP_REPORT_SIZE];
+
+/// A missing optional section is zero-padded, leaving the corresponding
+/// global mappings active. A marker distinguishes an explicit empty section.
+pub fn remap_report(bytes: &[u8]) -> Result<RemapTable, String> {
+    if !matches!(bytes.len(), BUTTON_REMAP_COUNT | TOUCHPAD_REMAP_SIZE | REMAP_REPORT_SIZE) {
+        return Err(format!("remap has {} entries, expected 28, 37 or 55", bytes.len()));
+    }
+    for (i, &value) in bytes.iter().enumerate() {
+        match i {
+            36 if value != 0xA1 => return Err("remap missing touchpad marker".into()),
+            54 if value != 0xA2 => return Err("remap missing stick marker".into()),
+            45..=52 if !(10..=100).contains(&value) => return Err(format!("remap[{i}] invalid threshold {value}")),
+            0..=35 | 37..=44 if value > 27 => return Err(format!("remap[{i}] = {value} exceeds 27")),
+            _ => {}
+        }
+    }
+    let mut report = [0; REMAP_REPORT_SIZE];
+    report[..bytes.len()].copy_from_slice(bytes);
+    Ok(report)
+}
 pub const SHORTCUT_SLOT_SIZE: usize = 7;
 pub const SHORTCUT_SLOT_COUNT: usize = 9;
 /// `[first, count, count x 7]` has to fit the 62 bytes after the function id.
@@ -370,7 +393,7 @@ impl RuntimeMode {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RuntimeCommand {
     SetMode(RuntimeMode),
-    SetRemap([u8; BUTTON_REMAP_COUNT]),
+    SetRemap(RemapTable),
     /// Up to [`RUNTIME_SHORTCUTS_PER_COMMAND`] slots starting at `first`.
     SetShortcuts { first: u8, slots: Vec<[u8; SHORTCUT_SLOT_SIZE]> },
     Keepalive,
@@ -408,7 +431,7 @@ impl RuntimeCommand {
             }
             RuntimeCommand::SetRemap(table) => {
                 out[0] = CMD_RUNTIME_REMAP;
-                out[1..=BUTTON_REMAP_COUNT].copy_from_slice(table);
+                out[1..=REMAP_REPORT_SIZE].copy_from_slice(table);
             }
             RuntimeCommand::SetShortcuts { first, slots } => {
                 if slots.len() > RUNTIME_SHORTCUTS_PER_COMMAND {
@@ -605,6 +628,26 @@ mod tests {
     }
 
     #[test]
+    fn remap_sections_are_marked_and_fit_one_runtime_command() {
+        let mut bytes = [27; REMAP_REPORT_SIZE];
+        bytes[36] = 0xa1;
+        bytes[44] = 19;
+        bytes[45..53].fill(95);
+        bytes[53] = 0x80;
+        bytes[54] = 0xa2;
+        let encoded = RuntimeCommand::SetRemap(remap_report(&bytes).unwrap()).encode().unwrap();
+        assert_eq!(encoded[0], 0x41);
+        assert_eq!(&encoded[1..56], &bytes);
+        assert_eq!(&encoded[56..], &[0; 7]);
+        assert_eq!(remap_report(&bytes[..37]).unwrap()[54], 0);
+        for (index, bad) in [(36, 0), (54, 0), (28, 28), (44, 28), (45, 9), (52, 101)] {
+            let mut invalid = bytes;
+            invalid[index] = bad;
+            assert!(remap_report(&invalid).is_err());
+        }
+    }
+
+    #[test]
     fn encodes_runtime_commands() {
         let mode = RuntimeCommand::SetMode(RuntimeMode::DualSense).encode().unwrap();
         assert_eq!(&mode[..3], &[0x40, 0x00, 0x00]);
@@ -614,7 +657,7 @@ mod tests {
         let mut table = [0u8; 28];
         table.iter_mut().enumerate().for_each(|(i, b)| *b = i as u8);
         table[8] = 9;
-        let remap = RuntimeCommand::SetRemap(table).encode().unwrap();
+        let remap = RuntimeCommand::SetRemap(remap_report(&table).unwrap()).encode().unwrap();
         assert_eq!(remap[0], 0x41);
         assert_eq!(&remap[1..29], &table);
         assert!(remap[29..].iter().all(|&b| b == 0));

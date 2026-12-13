@@ -3,3 +3,4 @@
 
 /** package.json version, injected by Vite (undefined under `bun test`). */
 declare const __APP_VERSION__: string | undefined;
+declare const __SUPPORTED_FIRMWARE__: string;

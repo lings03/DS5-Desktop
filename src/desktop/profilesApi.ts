@@ -33,9 +33,6 @@ export const EVENT_PROFILES_STATE = "ds5://profiles-state";
 export const EVENT_PROFILES_CONFIG = "ds5://profiles-config";
 
 export const PROFILE_SCHEMA_VERSION = 1;
-export const REMAP_LENGTH = 28;
-/** Highest remap target value (the firmware's "unmapped"). */
-export const REMAP_TARGET_MAX = 27;
 export const SHORTCUT_SLOTS = 9;
 export const SHORTCUT_SLOT_BYTES = 7;
 export const MAX_PROFILES = 256;
@@ -61,7 +58,7 @@ export interface GameProfile {
    */
   executables: string[];
   identity: ProfileIdentity;
-  /** 28 remap targets (report 0xFA layout, each 0..27), or null for the stored table. */
+  /** 28, 37 or 55 bytes in report 0xFA layout, or null for the stored table. */
   remap: number[] | null;
   /** 9 slots x 7 bytes (report 0xFB layout), or null for the stored slots. */
   shortcuts: number[][] | null;

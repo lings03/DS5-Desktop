@@ -6,6 +6,7 @@ import {
   Keyboard,
   Moon,
   MousePointer2,
+  Palette,
   RefreshCw,
   RotateCcw,
   Usb,
@@ -16,6 +17,8 @@ import { useApp } from "@/app/AppContext";
 import { ReconnectBar, UnsavedBar } from "@/components/UnsavedBar";
 import { useDevice, useDrafts } from "@/device/DeviceContext";
 import { needsUsbReconnect } from "@/device/usbReconnect";
+import { buttonKey } from "@/editors/remap/remapModel";
+import { BUTTON_REMAP_COUNT } from "@/protocol/buttons";
 import {
   DEFAULT_CONFIG,
   PICO2_W_STATUS_GPIO_PINS,
@@ -26,6 +29,7 @@ import {
   TOUCHPAD_MOUSE_SPEED_MAX,
   TOUCHPAD_MOUSE_SPEED_MIN,
   configsEqual,
+  isMouseToggleButton,
   shouldSuggestSinglePacket,
   validateConfig,
   type AudioDeviceSelect,
@@ -48,6 +52,21 @@ import { Switch } from "@/ui/Switch";
 import { toast } from "@/ui/toast";
 import { DeviceGate } from "@/pages/shared/DeviceGate";
 import { PendingReconnectNotice } from "./PendingReconnectNotice";
+
+function PlayerLightGuide() {
+  return (
+    <ol className="player-light-guide">
+      {[0x04, 0x0a, 0x0e, 0x1b, 0x1f].map((pattern, i) => (
+        <li key={pattern}>
+          <span className="player-light-pattern" aria-hidden="true">
+            {[1, 2, 4, 8, 16].map((bit) => <i key={bit} data-lit={Boolean(pattern & bit)} />)}
+          </span>
+          {i === 0 ? 0 : i * 20 + 1}–{(i + 1) * 20}%
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 export function DonglePage() {
   const { t } = useTranslation();
@@ -170,13 +189,13 @@ function DongleForm({ draft, changed, disabled, onChange }: DongleFormProps) {
   const row = <K extends keyof ConfigBody>(
     field: K,
     control: (ids: SettingRowIds) => ReactNode,
-    options: { layout?: "inline" | "stacked"; details?: boolean; children?: ReactNode; disabled?: boolean } = {},
+    options: { layout?: "inline" | "stacked"; details?: ReactNode; children?: ReactNode; disabled?: boolean } = {},
   ) => (
     <SettingRow
       key={field}
       label={t(`dongle.${field}.label`)}
       description={t(`dongle.${field}.description`)}
-      details={options.details ? <p className="details-text">{t(`dongle.${field}.details`)}</p> : undefined}
+      details={options.details === true ? <p className="details-text">{t(`dongle.${field}.details`)}</p> : options.details}
       tags={needsUsbReconnect(field) ? <UsbTag /> : null}
       changed={changedSet.has(field)}
       disabled={disabled || options.disabled}
@@ -193,6 +212,7 @@ function DongleForm({ draft, changed, disabled, onChange }: DongleFormProps) {
   }));
   const keyboardImplied = !draft.enableKeyboard && draft.enableWake;
   const mouseOff = draft.touchpadMouse === 0;
+  const color = `#${draft.lightbarColor.toString(16).padStart(6, "0")}`;
   const gpioDisabled = draft.statusGpioPin === STATUS_GPIO_DISABLED;
 
   return (
@@ -405,6 +425,44 @@ function DongleForm({ draft, changed, disabled, onChange }: DongleFormProps) {
         )}
       </Group>
 
+      <Group title={t("dongle.groups.lights")} icon={Palette} flush id="dongle-lights">
+        {row("lightbarColor", (ids) => (
+          <div className="lightbar-picker">
+            <input
+              type="color"
+              value={color}
+              onChange={(event) => set("lightbarColor", Number.parseInt(event.target.value.slice(1), 16))}
+              disabled={disabled}
+              aria-labelledby={ids.labelId}
+              aria-describedby={ids.descriptionId}
+            />
+            <span className="mono selectable">{color.toUpperCase()}</span>
+            <Button
+              variant="subtle"
+              size="sm"
+              icon={RotateCcw}
+              onClick={() => set("lightbarColor", DEFAULT_CONFIG.lightbarColor)}
+              disabled={disabled || draft.lightbarColor === DEFAULT_CONFIG.lightbarColor}
+            >
+              {t("common.default")}
+            </Button>
+          </div>
+        ))}
+        {(["resetLightOnExit", "lockLight", "playerLightBattery"] as const).map((field) => row(
+          field,
+          (ids) => (
+            <Switch
+              checked={draft[field]}
+              onChange={(value) => set(field, value)}
+              disabled={disabled}
+              aria-labelledby={ids.labelId}
+              aria-describedby={ids.descriptionId}
+            />
+          ),
+          { details: field === "playerLightBattery" ? <PlayerLightGuide /> : undefined },
+        ))}
+      </Group>
+
       <Group title={t("dongle.groups.power")} icon={Moon} flush id="dongle-power">
         {row("inactiveTime", (ids) => (
           <RangeField
@@ -499,6 +557,18 @@ function DongleForm({ draft, changed, disabled, onChange }: DongleFormProps) {
           ),
           { layout: "stacked", details: true },
         )}
+        {row("touchpadMouseToggleButton", (ids) => (
+          <Select<number>
+            value={draft.touchpadMouseToggleButton}
+            onChange={(value) => set("touchpadMouseToggleButton", value)}
+            options={Array.from({ length: BUTTON_REMAP_COUNT }, (_, i) => i)
+              .filter(isMouseToggleButton)
+              .map((value) => ({ value, label: t(buttonKey(value)) }))}
+            disabled={disabled || mouseOff}
+            aria-labelledby={ids.labelId}
+            aria-describedby={ids.descriptionId}
+          />
+        ), { disabled: mouseOff })}
         {row(
           "touchpadMouseSpeed",
           (ids) => (

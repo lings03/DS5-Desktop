@@ -46,6 +46,10 @@ export function AboutPage() {
                 <dd className="selectable mono">{version ?? t("common.unknown")}</dd>
               </div>
               <div>
+                <dt>{t("about.supportedFirmware")}</dt>
+                <dd className="selectable mono">{__SUPPORTED_FIRMWARE__}</dd>
+              </div>
+              <div>
                 <dt>{t("about.firmwareVersion")}</dt>
                 <dd className="selectable mono">
                   {device.firmwareVersion ?? (device.connected ? t("common.unknown") : t("about.firmwareNotConnected"))}

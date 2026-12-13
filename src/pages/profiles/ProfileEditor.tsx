@@ -5,9 +5,10 @@ import { UnsavedBar } from "@/components/UnsavedBar";
 import { useDevice } from "@/device/DeviceContext";
 import type { ProfileIdentity } from "@/desktop/profilesApi";
 import { RemapEditor } from "@/editors/remap/RemapEditor";
+import { identityRemap } from "@/editors/remap/remapModel";
 import { ShortcutsEditor } from "@/editors/shortcuts/ShortcutsEditor";
 import type { ControllerModel } from "@/protocol/ds5BridgeHid";
-import { shortcutSlotsEqual } from "@/protocol/buttons";
+import { REMAP_REPORT_SIZE, shortcutSlotsEqual } from "@/protocol/buttons";
 import {
   addExecutable,
   canSave,
@@ -427,6 +428,7 @@ function RemapEditorBound({
   return (
     <RemapEditor
       value={value}
+      inherited={device.remap ?? identityRemap(REMAP_REPORT_SIZE)}
       onChange={onChange}
       model={model}
       onModelChange={setModel}

@@ -7,6 +7,7 @@ import pkg from "./package.json" with { type: "json" };
 export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
+    __SUPPORTED_FIRMWARE__: JSON.stringify(pkg.supportedFirmware),
   },
   // Cargo writes (and locks) build output there; the dev server has no business watching it.
   server: {

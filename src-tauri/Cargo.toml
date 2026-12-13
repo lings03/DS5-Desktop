@@ -1,6 +1,6 @@
 [package]
 name = "ds5dongle-desktop"
-version = "0.8.1"
+version = "1.0.0"
 description = "Desktop client for the DS5Dongle DualSense Bluetooth bridge"
 edition = "2021"
 license = "MIT"

@@ -307,6 +307,77 @@
   font-size: var(--text-sm);
 }
 
+.extended-sources {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+}
+
+.extended-sources .remap-hint {
+  text-align: center;
+  margin: 0;
+}
+
+.source-zones,
+.source-directions {
+  display: grid;
+  width: min(100%, 390px);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.source-zones {
+  background: var(--bg-inset);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-2);
+}
+
+.source-tile {
+  display: grid;
+  gap: var(--space-1);
+  align-content: center;
+  min-height: 100px;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.source-tile:hover { border-color: var(--border-strong); background: var(--bg-subtle); }
+.source-tile.is-mapped strong { color: var(--accent-text); }
+.source-tile[aria-pressed="true"] {
+  color: var(--accent-text);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.source-directions {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas: ". up ." "left . right" ". down .";
+  background: radial-gradient(circle at center, var(--bg-inset) 0 26px, var(--border) 27px, transparent 28px);
+}
+
+.source-directions .source-tile { min-height: 58px; }
+.source-directions .source-tile span { font-size: var(--text-lg); line-height: 1; }
+.source-directions .source-tile:nth-child(1) { grid-area: up; }
+.source-directions .source-tile:nth-child(2) { grid-area: down; }
+.source-directions .source-tile:nth-child(3) { grid-area: left; }
+.source-directions .source-tile:nth-child(4) { grid-area: right; }
+
+.source-controls {
+  display: grid;
+  width: min(100%, 340px);
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.source-controls .range-field { width: 100%; }
+
 .remap-inspector {
   display: flex;
   grid-area: inspector;

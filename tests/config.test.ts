@@ -24,17 +24,34 @@ const customized: ConfigBody = {
 };
 
 describe("config body wire layout", () => {
-  test("keeps version 5 and extends the body to 31 bytes", () => {
+  test("keeps version 5 and extends the body to 41 bytes", () => {
     const bytes = encodeConfigBody(customized);
 
     expect(CONFIG_BODY_VERSION).toBe(5);
-    expect(CONFIG_BODY_SIZE).toBe(31);
+    expect(CONFIG_BODY_SIZE).toBe(41);
     expect(CONFIG_BODY_MIN_SIZE).toBe(24);
-    expect(bytes.length).toBe(31);
+    expect(bytes.length).toBe(41);
     expect(bytes[0]).toBe(5);
     expect(bytes[22]).toBe(1); // packet_mode
     expect(bytes[23]).toBe(1); // disconnect_on_dock
     expect(bytes[24]).toBe(1); // sleep_on_dock
+  });
+
+  test("RGB, player lights and mouse toggle use independent presence flags", () => {
+    const config = {
+      ...customized, lightbarColor: 0x123456, resetLightOnExit: true, lockLight: true,
+      playerLightBattery: true, touchpadMouseToggleButton: 27,
+    };
+    const bytes = encodeConfigBody(config);
+    expect([...bytes.slice(31)]).toEqual([0x12, 0x34, 0x56, 1, 1, 1, 1, 1, 27, 1]);
+    expect(decodeConfigBody(bytes)).toEqual(config);
+    expect(decodeConfigBody(bytes.slice(0, 37))).toEqual({ ...config, playerLightBattery: false, touchpadMouseToggleButton: 20 });
+    expect(decodeConfigBody(bytes.slice(0, 39))).toEqual({ ...config, touchpadMouseToggleButton: 20 });
+    expect(decodeConfigBody(bytes.fill(0, 31))).toEqual(customized);
+    expect(decodeConfigBody(encodeConfigBody({ ...config, lightbarColor: 0 })).lightbarColor).toBe(0);
+    expect(configsEqual(config, customized)).toBe(false);
+    expect(validateConfig({ ...config, lightbarColor: 0x1000000, touchpadMouseToggleButton: 21 }))
+      .toEqual([{ field: "lightbarColor" }, { field: "touchpadMouseToggleButton" }]);
   });
 
   test("encodes the touchpad mouse fields at bytes 25-30", () => {

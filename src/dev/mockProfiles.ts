@@ -15,8 +15,6 @@ import {
   MAX_PROFILE_ID_LENGTH,
   MAX_PROFILE_NAME_LENGTH,
   PROFILE_SCHEMA_VERSION,
-  REMAP_LENGTH,
-  REMAP_TARGET_MAX,
   SHORTCUT_SLOTS,
   SHORTCUT_SLOT_BYTES,
   type GameProfile,
@@ -26,6 +24,8 @@ import {
   type RunningApp,
 } from "@/desktop/profilesApi";
 import type { MockController } from "./mock";
+import { identityRemap } from "@/editors/remap/remapModel";
+import { REMAP_REPORT_SIZE, validateRemap } from "@/protocol/buttons";
 
 type Model = Exclude<ProfileIdentity, "native">;
 
@@ -42,7 +42,7 @@ export interface ProfileScenario {
   lingering?: boolean;
 }
 
-const identity = () => Array.from({ length: REMAP_LENGTH }, (_, index) => index);
+const identity = () => identityRemap(REMAP_REPORT_SIZE);
 const disabledSlot = () => [0xff, 0, 0, 0, 0, 0, 0];
 
 function sampleProfiles(): GameProfile[] {
@@ -455,9 +455,11 @@ function profileProblem(profile: GameProfile): string | GameProfile {
     return `${executables.length} executables exceed the limit of ${MAX_EXECUTABLES_PER_PROFILE}`;
   }
   if (profile.remap) {
-    if (profile.remap.length !== REMAP_LENGTH) return `remap has ${profile.remap.length} entries, expected ${REMAP_LENGTH}`;
-    const bad = profile.remap.findIndex((value) => value > REMAP_TARGET_MAX);
-    if (bad >= 0) return `remap[${bad}] = ${profile.remap[bad]} exceeds ${REMAP_TARGET_MAX}`;
+    try {
+      validateRemap(profile.remap);
+    } catch {
+      return "remap contains invalid targets or extensions";
+    }
   }
   if (profile.shortcuts) {
     if (profile.shortcuts.length !== SHORTCUT_SLOTS) return `shortcuts has ${profile.shortcuts.length} slots, expected ${SHORTCUT_SLOTS}`;

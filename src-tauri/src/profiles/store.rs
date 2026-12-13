@@ -8,8 +8,7 @@
 //! rejects the whole document with a message naming the entry.
 //!
 //! Remap and shortcut bytes are opaque here: they have the layout of feature
-//! reports 0xFA / 0xFB and are edited by the UI's existing encoders. Only
-//! their shape (28 bytes, each <= 27; 9 slots of 7 bytes) is checked.
+//! reports 0xFA / 0xFB. Validate remap extensions before storing a profile.
 
 use std::fs;
 use std::io::Write;
@@ -19,7 +18,7 @@ use std::sync::Mutex;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::device::protocol::{BUTTON_REMAP_COUNT, SHORTCUT_SLOT_COUNT, SHORTCUT_SLOT_SIZE};
+use crate::device::protocol::{remap_report, SHORTCUT_SLOT_COUNT, SHORTCUT_SLOT_SIZE};
 
 pub const FILE_NAME: &str = "profiles.json";
 pub const SCHEMA_VERSION: u32 = 1;
@@ -31,8 +30,6 @@ pub const MAX_ID_LEN: usize = 64;
 pub const MAX_NAME_LEN: usize = 128;
 /// Long enough for an extended-length Windows path.
 pub const MAX_EXECUTABLE_LEN: usize = 1024;
-/// Highest remap target: the firmware's `Disable` (unmapped) value.
-pub const REMAP_TARGET_MAX: u8 = 27;
 
 /// Which model the PC should see while the profile's game runs.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -69,7 +66,7 @@ pub struct Profile {
     pub executables: Vec<String>,
     #[serde(default)]
     pub identity: Identity,
-    /// 28 remap targets (report 0xFA layout), or `null` for the stored table.
+    /// Report 0xFA bytes including any extensions, or `null` for the stored table.
     #[serde(default)]
     pub remap: Option<Vec<u8>>,
     /// 9 slots of 7 bytes (report 0xFB layout), or `null` for the stored slots.
@@ -203,12 +200,7 @@ fn normalize_profile(profile: Profile) -> Result<Profile, String> {
     }
 
     if let Some(remap) = &profile.remap {
-        if remap.len() != BUTTON_REMAP_COUNT {
-            return Err(format!("remap has {} entries, expected {BUTTON_REMAP_COUNT}", remap.len()));
-        }
-        if let Some((index, value)) = remap.iter().enumerate().find(|(_, &v)| v > REMAP_TARGET_MAX) {
-            return Err(format!("remap[{index}] = {value} exceeds {REMAP_TARGET_MAX}"));
-        }
+        remap_report(remap)?;
     }
     if let Some(shortcuts) = &profile.shortcuts {
         if shortcuts.len() != SHORTCUT_SLOT_COUNT {

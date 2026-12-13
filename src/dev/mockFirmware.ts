@@ -7,6 +7,8 @@ import {
   type ConfigBody,
 } from "@/protocol/config";
 import {
+  BUTTON_REMAP_COUNT,
+  REMAP_REPORT_SIZE,
   REPORT_BUTTON_REMAP,
   REPORT_BUTTON_SHORTCUT,
   SHORTCUT_ACTION_CONSUMER,
@@ -21,6 +23,7 @@ import {
   type ShortcutSlot,
 } from "@/protocol/buttons";
 import { STATE_REPORT_ID } from "@/protocol/controllerState";
+import { identityRemap } from "@/editors/remap/remapModel";
 import type { Ds5Transport, InputReportListener } from "@/protocol/transport";
 import { encodeStatusReport, type Scenario } from "./scenarios";
 
@@ -35,7 +38,7 @@ export interface MockDongleState {
 
 export function createMockDongleState(): MockDongleState {
   const config: ConfigBody = { ...DEFAULT_CONFIG, enableKeyboard: true, statusGpioPin: 15 };
-  const remap = Array.from({ length: 28 }, (_, index) => index);
+  const remap = identityRemap(REMAP_REPORT_SIZE);
   remap[25] = 9; // Left paddle → Cross
   remap[26] = 10; // Right paddle → Circle
   const shortcuts = createDefaultShortcutSlots();
@@ -112,7 +115,8 @@ export class MockTransport implements Ds5Transport {
         payload = encodeStatusReport(this.scenario.status);
         break;
       case REPORT_BUTTON_REMAP:
-        payload = padded(encodeButtonRemap(this.state.remap));
+        payload = padded(encodeButtonRemap(this.scenario.legacyConfig
+          ? this.state.remap.slice(0, BUTTON_REMAP_COUNT) : this.state.remap));
         break;
       case REPORT_BUTTON_SHORTCUT:
         payload = padded(encodeShortcutSlots(this.state.shortcuts));
@@ -136,7 +140,8 @@ export class MockTransport implements Ds5Transport {
       throw new Error("Mock: simulated write failure (the dongle did not answer)");
     }
     if (reportId === REPORT_BUTTON_REMAP) {
-      this.state.remap = decodeButtonRemap(data);
+      const table = decodeButtonRemap(data);
+      this.state.remap = [...table, ...this.state.remap.slice(table.length)];
       return;
     }
     if (reportId === REPORT_BUTTON_SHORTCUT) {

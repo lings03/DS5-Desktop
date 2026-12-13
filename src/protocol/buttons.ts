@@ -66,6 +66,15 @@ export const BUTTON_TRANSLATION_KEYS = [
 export const BUTTON_REMAP_COUNT = BUTTON_NAMES.length;
 export const BUTTON_SOURCE_COUNT = BUTTON_REMAP_COUNT - 1;
 export const BUTTON_DISABLE_ID = BUTTON_REMAP_COUNT - 1;
+// 0xFA and runtime command 0x41 use the same layout. The two markers
+// distinguish actual mappings (including D-pad up = 0) from HID padding.
+export const TOUCHPAD_REMAP_SIZE = 37;
+export const REMAP_REPORT_SIZE = 55;
+export const TOUCHPAD_MARKER = 0xa1;
+export const STICK_MARKER = 0xa2;
+export const STICK_THRESHOLD_OFFSET = 45;
+export const STICK_HOLD_MASK = 53;
+export const STICK_THRESHOLD_DEFAULT = 95;
 export const DUALSENSE_BUTTON_SOURCE_COUNT = 23;
 export const DPAD_MAX_ID = 7;
 
@@ -180,35 +189,36 @@ export function createDefaultShortcutSlots(): ShortcutSlot[] {
 
 export function decodeButtonRemap(source: ArrayBuffer | DataView | Uint8Array): number[] {
   const bytes = reportPayload(source, REPORT_BUTTON_REMAP, BUTTON_REMAP_COUNT);
-  const remap = Array.from(bytes.slice(0, BUTTON_REMAP_COUNT));
-  const invalidIndex = remap.findIndex((button) => button < 0 || button >= BUTTON_REMAP_COUNT);
-
-  if (invalidIndex >= 0) {
-    throw new ButtonProtocolError("invalidRemap", {
-      index: invalidIndex,
-      value: remap[invalidIndex],
-    });
-  }
-
+  const size = bytes[36] !== TOUCHPAD_MARKER ? BUTTON_REMAP_COUNT
+    : bytes[54] === STICK_MARKER ? REMAP_REPORT_SIZE : TOUCHPAD_REMAP_SIZE;
+  const remap = Array.from(bytes.slice(0, size));
+  validateRemap(remap);
   return remap;
 }
 
-export function encodeButtonRemap(remap: readonly number[]): Uint8Array<ArrayBuffer> {
-  if (remap.length !== BUTTON_REMAP_COUNT) {
+export function validateRemap(remap: readonly number[]): void {
+  if (![BUTTON_REMAP_COUNT, TOUCHPAD_REMAP_SIZE, REMAP_REPORT_SIZE].includes(remap.length)) {
     throw new ButtonProtocolError("invalidRemapLength", {
       count: remap.length,
-      expected: BUTTON_REMAP_COUNT,
+      expected: "28 / 37 / 55",
     });
   }
 
-  const bytes = new Uint8Array(new ArrayBuffer(BUTTON_REMAP_COUNT));
-  remap.forEach((button, index) => {
-    if (!Number.isInteger(button) || button < 0 || button >= BUTTON_REMAP_COUNT) {
-      throw new ButtonProtocolError("invalidRemap", { index, value: button });
+  remap.forEach((value, index) => {
+    const valid = index === 36 ? value === TOUCHPAD_MARKER
+      : index === 54 ? value === STICK_MARKER
+      : index === STICK_HOLD_MASK ? value >= 0 && value <= 255
+      : index >= STICK_THRESHOLD_OFFSET ? value >= 10 && value <= 100
+      : value >= 0 && value <= BUTTON_DISABLE_ID;
+    if (!Number.isInteger(value) || !valid) {
+      throw new ButtonProtocolError("invalidRemap", { index, value });
     }
-    bytes[index] = button;
   });
-  return bytes;
+}
+
+export function encodeButtonRemap(remap: readonly number[]): Uint8Array<ArrayBuffer> {
+  validateRemap(remap);
+  return Uint8Array.from(remap);
 }
 
 export function decodeShortcutSlots(source: ArrayBuffer | DataView | Uint8Array): ShortcutSlot[] {
@@ -368,7 +378,7 @@ function reportPayload(
     });
   }
 
-  return bytes.slice(offset, offset + expectedSize);
+  return bytes.subarray(offset);
 }
 
 function toUint8Array(source: ArrayBuffer | DataView | Uint8Array): Uint8Array {

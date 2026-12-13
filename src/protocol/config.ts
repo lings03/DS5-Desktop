@@ -1,6 +1,6 @@
 export const CONFIG_BODY_VERSION = 5;
-/** Current Config_body layout, up to the touchpad mouse fields (bytes 25-30). */
-export const CONFIG_BODY_SIZE = 31;
+/** Config_body through the touchpad mouse modifier, including presence markers. */
+export const CONFIG_BODY_SIZE = 41;
 /**
  * Layout before `sleep_on_dock` and the touchpad mouse, still version 5.
  * Firmware that predates a field copies only the bytes it knows on SET and
@@ -68,6 +68,12 @@ export interface ConfigBody {
   touchpadMouseScrollInvert: boolean;
   touchpadMouseTap: boolean;
   touchpadMouseAccel: number;
+  touchpadMouseToggleButton: number;
+  /** RGB as 0xRRGGBB so a colour is staged as one edit. */
+  lightbarColor: number;
+  resetLightOnExit: boolean;
+  lockLight: boolean;
+  playerLightBattery: boolean;
 }
 
 export interface ConfigValidationIssue {
@@ -102,6 +108,11 @@ export const DEFAULT_CONFIG: ConfigBody = {
   touchpadMouseScrollInvert: false,
   touchpadMouseTap: true,
   touchpadMouseAccel: TOUCHPAD_MOUSE_ACCEL_DEFAULT,
+  touchpadMouseToggleButton: 20,
+  lightbarColor: 0xffd700,
+  resetLightOnExit: false,
+  lockLight: false,
+  playerLightBattery: false,
 };
 
 export const POLLING_RATE_OPTIONS: Array<{
@@ -201,7 +212,22 @@ export function encodeConfigBody(config: ConfigBody): Uint8Array<ArrayBuffer> {
   view.setUint8(28, config.touchpadMouseScrollInvert ? 1 : 0);
   view.setUint8(29, config.touchpadMouseTap ? 0 : 1); // firmware stores tap_disable
   view.setUint8(30, config.touchpadMouseAccel);
+  view.setUint8(31, config.lightbarColor >>> 16);
+  view.setUint8(32, config.lightbarColor >>> 8);
+  view.setUint8(33, config.lightbarColor);
+  view.setUint8(34, Number(config.resetLightOnExit));
+  view.setUint8(35, Number(config.lockLight));
+  view.setUint8(36, 1); // explicit colour, including black
+  view.setUint8(37, Number(config.playerLightBattery));
+  view.setUint8(38, 1);
+  view.setUint8(39, config.touchpadMouseToggleButton);
+  view.setUint8(40, 1);
   return bytes;
+}
+
+export function isMouseToggleButton(id: number): boolean {
+  // The pad itself (21) cannot be the modifier. Disable (27) is allowed.
+  return Number.isInteger(id) && id >= 0 && id <= 27 && id !== 21;
 }
 
 export function validateConfig(config: ConfigBody): ConfigValidationIssue[] {
@@ -291,6 +317,12 @@ export function validateConfig(config: ConfigBody): ConfigValidationIssue[] {
     issues.push({ field: "touchpadMouseAccel" });
   }
 
+  if (!Number.isInteger(config.lightbarColor) || config.lightbarColor < 0 || config.lightbarColor > 0xffffff) {
+    issues.push({ field: "lightbarColor" });
+  }
+  if (!isMouseToggleButton(config.touchpadMouseToggleButton)) {
+    issues.push({ field: "touchpadMouseToggleButton" });
+  }
   return issues;
 }
 
@@ -333,6 +365,12 @@ export function normalizeConfig(config: ConfigBody): ConfigBody {
     touchpadMouseScrollInvert: Boolean(config.touchpadMouseScrollInvert),
     touchpadMouseTap: Boolean(config.touchpadMouseTap),
     touchpadMouseAccel: clampInteger(config.touchpadMouseAccel, 0, TOUCHPAD_MOUSE_ACCEL_MAX),
+    touchpadMouseToggleButton: isMouseToggleButton(config.touchpadMouseToggleButton)
+      ? config.touchpadMouseToggleButton : DEFAULT_CONFIG.touchpadMouseToggleButton,
+    lightbarColor: clampInteger(config.lightbarColor, 0, 0xffffff),
+    resetLightOnExit: Boolean(config.resetLightOnExit),
+    lockLight: Boolean(config.lockLight),
+    playerLightBattery: Boolean(config.playerLightBattery),
   };
 }
 
@@ -384,7 +422,12 @@ export function configsEqual(left: ConfigBody | null, right: ConfigBody | null):
     left.touchpadMouseScrollSpeed === right.touchpadMouseScrollSpeed &&
     left.touchpadMouseScrollInvert === right.touchpadMouseScrollInvert &&
     left.touchpadMouseTap === right.touchpadMouseTap &&
-    left.touchpadMouseAccel === right.touchpadMouseAccel
+    left.touchpadMouseAccel === right.touchpadMouseAccel &&
+    left.touchpadMouseToggleButton === right.touchpadMouseToggleButton &&
+    left.lightbarColor === right.lightbarColor &&
+    left.resetLightOnExit === right.resetLightOnExit &&
+    left.lockLight === right.lockLight &&
+    left.playerLightBattery === right.playerLightBattery
   );
 }
 
@@ -417,6 +460,7 @@ function decodeAt(bytes: Uint8Array, offset: number): DecodedConfigCandidate | n
   }
 
   const view = new DataView(bytes.buffer, bytes.byteOffset + offset, available);
+  const lightbar = available >= 37 && view.getUint8(36) === 1;
   return {
     version: view.getUint8(0),
     config: {
@@ -453,6 +497,12 @@ function decodeAt(bytes: Uint8Array, offset: number): DecodedConfigCandidate | n
         available >= 31 && view.getUint8(30) <= TOUCHPAD_MOUSE_ACCEL_MAX
           ? view.getUint8(30)
           : TOUCHPAD_MOUSE_ACCEL_DEFAULT,
+      lightbarColor: lightbar ? (view.getUint16(31) << 8) | view.getUint8(33) : DEFAULT_CONFIG.lightbarColor,
+      resetLightOnExit: lightbar && view.getUint8(34) === 1,
+      lockLight: lightbar && view.getUint8(35) === 1,
+      playerLightBattery: available >= 39 && view.getUint8(38) === 1 && view.getUint8(37) === 1,
+      touchpadMouseToggleButton: available >= 41 && view.getUint8(40) === 1
+        ? view.getUint8(39) : DEFAULT_CONFIG.touchpadMouseToggleButton,
     },
   };
 }

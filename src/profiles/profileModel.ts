@@ -16,6 +16,7 @@ import {
   type ShortcutSlot,
 } from "@/protocol/buttons";
 import { allSlotsValid } from "@/editors/shortcuts/shortcutModel";
+import { changedMappings } from "@/editors/remap/remapModel";
 import {
   MAX_EXECUTABLES_PER_PROFILE,
   MAX_PROFILE_NAME_LENGTH,
@@ -180,7 +181,7 @@ function cloneSlot(slot: ShortcutSlot): ShortcutSlot {
 
 /** Where a new custom table starts: the global one when the dongle is connected, else empty. */
 export function startingRemap(global: readonly number[] | null): number[] {
-  return global && global.length === BUTTON_REMAP_COUNT
+  return global && global.length >= BUTTON_REMAP_COUNT
     ? [...global]
     : Array.from({ length: BUTTON_REMAP_COUNT }, (_, index) => index);
 }
@@ -429,7 +430,7 @@ export interface ProfileSummary {
 export function summarizeProfile(profile: GameProfile): ProfileSummary {
   return {
     identity: profile.identity === "native" ? null : profile.identity,
-    remapChanges: profile.remap ? profile.remap.filter((target, source) => target !== source).length : null,
+    remapChanges: profile.remap ? changedMappings(profile.remap).length : null,
     shortcutSlots: profile.shortcuts ? profile.shortcuts.filter((slot) => slot[0] !== SHORTCUT_DISABLED).length : null,
   };
 }
@@ -478,7 +479,7 @@ export function activeOverlayRemap(state: ProfileEngineState | null, config: Pro
     return null;
   }
   const profile = config.profiles.find((entry) => entry.id === state.mappingProfileId);
-  return profile?.remap && profile.remap.length === BUTTON_REMAP_COUNT ? profile.remap : null;
+  return profile?.remap && profile.remap.length >= BUTTON_REMAP_COUNT ? profile.remap : null;
 }
 
 /** The profile whose mapping replaces the global table / slots right now, if any. */

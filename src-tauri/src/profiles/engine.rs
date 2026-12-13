@@ -43,7 +43,7 @@ use serde::Serialize;
 use super::matching::{ExePattern, ProcessId, RunningSet};
 use super::store::{Identity, ProfileConfig};
 use crate::device::protocol::{
-    DongleStatus, RuntimeCommand, RuntimeMode, RuntimeStatus, BUTTON_REMAP_COUNT, RUNTIME_PART_IDENTITY, RUNTIME_PART_REMAP,
+    remap_report, DongleStatus, RemapTable, RuntimeCommand, RuntimeMode, RuntimeStatus, RUNTIME_PART_IDENTITY, RUNTIME_PART_REMAP,
     RUNTIME_PART_SHORTCUTS, RUNTIME_SHORTCUTS_PER_COMMAND, SHORTCUT_SLOT_COUNT, SHORTCUT_SLOT_SIZE,
 };
 
@@ -65,7 +65,6 @@ pub const FAILURE_BACKOFF: Duration = Duration::from_secs(2);
 
 const MODE_NONE: u8 = 0xFF;
 
-pub type RemapTable = [u8; BUTTON_REMAP_COUNT];
 pub type ShortcutSlot = [u8; SHORTCUT_SLOT_SIZE];
 pub type ShortcutTable = [ShortcutSlot; SHORTCUT_SLOT_COUNT];
 
@@ -113,7 +112,7 @@ impl CompiledConfig {
                 name: p.name.clone(),
                 patterns: p.executables.iter().map(|e| ExePattern::parse(e)).collect(),
                 identity: p.identity,
-                remap: p.remap.as_deref().and_then(|r| r.try_into().ok()),
+                remap: p.remap.as_deref().and_then(|r| remap_report(r).ok()),
                 shortcuts: p.shortcuts.as_ref().and_then(|slots| shortcut_table(slots)),
             })
             .collect();
@@ -1103,7 +1102,7 @@ mod tests {
         h.advance(500);
         assert!(h.tick().is_empty(), "500 ms is not stable yet");
         h.advance(300);
-        let table: RemapTable = remap_table(5).try_into().unwrap();
+        let table = remap_report(&remap_table(5)).unwrap();
         assert_eq!(h.tick(), vec![RuntimeCommand::SetRemap(table)]);
         assert_eq!(h.engine.state().mapping_profile_id.as_deref(), Some("m"));
         assert_eq!(h.engine.state().foreground.as_deref(), Some("game.exe"));
@@ -1123,6 +1122,35 @@ mod tests {
         h.advance(800);
         assert_eq!(h.tick(), vec![RuntimeCommand::Clear(REMAP)], "global mapping applies again");
         assert_eq!(h.engine.state().mapping_profile_id, None);
+    }
+
+    #[test]
+    fn extended_mapping_survives_profile_save_and_switches_back_to_legacy() {
+        let mut extended = remap_table(5);
+        extended.extend([27; 8]);
+        extended.push(0xa1);
+        extended.extend([27; 8]);
+        extended.extend([95; 8]);
+        extended.extend([0x80, 0xa2]);
+        extended[28] = 12;
+        extended[44] = 19;
+        extended[52] = 65;
+        let mut first = mapped("new", "new.exe", None, None);
+        first.remap = Some(extended.clone());
+        let config = super::super::store::normalize(ProfileConfig {
+            profiles: vec![first, mapped("old", "old.exe", Some(5), None)],
+            ..Default::default()
+        }).unwrap();
+        let mut h = Harness::connected(config.profiles, false);
+        h.foreground(Some("new.exe"));
+        let sent = h.run_for(1500);
+        assert_eq!(sent.len(), 1);
+        assert_eq!(&sent[0].encode().unwrap()[1..56], &extended);
+
+        h.foreground(Some("old.exe"));
+        let legacy = h.run_for(1500);
+        assert_eq!(legacy.len(), 1);
+        assert_eq!(&legacy[0].encode().unwrap()[29..], &[0; 34]);
     }
 
     #[test]
@@ -1176,7 +1204,7 @@ mod tests {
         assert_eq!(first.len(), 3, "remap + two shortcut chunks: {first:?}");
         h.foreground(Some("b.exe"));
         let second = h.run_for(1_500);
-        let table: RemapTable = remap_table(2).try_into().unwrap();
+        let table = remap_report(&remap_table(2)).unwrap();
         assert_eq!(second, vec![RuntimeCommand::Clear(SHORTCUTS), RuntimeCommand::SetRemap(table)]);
     }
 
@@ -1194,7 +1222,7 @@ mod tests {
 
         // Another host command overwrites the remap. Status cannot tell us
         // which table changed, so restore both once.
-        h.dongle.apply(&RuntimeCommand::SetRemap([0; BUTTON_REMAP_COUNT]), h.now);
+        h.dongle.apply(&RuntimeCommand::SetRemap(remap_report(&[0; 28]).unwrap()), h.now);
         h.poll();
         assert_eq!(h.tick(), first);
         assert!(h.run_for(2_000).is_empty());
@@ -1218,7 +1246,7 @@ mod tests {
         h.dongle = FakeDongle::new(true, h.now);
         h.advance(20_000);
         let reapplied = h.run_for(2_000);
-        let table: RemapTable = remap_table(9).try_into().unwrap();
+        let table = remap_report(&remap_table(9)).unwrap();
         assert!(reapplied.contains(&RuntimeCommand::SetRemap(table)), "{reapplied:?}");
         assert_eq!(set_mode_count(&reapplied), 1);
         assert_eq!(h.dongle.parts, ID | REMAP);
@@ -1243,7 +1271,7 @@ mod tests {
     fn leftover_overlay_from_a_crashed_session_is_cleared() {
         let mut h = Harness::new(vec![mapped("m", "game.exe", Some(1), None)], true);
         h.dongle.apply(&RuntimeCommand::SetMode(RuntimeMode::DualSense), h.now);
-        h.dongle.apply(&RuntimeCommand::SetRemap([3; 28]), h.now);
+        h.dongle.apply(&RuntimeCommand::SetRemap(remap_report(&[3; 28]).unwrap()), h.now);
         h.connect();
         // The identity goes at once; the mapping parts once the foreground
         // has been stable (startup debounce), whatever it turns out to be.
@@ -1261,12 +1289,12 @@ mod tests {
             true,
         );
         h.dongle.apply(&RuntimeCommand::SetMode(RuntimeMode::DualSense), h.now);
-        h.dongle.apply(&RuntimeCommand::SetRemap([3; 28]), h.now);
+        h.dongle.apply(&RuntimeCommand::SetRemap(remap_report(&[3; 28]).unwrap()), h.now);
         h.connect();
         h.running(&["a.exe"]);
         h.foreground(Some("a.exe"));
         let sent: Vec<_> = h.run_for(1_500).into_iter().filter(|c| *c != RuntimeCommand::Keepalive).collect();
-        let table: RemapTable = remap_table(4).try_into().unwrap();
+        let table = remap_report(&remap_table(4)).unwrap();
         assert_eq!(sent, vec![RuntimeCommand::SetRemap(table)], "no identity command for the mode it already has");
     }
 

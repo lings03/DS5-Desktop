@@ -46,11 +46,12 @@ cd src-tauri && cargo test
 
 ## Versions and releases
 
-`.github/workflows/build.yml` builds every push; run the tests locally. The version is `<upstream version>-lings.<N>`, where `N`
-is the number of commits this fork is ahead of `awalol/ds5dongle-config-web` (the upstream branch and version are set
-at the top of the workflow). CI passes it to `tauri build --config`, so the checkout is not modified; a local build
-reports the placeholder from `src-tauri/tauri.conf.json` (`…-lings.dev`). A successful build of the default branch
-replaces the repository's single `latest` release.
+DS5 Desktop is developed on `master` and has its own semantic version. Keep `version` in
+`package.json`, `src-tauri/tauri.conf.json` and the Cargo package in sync. Update
+`supportedFirmware` in `package.json` when adapting the client to a new DS5 Dongle firmware.
+The About page and release notes use that value even when no device is connected.
+Run tests locally. CI builds every push and updates the single `latest` release after a
+successful build of the default branch.
 
 ## Mock controller (development only)
 

@@ -82,6 +82,18 @@ describe("staged config edits", () => {
 });
 
 describe("staged tables", () => {
+  test("stick edits count once per direction and preserve other hold bits on reconnect", () => {
+    const base = identityRemap(55);
+    const draft = [...base];
+    draft[37] = 12;
+    draft[45] = 50;
+    draft[53] = 1;
+    const current = [...base];
+    current[53] = 128;
+    expect(remapAdapter.diff(base, draft)).toEqual(["37"]);
+    expect(remapAdapter.rebase(base, current, draft)[53]).toBe(129);
+  });
+
   test("remap changes count per source button and rebase per entry", () => {
     const base = identityRemap();
     let state = initialStaged<readonly number[]>(base);

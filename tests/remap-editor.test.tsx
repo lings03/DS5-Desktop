@@ -12,10 +12,35 @@ import {
   targetGroups,
 } from "../src/editors/remap/remapModel";
 import type { ControllerButtonListener, ControllerInput } from "../src/editors/controllerInput";
-import { BUTTON_DISABLE_ID } from "../src/protocol/buttons";
+import { BUTTON_DISABLE_ID, decodeButtonRemap, encodeButtonRemap } from "../src/protocol/buttons";
+import { resolvePhysicalButton } from "../src/protocol/controllerState";
 import { testI18n, useDom } from "./setup/dom";
 
 describe("remap model", () => {
+  test("0xFA markers separate 28, 37 and 55 byte tables from zero padding", () => {
+    const table = identityRemap(55);
+    table[28] = 12;
+    table[35] = 7;
+    table[44] = 10;
+    table[52] = 75;
+    table[53] = 0x80;
+    const report = new Uint8Array(64);
+    report[0] = 0xfa;
+    report.set(encodeButtonRemap(table), 1);
+    expect(decodeButtonRemap(report)).toEqual(table);
+    expect(decodeButtonRemap(report.fill(0, 38))).toEqual(table.slice(0, 37));
+    expect(decodeButtonRemap(report.fill(0, 29))).toEqual(identityRemap());
+    expect(changedMappings(table).map((mapping) => mapping.source)).toEqual([28, 35, 44]);
+    expect(setMapping(table, 12, 13).slice(28)).toEqual(table.slice(28));
+    expect(resetMapping(table, 44).slice(52)).toEqual([95, 0, 0xa2]);
+    table[12] = 13;
+    expect(resolvePhysicalButton(12, table)).toBe(12); // a zone is not a physical button
+    table[13] = 12;
+    expect(resolvePhysicalButton(12, table)).toBe(13);
+    table[45] = 9;
+    expect(() => encodeButtonRemap(table)).toThrow();
+  });
+
   test("setMapping copies and validates", () => {
     const table = identityRemap();
     const next = setMapping(table, 12, 13);
