@@ -108,11 +108,13 @@ export const fr = {
     stepsTitle: "Connecter une manette",
     step1Title: "Branchez le dongle",
     step1: "Utilisez un port USB de données. Le dongle n’apparaît sur le PC que lorsqu’une manette y est connectée.",
-    step2Title: "Allumez la manette",
-    step2: "Appuyez sur le bouton PS. Une manette déjà appairée se reconnecte toute seule.",
+    step2Title: "Reconnecter une manette appairée",
+    step2: "Appuyez sur PS pour retrouver le dernier appareil. Pour changer d’emplacement, maintenez la touche d’action correspondante et PS pendant environ 3 secondes.",
     step3Title: "Appairer une nouvelle manette",
     step3:
-      "Appuyez une fois sur le bouton <key>BOOTSEL</key> du dongle pour lancer une recherche de 30 secondes, puis maintenez <key>PS</key> + <key>Create</key> sur la manette jusqu’à ce que la barre lumineuse clignote.",
+      "Éteignez la manette et appuyez une fois sur <key>BOOTSEL</key> pour lancer une recherche de 30 secondes. Pour une attribution automatique, maintenez <key>Create</key> + <key>PS</key> jusqu’à ce que la barre lumineuse clignote.",
+    slotPairing:
+      "Si la manette accepte plusieurs appareils, vous pouvez choisir l’emplacement. Maintenez △, ○, × ou □ pour les emplacements 1 à 4 respectivement. Sans relâcher, maintenez <key>PS</key> plus de 5 secondes jusqu’au clignotement de la barre et des voyants.",
     gesturesTitle: "Bouton du dongle",
     gesturesLead: "Le bouton BOOTSEL du Pico fonctionne pendant que le firmware tourne :",
     gesture: {

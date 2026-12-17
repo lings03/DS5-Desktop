@@ -108,11 +108,13 @@ export const en = {
     stepsTitle: "Connect a controller",
     step1Title: "Plug in the dongle",
     step1: "Use a USB data port. The dongle only shows up on the PC while a controller is connected to it.",
-    step2Title: "Turn the controller on",
-    step2: "Press the PS button. A controller that was paired before reconnects on its own.",
+    step2Title: "Reconnect a paired controller",
+    step2: "Press PS to reconnect to the last device. To switch to another paired slot, hold its face button and PS for about 3 seconds.",
     step3Title: "Pair a new controller",
     step3:
-      "Press the dongle's <key>BOOTSEL</key> button once to start a 30-second scan, then hold <key>PS</key> + <key>Create</key> on the controller until the light bar flashes.",
+      "Turn off the controller and press <key>BOOTSEL</key> once on the dongle to scan for 30 seconds. For automatic slot selection, hold <key>Create</key> + <key>PS</key> until the light bar flashes.",
+    slotPairing:
+      "On controllers with multi-device pairing, you can choose a slot instead. Hold △, ○, × or □ for slot 1, 2, 3 or 4 respectively. Then also hold <key>PS</key> for over 5 seconds until the light bar and player lights flash.",
     gesturesTitle: "Dongle button",
     gesturesLead: "The BOOTSEL button on the Pico works while the firmware runs:",
     gesture: {

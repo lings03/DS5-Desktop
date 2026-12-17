@@ -67,6 +67,9 @@ export function ConnectGuide() {
               <span>
                 <Trans i18nKey="connect.step3" components={{ key: <kbd className="key" /> }} />
               </span>
+              <span>
+                <Trans i18nKey="connect.slotPairing" components={{ key: <kbd className="key" /> }} />
+              </span>
             </li>
           </ol>
         </section>
