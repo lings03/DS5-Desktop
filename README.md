@@ -27,9 +27,10 @@ This fork turns the configuration page into a Windows desktop client and adds wh
 | **Dongle** — every firmware setting | **Settings** — startup, tray and notifications |
 | ![Dongle](docs/screenshots/en/dongle.png) | ![Settings](docs/screenshots/en/settings.png) |
 
-**Download** the installer from the [latest release](../../releases/latest). Every push is built by GitHub Actions and
-replaces that one release. Versions read `<upstream version>-lings.<N>`: the upstream version this fork is based on,
-then the number of commits this fork is ahead of it — `0.8.1-lings.40` is upstream `0.8.1` plus forty commits of ours.
+**Download** the installer from the [latest release](../../releases/latest). GitHub Actions updates it after each
+successful build of the default branch. The desktop app has its own version number and lists the supported firmware
+on the About page. With companion firmware `v0.8.1-lings.18` or later, the app checks the flash save result and
+keeps your edits available for retry if the write fails.
 
 Building, the development mock controller and the code layout are described in
 [docs/desktop-client.md](docs/desktop-client.md). The same interface still runs in Chrome / Edge over WebHID

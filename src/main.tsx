@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import App, { type AppEnvironment } from "./App";
+import type { AppEnvironment } from "./App";
 import "./i18n";
 import { createDesktopSource, createWebHidSource } from "./device/sources";
 import { isDesktopRuntime, isFlyoutWindow } from "./desktop/runtime";
@@ -13,12 +13,13 @@ async function boot() {
   const root = createRoot(document.getElementById("root")!);
 
   if (isFlyoutWindow()) {
-    // The desktop app's notification window loads the same bundle.
+    // The notification window doesn't need the configuration pages or editors.
     const { Flyout } = await import("./desktop/Flyout");
     root.render(<Flyout />);
     return;
   }
 
+  const { default: App } = await import("./App");
   const desktop = isDesktopRuntime();
   let environment: AppEnvironment | null = null;
 

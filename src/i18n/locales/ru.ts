@@ -869,6 +869,7 @@ export const ru = {
     invalidRemapLength: "В переназначении {{count}} записей, ожидалось {{expected}}.",
     invalidShortcut: "Ячейка сочетания {{slot}} неверна.",
     invalidShortcutLength: "В данных сочетаний {{count}} ячеек, ожидалось {{expected}}.",
+    flashSaveFailed: "Настройки применены, но адаптеру не удалось записать их во флеш-память. Повторите сохранение.",
     remapVerificationFailed: "Проверка переназначения после записи не прошла. Попробуйте ещё раз.",
     shortcutVerificationFailed: "Проверка сочетаний после записи не прошла. Попробуйте ещё раз.",
     modifierHoldVerificationFailed:

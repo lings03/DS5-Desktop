@@ -416,10 +416,12 @@ impl Worker {
     }
 
     fn forward_input(&mut self, connection: &mut Connection) -> Result<(), HidError> {
-        let Some(payload) = connection.dongle.read_state_report(INPUT_READ_TIMEOUT_MS)? else {
+        // Inspect up to 1 kHz on the stack. Only forwarded changes need an owned payload.
+        let mut buffer = [0; protocol::FEATURE_REPORT_LEN];
+        let Some(payload) = connection.dongle.read_state_report(&mut buffer, INPUT_READ_TIMEOUT_MS)? else {
             return Ok(());
         };
-        let Some(state) = capture_state(&payload) else {
+        let Some(state) = capture_state(payload) else {
             return Ok(());
         };
         let now = Instant::now();

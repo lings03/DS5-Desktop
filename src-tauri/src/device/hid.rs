@@ -162,18 +162,22 @@ impl VerifiedDongle {
         if let Some(extended) = protocol::parse_extended_status(&status) {
             return Ok(extended);
         }
-        let input = self.read_state_report(LEGACY_INPUT_TIMEOUT_MS)?;
-        Ok(protocol::parse_legacy_status(&status, input.as_deref()))
+        let mut buffer = [0; FEATURE_REPORT_LEN];
+        let input = self.read_state_report(&mut buffer, LEGACY_INPUT_TIMEOUT_MS)?;
+        Ok(protocol::parse_legacy_status(&status, input))
     }
 
     /// One input report 0x01 payload (without the id), or `None` on timeout.
-    pub fn read_state_report(&self, timeout_ms: i32) -> Result<Option<Vec<u8>>, HidError> {
-        let mut buffer = [0u8; FEATURE_REPORT_LEN];
-        let len = self.device.read_timeout(&mut buffer, timeout_ms)?;
+    pub fn read_state_report<'a>(
+        &self,
+        buffer: &'a mut [u8; FEATURE_REPORT_LEN],
+        timeout_ms: i32,
+    ) -> Result<Option<&'a [u8]>, HidError> {
+        let len = self.device.read_timeout(buffer, timeout_ms)?;
         if len < 2 || buffer[0] != INPUT_REPORT_STATE {
             return Ok(None);
         }
-        Ok(Some(buffer[1..len].to_vec()))
+        Ok(Some(&buffer[1..len]))
     }
 
     fn set_feature(&self, report_id: u8, payload: &[u8]) -> Result<(), HidError> {

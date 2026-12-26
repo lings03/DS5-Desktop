@@ -26,9 +26,9 @@
 | **适配器** —— 全部固件设置 | **设置** —— 启动、托盘和通知 |
 | ![适配器](docs/screenshots/zh/dongle.png) | ![设置](docs/screenshots/zh/settings.png) |
 
-**下载**：从 [latest release](../../releases/latest) 获取安装包。每次推送都由 GitHub Actions 自动构建，并替换这
-唯一的一个 release。版本号的格式是 `<上游版本号>-lings.<N>`：前半部分是本分支所基于的上游版本，`N` 是本分支
-领先上游的提交数。例如 `0.8.1-lings.40` 表示上游 `0.8.1` 加上我们的 40 个提交。
+从 [最新发布页](../../releases/latest) 下载安装包。默认分支构建成功后，GitHub Actions 会更新该页面。
+桌面端使用独立版本号，可在「关于」页面查看支持的固件版本。
+搭配 `v0.8.1-lings.18` 或更新的配套固件使用时，桌面端会检查闪存保存结果，写入失败时保留修改供重试。
 
 构建方法、开发用的模拟手柄和代码结构见 [docs/desktop-client.md](docs/desktop-client.md)（英文）。同一套界面
 仍然可以在 Chrome / Edge 里通过 WebHID 运行（`bun run dev`），只是没有托盘、通知和游戏配置。

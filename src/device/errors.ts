@@ -31,6 +31,9 @@ export function errorMessage(cause: unknown, t: TFunction): string {
   if (message === "deviceClosed") {
     return t("errors.disconnected");
   }
+  if (message === "flashSaveFailed") {
+    return t("errors.flashSaveFailed");
+  }
   return message || t("errors.unexpected");
 }
 

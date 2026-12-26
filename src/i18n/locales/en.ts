@@ -856,6 +856,7 @@ export const en = {
     invalidRemapLength: "The button remap has {{count}} entries; expected {{expected}}.",
     invalidShortcut: "Shortcut slot {{slot}} is invalid.",
     invalidShortcutLength: "The shortcut data has {{count}} slots; expected {{expected}}.",
+    flashSaveFailed: "The settings took effect, but the dongle could not save them to flash. Try saving again.",
     remapVerificationFailed: "The button remap did not read back correctly. Please try again.",
     shortcutVerificationFailed: "The shortcuts did not read back correctly. Please try again.",
     modifierHoldVerificationFailed:

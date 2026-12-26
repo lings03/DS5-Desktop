@@ -94,7 +94,11 @@ describe("RemapEditor (controlled)", () => {
 
   test("selecting a button and a target reports a new table, without changing anything itself", async () => {
     const view = await mount();
+    const drawing = view.container.querySelector(".artwork svg");
+    expect(drawing).not.toBeNull();
     await act(async () => view.button("L1")!.click());
+    expect(view.container.querySelector(".artwork svg")).toBe(drawing);
+    expect(drawing!.querySelector("#l1")!.classList.contains("part-selected")).toBe(true);
     expect(view.container.querySelector("#remap-inspector-title")!.textContent).toBe("L1");
 
     const r1 = [...view.container.querySelectorAll<HTMLButtonElement>(".target")].find((node) => node.textContent === "R1")!;
@@ -105,6 +109,11 @@ describe("RemapEditor (controlled)", () => {
     // Controlled: nothing changes until the parent passes the new value.
     expect(view.container.querySelector('.target[aria-checked="true"]')!.textContent).toBe("L1");
     await view.render(view.changes[0]);
+    expect(drawing!.querySelector("#r1")!.classList.contains("part-target")).toBe(true);
+    await act(async () => view.button("R1")!.click());
+    expect(drawing!.querySelector("#l1")!.classList.contains("part-selected")).toBe(false);
+    expect(drawing!.querySelector("#r1")!.classList.contains("part-target")).toBe(false);
+    await act(async () => view.button("L1")!.click());
     expect(view.container.querySelector('.target[aria-checked="true"]')!.textContent).toBe("R1");
     expect(view.container.textContent).toContain("Sends R1");
     await view.unmount();

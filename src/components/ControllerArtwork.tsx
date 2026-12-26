@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import dualSenseSvg from "../assets/dualsense.svg?raw";
 import type { ControllerModel } from "@/protocol/ds5BridgeHid";
 import { cx } from "@/ui/cx";
@@ -76,16 +76,16 @@ function loadEdgeSvg(): Promise<string> {
 }
 
 function useArtworkSvg(model: ControllerModel): string | null {
-  const [, setLoaded] = useState(edgeSvg !== null);
+  const [edge, setEdge] = useState(edgeSvg);
   useEffect(() => {
-    if (model !== "dualsense-edge" || edgeSvg !== null) return;
+    if (model !== "dualsense-edge" || edge !== null) return;
     let active = true;
-    void loadEdgeSvg().then(() => active && setLoaded(true));
+    void loadEdgeSvg().then((svg) => active && setEdge(svg));
     return () => {
       active = false;
     };
-  }, [model]);
-  return model === "dualsense-edge" ? edgeSvg : dualSenseSvg;
+  }, [model, edge]);
+  return model === "dualsense-edge" ? edge : dualSenseSvg;
 }
 
 /** Width / height of each artwork's viewBox. */
@@ -111,39 +111,45 @@ export interface ControllerArtworkProps {
  */
 export function ControllerArtwork({ model, selected = [], highlighted = [], target = [], className }: ControllerArtworkProps) {
   const source = useArtworkSvg(model);
-  const markup = useMemo(() => {
-    if (source === null) {
-      return "";
-    }
+  const container = useRef<HTMLDivElement>(null);
+  const markup = useMemo(() => ({ __html: source ?? "" }), [source]);
+
+  // Keep the SVG nodes mounted. Pointer movement should only change classes
+  // on the affected parts, especially for the much larger Edge artwork.
+  useLayoutEffect(() => {
+    const root = container.current;
+    if (!source || !root) return;
     const parts = model === "dualsense-edge" ? DUALSENSE_EDGE_PARTS : DUALSENSE_PARTS;
-    const classes = new Map<string, Set<string>>();
-    const mark = (sources: readonly number[], className: string) =>
-      sources.forEach((source) =>
-        parts[source]?.forEach((id) => {
-          const set = classes.get(id) ?? new Set<string>();
-          set.add("part-active");
-          set.add(className);
-          classes.set(id, set);
-        }),
-      );
+    const marked = new Set<Element>();
+    const mark = (sources: readonly number[], state: string) => {
+      for (const button of sources) {
+        for (const id of parts[button] ?? []) {
+          const element = root.querySelector(`#${id}`);
+          if (!element) continue;
+          element.classList.add("part-active", state);
+          marked.add(element);
+        }
+      }
+    };
     mark(highlighted, "part-highlighted");
     mark(selected, "part-selected");
     mark(target, "part-target");
 
-    let svg = source;
-    for (const [id, set] of classes) {
-      svg = svg.replace(`id="${id}"`, `id="${id}" class="${[...set].join(" ")}"`);
-    }
-    return svg;
+    return () => {
+      for (const element of marked) {
+        element.classList.remove("part-active", "part-highlighted", "part-selected", "part-target");
+      }
+    };
   }, [highlighted, model, selected, source, target]);
 
   return (
     <div
+      ref={container}
       className={cx("artwork", model === "dualsense-edge" && "artwork-edge", className)}
       style={{ aspectRatio: ARTWORK_ASPECT[model] }}
       aria-hidden="true"
       // A bundled, immutable SVG asset, not user content.
-      dangerouslySetInnerHTML={{ __html: markup }}
+      dangerouslySetInnerHTML={markup}
     />
   );
 }

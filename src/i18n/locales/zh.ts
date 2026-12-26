@@ -830,6 +830,7 @@ export const zh = {
     invalidRemapLength: "按键映射有 {{count}} 项，应为 {{expected}} 项。",
     invalidShortcut: "快捷键槽位 {{slot}} 无效。",
     invalidShortcutLength: "快捷键数据有 {{count}} 个槽位，应为 {{expected}} 个。",
+    flashSaveFailed: "设置已生效，但未能写入适配器的闪存。请重新保存。",
     remapVerificationFailed: "按键映射读回校验失败，请重试。",
     shortcutVerificationFailed: "快捷键读回校验失败，请重试。",
     modifierHoldVerificationFailed: "“保持修饰键”快捷键读回校验失败。固件可能不支持此模式，请更新后重试。",

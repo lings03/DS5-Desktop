@@ -139,6 +139,9 @@ export function useDeviceSession(source: DeviceSource, overlayRemap: readonly nu
     async (target: Ds5BridgeHidClient, gen: number): Promise<unknown | null> => {
       let firstError: unknown = null;
       const step = async <R,>(read: () => Promise<R>, apply: (value: R) => void) => {
+        if (generation.current !== gen) {
+          return;
+        }
         try {
           const value = await enqueue(read);
           if (generation.current === gen) {
@@ -159,7 +162,7 @@ export function useDeviceSession(source: DeviceSource, overlayRemap: readonly nu
       );
       await step(() => target.readButtonRemap(), setRemap);
       await step(() => target.readShortcuts(), setShortcuts);
-      if (source.pollsStatus) {
+      if (generation.current === gen && source.pollsStatus) {
         await pollStatus(target, gen);
       }
       return firstError;
@@ -184,7 +187,9 @@ export function useDeviceSession(source: DeviceSource, overlayRemap: readonly nu
     const stop = source.start({
       attach: ({ transport, status: initialStatus }) => {
         const gen = ++generation.current;
-        const target = new Ds5BridgeHidClient(transport);
+        const target = new Ds5BridgeHidClient(transport, () => generation.current === gen);
+        // A pending transfer on the previous connection must not block a new one.
+        queue.current = Promise.resolve();
         clearReconnectTimer();
         resetData();
         setBusy(null);
@@ -330,56 +335,28 @@ export function useDeviceSession(source: DeviceSource, overlayRemap: readonly nu
     }
   }, [loadAll, reportError]);
 
-  const saveConfig = useCallback(
-    async (next: ConfigBody): Promise<SaveConfigResult> => {
-      const target = clientRef.current;
-      if (!target) {
-        return { ok: false, rejected: [] };
-      }
-      const gen = generation.current;
-      const requested = normalizeConfig(next);
-      setBusy("savingConfig");
-      try {
-        const applied = normalizeConfig(await enqueue(() => target.applyConfig(requested)));
-        if (generation.current === gen) {
-          setConfig(applied);
-        }
-        await enqueue(() => target.saveToFlash());
-        return { ok: true, rejected: configAdapter.diff(requested, applied) as Array<keyof ConfigBody> };
-      } catch (cause) {
-        if (generation.current === gen) {
-          reportError(cause, "save-config");
-        }
-        return { ok: false, rejected: [] };
-      } finally {
-        if (generation.current === gen) {
-          setBusy(null);
-        }
-      }
-    },
-    [enqueue, reportError],
-  );
-
-  const saveTable = useCallback(
+  // The staged draft becomes clean only after the whole transaction, including
+  // the flash write, succeeds on the same connection.
+  const save = useCallback(
     async <V,>(operation: BusyOperation, write: (target: Ds5BridgeHidClient) => Promise<V>, apply: (value: V) => void) => {
       const target = clientRef.current;
       if (!target) {
-        return false;
+        return null;
       }
       const gen = generation.current;
       setBusy(operation);
       try {
-        // Both writes verify by reading back, then save to flash.
         const stored = await enqueue(() => write(target));
-        if (generation.current === gen) {
-          apply(stored);
+        if (generation.current !== gen) {
+          return null;
         }
-        return true;
+        apply(stored);
+        return stored;
       } catch (cause) {
         if (generation.current === gen) {
           reportError(cause, operation);
         }
-        return false;
+        return null;
       } finally {
         if (generation.current === gen) {
           setBusy(null);
@@ -389,15 +366,31 @@ export function useDeviceSession(source: DeviceSource, overlayRemap: readonly nu
     [enqueue, reportError],
   );
 
+  const saveConfig = useCallback(
+    async (next: ConfigBody): Promise<SaveConfigResult> => {
+      const requested = normalizeConfig(next);
+      const applied = await save("savingConfig", async (target) => {
+        const value = normalizeConfig(await target.applyConfig(requested));
+        await target.saveToFlash();
+        return value;
+      }, setConfig);
+      return applied
+        ? { ok: true, rejected: configAdapter.diff(requested, applied) as Array<keyof ConfigBody> }
+        : { ok: false, rejected: [] };
+    },
+    [save],
+  );
+
   const saveRemap = useCallback(
-    (next: readonly number[]) => saveTable("savingRemap", (target) => target.applyButtonRemap(next), setRemap),
-    [saveTable],
+    async (next: readonly number[]) =>
+      (await save("savingRemap", (target) => target.applyButtonRemap(next), setRemap)) !== null,
+    [save],
   );
 
   const saveShortcuts = useCallback(
-    (next: readonly ShortcutSlot[]) =>
-      saveTable("savingShortcuts", (target) => target.applyShortcuts(next), setShortcuts),
-    [saveTable],
+    async (next: readonly ShortcutSlot[]) =>
+      (await save("savingShortcuts", (target) => target.applyShortcuts(next), setShortcuts)) !== null,
+    [save],
   );
 
   const reconnectUsb = useCallback(async () => {

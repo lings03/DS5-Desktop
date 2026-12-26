@@ -863,6 +863,7 @@ export const fr = {
     invalidRemapLength: "La réaffectation compte {{count}} entrées ; {{expected}} attendues.",
     invalidShortcut: "L’emplacement de raccourci {{slot}} est invalide.",
     invalidShortcutLength: "Les raccourcis comptent {{count}} emplacements ; {{expected}} attendus.",
+    flashSaveFailed: "Les réglages ont été appliqués, mais leur enregistrement dans la mémoire flash du dongle a échoué. Réessayez.",
     remapVerificationFailed: "La relecture de la réaffectation a échoué. Réessayez.",
     shortcutVerificationFailed: "La relecture des raccourcis a échoué. Réessayez.",
     modifierHoldVerificationFailed:

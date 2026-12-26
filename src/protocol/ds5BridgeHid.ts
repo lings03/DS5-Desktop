@@ -18,7 +18,7 @@ import {
   shortcutSlotsEqual,
 } from "./buttons";
 import { WebHidTransport, type Ds5Transport } from "./transport";
-import { decodeDongleStatus, type DongleStatus } from "./status";
+import { decodeDongleStatus, flashSaveFailed, STATUS_REPORT_ID, type DongleStatus } from "./status";
 
 export const SONY_VENDOR_ID = 0x054c;
 export const DUALSENSE_PRODUCT_ID = 0x0ce6;
@@ -34,7 +34,6 @@ const GAMEPAD_USAGE = 0x05;
 const REPORT_SET_CONFIG = 0xf6;
 const REPORT_GET_CONFIG = 0xf7;
 const REPORT_GET_FIRMWARE_VERSION = 0xf8;
-const REPORT_GET_SIGNAL_STRENGTH = 0xf9;
 const CMD_UPDATE_CONFIG = 0x01;
 const CMD_SAVE_TO_FLASH = 0x02;
 const CMD_RECONNECT_USB = 0x03;
@@ -57,7 +56,7 @@ export class Ds5BridgeHidClient {
   readonly transport: Ds5Transport;
 
   /** A bare HIDDevice is wrapped in a WebHidTransport. */
-  constructor(transport: Ds5Transport | HIDDevice) {
+  constructor(transport: Ds5Transport | HIDDevice, private readonly isCurrent?: () => boolean) {
     this.transport = "subscribeInputReports" in transport ? transport : new WebHidTransport(transport);
   }
 
@@ -97,8 +96,18 @@ export class Ds5BridgeHidClient {
     return devices.filter(Ds5BridgeHidClient.isSupportedDevice);
   }
 
-  open(): Promise<void> {
-    return this.transport.open();
+  async open(): Promise<void> {
+    // Re-check before each report, including a flash write after a read-back.
+    // WebHID may otherwise reopen a previously disconnected device.
+    this.ensureCurrent();
+    await this.transport.open();
+    this.ensureCurrent();
+  }
+
+  private ensureCurrent() {
+    if (this.isCurrent && !this.isCurrent()) {
+      throw new Error("deviceClosed");
+    }
   }
 
   close(): Promise<void> {
@@ -119,7 +128,7 @@ export class Ds5BridgeHidClient {
 
   async readSignalStrength(): Promise<SignalStrengthReport> {
     await this.open();
-    const report = await this.transport.receiveFeatureReport(REPORT_GET_SIGNAL_STRENGTH);
+    const report = await this.transport.receiveFeatureReport(STATUS_REPORT_ID);
     return { ...decodeSignalStrength(report), status: decodeDongleStatus(report) };
   }
 
@@ -158,7 +167,7 @@ export class Ds5BridgeHidClient {
     }
 
     await this.saveToFlash();
-    return this.readButtonRemap();
+    return applied;
   }
 
   async applyShortcuts(shortcuts: readonly ShortcutSlot[]): Promise<ShortcutSlot[]> {
@@ -177,7 +186,7 @@ export class Ds5BridgeHidClient {
     }
 
     await this.saveToFlash();
-    return this.readShortcuts();
+    return applied;
   }
 
   private async settle(): Promise<void> {
@@ -190,6 +199,11 @@ export class Ds5BridgeHidClient {
     await this.open();
     await this.transport.sendFeatureReport(REPORT_SET_CONFIG, commandReport(CMD_SAVE_TO_FLASH));
     await this.settle();
+    // Config and table reads reflect RAM even if the flash operation failed.
+    await this.open();
+    if (flashSaveFailed(await this.transport.receiveFeatureReport(STATUS_REPORT_ID))) {
+      throw new Error("flashSaveFailed");
+    }
   }
 
   async reconnectUsb(): Promise<void> {
@@ -282,7 +296,7 @@ function decodePrintableString(bytes: Uint8Array): string {
 
 function decodeSignalStrength(source: ArrayBuffer | DataView | Uint8Array): SignalStrengthReport {
   const bytes = toUint8Array(source);
-  const offsets = bytes[0] === REPORT_GET_SIGNAL_STRENGTH ? [1, 0] : [0];
+  const offsets = bytes[0] === STATUS_REPORT_ID ? [1, 0] : [0];
   const candidates = offsets
     .filter((offset) => offset < bytes.length)
     .map((offset) => decodeSignalStrengthAtOffset(bytes, offset))

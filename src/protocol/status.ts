@@ -56,17 +56,24 @@ const POWER_DISCHARGING = 0x00;
 const POWER_CHARGING = 0x01;
 const POWER_FULL = 0x02;
 
-/**
- * Parses the extended 0xF9 layout. Returns null for firmware that only sends
- * the original two bytes (byte 2, the status version, is 0 there).
- */
-export function decodeDongleStatus(source: ArrayBuffer | DataView | Uint8Array): DongleStatus | null {
+function extendedPayload(source: ArrayBuffer | DataView | Uint8Array): Uint8Array | null {
   const bytes = toUint8Array(source);
   // A bare payload can also start with 0xF9 (RSSI -7). Its third byte
   // is the status version, while a prefixed report has audio flags there.
   const hasReportId = bytes.length >= 3 && bytes[0] === STATUS_REPORT_ID && (bytes[2] === 0 || (bytes[2] & 0x80) !== 0);
   const payload = hasReportId ? bytes.subarray(1) : bytes;
-  if (payload.length < EXTENDED_STATUS_SIZE || payload[2] < 1) {
+  return payload.length >= EXTENDED_STATUS_SIZE && payload[2] >= 1 ? payload : null;
+}
+
+/** Byte 11 is zero on firmware without save acknowledgement. */
+export function flashSaveFailed(source: ArrayBuffer | DataView | Uint8Array): boolean {
+  return extendedPayload(source)?.[11] === 2;
+}
+
+/** Returns null for firmware that only sends the original two bytes. */
+export function decodeDongleStatus(source: ArrayBuffer | DataView | Uint8Array): DongleStatus | null {
+  const payload = extendedPayload(source);
+  if (!payload) {
     return null;
   }
 

@@ -49,13 +49,13 @@ test("desktop transport reads config through the backend with the report id pref
 });
 
 test("desktop transport does not add its own settle delay and pads writes", async () => {
-  const { backend, calls } = fakeBackend({});
+  const { backend, calls } = fakeBackend({ 0xf9: [0xf9, 0xc4, 0x80] }); // legacy status
   const client = new Ds5BridgeHidClient(new DesktopTransport({ productId: 0x0ce6, productName: "" }, backend));
 
   const started = Date.now();
   await client.saveToFlash();
   expect(Date.now() - started).toBeLessThan(40);
-  expect(calls).toEqual(["set:f6:63"]);
+  expect(calls).toEqual(["set:f6:63", "get:f9"]);
 });
 
 test("closed desktop transport rejects instead of reaching the backend", async () => {
