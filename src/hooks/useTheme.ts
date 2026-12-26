@@ -36,9 +36,8 @@ export function applyTheme(theme: ResolvedTheme) {
 }
 
 /**
- * Keeps the native title bar in step with the page. "system" hands the choice
- * back to Windows. Needs `core:window:allow-set-theme`; without it the call is
- * refused and the title bar simply follows the system.
+ * Keep native window elements in sync with the page. "system" hands the
+ * choice back to Windows.
  */
 async function applyWindowTheme(mode: ThemeMode) {
   if (!isDesktopRuntime()) {

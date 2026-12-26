@@ -2,6 +2,11 @@ export const zh = {
   app: {
     name: "DS5 Dongle",
   },
+  window: {
+    minimize: "最小化",
+    maximize: "最大化",
+    restore: "还原",
+  },
   nav: {
     label: "导航",
     overview: "概览",

@@ -2,6 +2,11 @@ export const en = {
   app: {
     name: "DS5 Dongle",
   },
+  window: {
+    minimize: "Minimize",
+    maximize: "Maximize",
+    restore: "Restore",
+  },
   nav: {
     label: "Navigation",
     overview: "Overview",

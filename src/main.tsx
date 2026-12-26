@@ -47,6 +47,12 @@ async function boot() {
     initPwa();
   }
 
+  // Keep the desktop window controls even when using a simulated dongle.
+  if (desktop) {
+    const { getCurrentWindow } = await import("@tauri-apps/api/window");
+    environment.mainWindow = getCurrentWindow();
+  }
+
   root.render(
     <StrictMode>
       <App environment={environment} />

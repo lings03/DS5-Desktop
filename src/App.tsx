@@ -6,6 +6,7 @@ import { DeviceProvider, useDevice, useDrafts } from "@/device/DeviceContext";
 import type { DeviceSource } from "@/device/sources";
 import type { DesktopSettingsBackend } from "@/desktop/settingsBackend";
 import { UpdatesProvider, useUpdates } from "@/desktop/Updates";
+import { WindowControls, type MainWindow } from "@/desktop/WindowControls";
 import type { UpdatesBackend } from "@/desktop/updatesApi";
 import type { ProfilesBackend } from "@/desktop/profilesBackend";
 import { useAppBehaviour } from "@/desktop/useAppBehaviour";
@@ -25,6 +26,7 @@ import { AppToaster } from "@/ui/toast";
 import { SettingsBackendContext } from "@/pages/settings/useDesktopSettings";
 
 export interface AppEnvironment {
+  mainWindow?: MainWindow;
   source: DeviceSource;
   /** Desktop-only settings; null in the browser. */
   settingsBackend: DesktopSettingsBackend | null;
@@ -51,7 +53,7 @@ export default function App({ environment }: { environment: AppEnvironment }) {
       <SettingsBackendContext.Provider value={environment.settingsBackend}>
         <ProfilesProvider backend={environment.profilesBackend}>
           <DeviceProvider source={environment.source}>
-            <Shell route={route} navigate={navigate} updates={environment.updatesBackend} />
+            <Shell route={route} navigate={navigate} environment={environment} />
             <AppToaster />
             {environment.devTools}
           </DeviceProvider>
@@ -61,7 +63,8 @@ export default function App({ environment }: { environment: AppEnvironment }) {
   );
 }
 
-function Shell({ route, navigate, updates }: { route: Route; navigate: (route: Route) => void; updates: UpdatesBackend | null }) {
+function Shell({ route, navigate, environment }: { route: Route; navigate: (route: Route) => void; environment: AppEnvironment }) {
+  const { mainWindow, updatesBackend } = environment;
   const contentRef = useRef<HTMLElement>(null);
   const firstRender = useRef(true);
   const drafts = useDrafts();
@@ -82,9 +85,10 @@ function Shell({ route, navigate, updates }: { route: Route; navigate: (route: R
   }, [route]);
 
   return (
-    <UpdatesProvider backend={updates} blocked={dirty ? "unsaved" : busy ? "busy" : null}>
-      <div className="app">
+    <UpdatesProvider backend={updatesBackend} blocked={dirty ? "unsaved" : busy ? "busy" : null}>
+      <div className={mainWindow ? "app app-window" : "app"}>
         <Sidebar route={route} onNavigate={navigate} />
+        {mainWindow && <WindowControls main={mainWindow} />}
         <main className="content" ref={contentRef}>
           <PageFor route={route} />
         </main>

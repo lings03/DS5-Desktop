@@ -5,6 +5,62 @@
   min-height: 0;
 }
 
+/* The controls share the page's top inset. Only the content below scrolls. */
+.app-window {
+  grid-template-rows: 32px minmax(0, 1fr);
+}
+
+.app-window .sidebar {
+  grid-row: 1 / -1;
+}
+
+.app-window .page {
+  padding-top: var(--space-2);
+}
+
+.window-controls {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.window-controls button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.window-controls svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+}
+
+.window-controls button:focus-visible {
+  outline-offset: -3px;
+}
+
+.window-controls button:hover {
+  background: var(--bg-hover);
+}
+
+.window-controls button:active {
+  background: var(--bg-pressed);
+}
+
+.window-controls .window-close:hover {
+  background: #c42b1c;
+  color: white;
+}
+
+.window-controls .window-close:active {
+  background: #a52317;
+}
+
 /* ---------- Sidebar ---------- */
 .sidebar {
   display: flex;
