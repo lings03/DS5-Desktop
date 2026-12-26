@@ -7,8 +7,8 @@ import { cx } from "./cx";
 export interface DialogProps {
   title: ReactNode;
   description?: ReactNode;
-  /** Esc, the close button, or the backdrop. */
-  onClose: () => void;
+  /** Esc, the close button, or the backdrop. Omit during a non-interruptible operation. */
+  onClose?: () => void;
   /** Buttons at the bottom, primary last. */
   actions?: ReactNode;
   size?: "sm" | "md";
@@ -60,12 +60,12 @@ export function Dialog({ title, description, onClose, actions, size = "sm", clas
       aria-describedby={description ? `${id}-description` : undefined}
       onCancel={(event) => {
         event.preventDefault();
-        onCloseRef.current();
+        onCloseRef.current?.();
       }}
       onMouseDown={(event) => {
         // A press on the backdrop lands on the <dialog> itself.
         if (event.target === ref.current) {
-          onCloseRef.current();
+          onCloseRef.current?.();
         }
       }}
     >
@@ -75,7 +75,7 @@ export function Dialog({ title, description, onClose, actions, size = "sm", clas
             <h2 id={`${id}-title`}>{title}</h2>
             {description ? <p id={`${id}-description`}>{description}</p> : null}
           </div>
-          <Button variant="subtle" size="sm" iconOnly icon={X} aria-label={t("common.close")} onClick={onClose} />
+          {onClose && <Button variant="subtle" size="sm" iconOnly icon={X} aria-label={t("common.close")} onClick={onClose} />}
         </header>
         {children ? <div className="dialog-body">{children}</div> : null}
         {actions ? <footer className="dialog-actions">{actions}</footer> : null}

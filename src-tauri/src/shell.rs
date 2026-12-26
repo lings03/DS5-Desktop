@@ -232,6 +232,10 @@ impl Shell {
         self.quitting.load(Ordering::SeqCst)
     }
 
+    pub fn has_unsaved(&self) -> bool {
+        self.unsaved.load(Ordering::SeqCst)
+    }
+
     /// Set by the webview whenever its unsaved state changes. Also re-arms
     /// the question after the user chose to keep the app open.
     pub fn set_unsaved(&self, unsaved: bool) {
@@ -255,11 +259,25 @@ impl Shell {
     /// Quits without asking: clears the runtime overlay first, best effort
     /// and bounded by [`crate::profiles::QUIT_TIMEOUT`].
     pub fn quit_now(&self, app: &AppHandle) {
+        let updates = app.state::<crate::updates::Updates>();
+        let Some(_guard) = updates.try_quit() else {
+            show_main(app);
+            return;
+        };
+        self.exit(app, false);
+    }
+
+    /// Also used after an installer has been launched under the update lock.
+    pub fn exit(&self, app: &AppHandle, restart: bool) {
         if self.quitting.swap(true, Ordering::SeqCst) {
             return;
         }
         crate::profiles::shutdown(app);
-        app.exit(0);
+        if restart {
+            app.request_restart();
+        } else {
+            app.exit(0);
+        }
     }
 }
 

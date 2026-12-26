@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { Gamepad2, House, Info, Keyboard, Layers, Settings, Usb, type LucideIcon } from "lucide-react";
+import { Cpu, Gamepad2, House, Info, Keyboard, Layers, Settings, Usb, type LucideIcon } from "lucide-react";
 
-export const ROUTES = ["overview", "profiles", "buttons", "shortcuts", "dongle", "settings", "about"] as const;
+export const ROUTES = ["overview", "profiles", "buttons", "shortcuts", "dongle", "firmware", "settings", "about"] as const;
 export type Route = (typeof ROUTES)[number];
 
 export interface NavItem {
@@ -18,6 +18,7 @@ export const NAV_MAIN: readonly NavItem[] = [
   { route: "buttons", icon: Gamepad2, label: "nav.buttons" },
   { route: "shortcuts", icon: Keyboard, label: "nav.shortcuts" },
   { route: "dongle", icon: Usb, label: "nav.dongle" },
+  { route: "firmware", icon: Cpu, label: "updates.firmware.title" },
 ];
 
 export const NAV_APP: readonly NavItem[] = [

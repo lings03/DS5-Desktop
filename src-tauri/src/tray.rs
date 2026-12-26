@@ -90,8 +90,8 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
 }
 
 /// The tray draws at the small icon size (16 px at 100 % scaling). Loading that
-/// size from the executable's icon picks the simplified small artwork, instead
-/// of Windows shrinking the 32 px window icon with its signal arcs.
+/// size from the executable's icon preserves the larger controls drawn for
+/// small sizes.
 fn tray_image(app: &AppHandle) -> Option<Image<'static>> {
     #[cfg(windows)]
     {

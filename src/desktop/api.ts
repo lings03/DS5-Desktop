@@ -46,6 +46,9 @@ export interface DesktopSettings {
   notifyProfileSwitch: boolean;
   /** Master pause for per-game switching (also in the tray menu). */
   profilesPaused: boolean;
+  updateChecks: boolean;
+  autoInstall: boolean;
+  updateIntervalDays: number;
 }
 
 /** Translated strings the Rust side needs for the tray menu and tooltip. */

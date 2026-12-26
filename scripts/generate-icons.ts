@@ -2,10 +2,9 @@
 //
 //   bun run icons
 //
-// public/pwa-icon.svg is the icon from 32 px up; public/pwa-icon-small.svg is
-// the simplified version used below 32 px (tray, title bar, small Explorer
-// views), where the signal arcs and buttons would only be noise. Edit those
-// two files, then run this script and commit what it writes.
+// public/pwa-icon.svg is the icon from 32 px up. Below that size, use
+// public/pwa-icon-small.svg with larger controls and fewer buttons.
+// Edit those two files, then run this script and commit what it writes.
 
 import sharp from "sharp";
 import { readFileSync, writeFileSync } from "node:fs";

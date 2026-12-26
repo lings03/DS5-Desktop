@@ -149,7 +149,13 @@ function ConnectedOverview() {
       </section>
 
       {profiles === false ? (
-        <Notice tone="info" title={t("overview.oldFirmwareTitle")}>
+        <Notice
+          tone="info"
+          title={t("overview.oldFirmwareTitle")}
+          actions={device.shell === "desktop" && (
+            <Button size="sm" onClick={() => navigate("firmware")}>{t("updates.firmware.title")}</Button>
+          )}
+        >
           {t("overview.oldFirmwareBody")}
         </Notice>
       ) : null}

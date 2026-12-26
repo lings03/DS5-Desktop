@@ -2,9 +2,11 @@ import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { AppContext } from "@/app/AppContext";
 import { Sidebar } from "@/app/Sidebar";
 import { useRoute, type Route } from "@/app/routes";
-import { DeviceProvider, useDrafts } from "@/device/DeviceContext";
+import { DeviceProvider, useDevice, useDrafts } from "@/device/DeviceContext";
 import type { DeviceSource } from "@/device/sources";
 import type { DesktopSettingsBackend } from "@/desktop/settingsBackend";
+import { UpdatesProvider, useUpdates } from "@/desktop/Updates";
+import type { UpdatesBackend } from "@/desktop/updatesApi";
 import type { ProfilesBackend } from "@/desktop/profilesBackend";
 import { useAppBehaviour } from "@/desktop/useAppBehaviour";
 import { useQuitGuard } from "@/desktop/useQuitGuard";
@@ -13,6 +15,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { AboutPage } from "@/pages/about/AboutPage";
 import { ButtonsPage } from "@/pages/buttons/ButtonsPage";
 import { DonglePage } from "@/pages/dongle/DonglePage";
+import { FirmwarePage } from "@/pages/firmware/FirmwarePage";
 import { OverviewPage } from "@/pages/overview/OverviewPage";
 import { GameProfilesPage } from "@/pages/profiles/GameProfilesPage";
 import { SettingsPage } from "@/pages/settings/SettingsPage";
@@ -25,6 +28,7 @@ export interface AppEnvironment {
   source: DeviceSource;
   /** Desktop-only settings; null in the browser. */
   settingsBackend: DesktopSettingsBackend | null;
+  updatesBackend: UpdatesBackend | null;
   /** Game profiles; null in the browser (they need the desktop app). */
   profilesBackend: ProfilesBackend | null;
   /** Development helpers (mock controls); never present in a production build. */
@@ -47,7 +51,7 @@ export default function App({ environment }: { environment: AppEnvironment }) {
       <SettingsBackendContext.Provider value={environment.settingsBackend}>
         <ProfilesProvider backend={environment.profilesBackend}>
           <DeviceProvider source={environment.source}>
-            <Shell route={route} navigate={navigate} />
+            <Shell route={route} navigate={navigate} updates={environment.updatesBackend} />
             <AppToaster />
             {environment.devTools}
           </DeviceProvider>
@@ -57,10 +61,15 @@ export default function App({ environment }: { environment: AppEnvironment }) {
   );
 }
 
-function Shell({ route, navigate }: { route: Route; navigate: (route: Route) => void }) {
+function Shell({ route, navigate, updates }: { route: Route; navigate: (route: Route) => void; updates: UpdatesBackend | null }) {
   const contentRef = useRef<HTMLElement>(null);
   const firstRender = useRef(true);
-  const quitDialog = useUnloadGuard();
+  const drafts = useDrafts();
+  const profiles = useProfiles();
+  const device = useDevice();
+  const dirty = drafts.config.dirty || drafts.remap.dirty || drafts.shortcuts.dirty || profiles.draftDirty;
+  const busy = profiles.saving || device.busy || (device.phase !== "ready" && device.phase !== "idle");
+  const quitDialog = useUnloadGuard(dirty);
 
   // A new page starts at the top, and keyboard users land on its title.
   useEffect(() => {
@@ -73,17 +82,20 @@ function Shell({ route, navigate }: { route: Route; navigate: (route: Route) => 
   }, [route]);
 
   return (
-    <div className="app">
-      <Sidebar route={route} onNavigate={navigate} />
-      <main className="content" ref={contentRef}>
-        <PageFor route={route} />
-      </main>
-      {quitDialog}
-    </div>
+    <UpdatesProvider backend={updates} blocked={dirty ? "unsaved" : busy ? "busy" : null}>
+      <div className="app">
+        <Sidebar route={route} onNavigate={navigate} />
+        <main className="content" ref={contentRef}>
+          <PageFor route={route} />
+        </main>
+        {quitDialog}
+      </div>
+    </UpdatesProvider>
   );
 }
 
 function PageFor({ route }: { route: Route }) {
+  const updates = useUpdates();
   switch (route) {
     case "overview":
       return <OverviewPage />;
@@ -95,6 +107,8 @@ function PageFor({ route }: { route: Route }) {
       return <ShortcutsPage />;
     case "dongle":
       return <DonglePage />;
+    case "firmware":
+      return updates ? <FirmwarePage updates={updates} /> : <OverviewPage />;
     case "settings":
       return <SettingsPage />;
     case "about":
@@ -106,10 +120,7 @@ function PageFor({ route }: { route: Route }) {
  * Unsaved drafts survive page switches; a browser tab reload asks first, and
  * so does quitting the desktop app (tray Quit, or closing without close-to-tray).
  */
-function useUnloadGuard() {
-  const drafts = useDrafts();
-  const profiles = useProfiles();
-  const dirty = drafts.config.dirty || drafts.remap.dirty || drafts.shortcuts.dirty || profiles.draftDirty;
+function useUnloadGuard(dirty: boolean) {
   const quitDialog = useQuitGuard(dirty);
   useEffect(() => {
     if (!dirty) {

@@ -6,6 +6,7 @@ mod profiles;
 mod settings;
 mod shell;
 mod tray;
+mod updates;
 
 use std::sync::Mutex;
 use std::thread;
@@ -58,6 +59,7 @@ pub fn run() {
         .manage(TrayState::default())
         .manage(NotifierState::default())
         .manage(PendingFlyout::default())
+        .manage(updates::Updates::default())
         .setup(move |app| {
             let handle = app.handle().clone();
             app.manage(SettingsStore::load(&handle));
@@ -76,6 +78,7 @@ pub fn run() {
             if !stay_hidden {
                 shell::show_main(&handle);
             }
+            updates::desktop::start(handle);
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -121,6 +124,14 @@ pub fn run() {
             commands::resume_profile_identity,
             commands::list_running_apps,
             commands::pick_executable,
+            updates::desktop::desktop_update_status,
+            updates::desktop::check_desktop_update,
+            updates::desktop::install_desktop_update,
+            updates::firmware::firmware_target,
+            updates::firmware::check_firmware_update,
+            updates::firmware::install_firmware,
+            updates::firmware::cancel_firmware_update,
+            updates::firmware::firmware_progress,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application");

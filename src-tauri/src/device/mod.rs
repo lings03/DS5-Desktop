@@ -44,6 +44,10 @@ pub const REENUMERATION_WINDOW: Duration = Duration::from_secs(10);
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DeviceInfo {
+    #[serde(skip)]
+    pub session: u64,
+    #[serde(skip)]
+    pub path: CString,
     pub product_id: u16,
     pub product_name: String,
     pub firmware_version: String,
@@ -69,6 +73,7 @@ pub enum DeviceEvent {
 type Reply<T> = oneshot::Sender<Result<T, HidError>>;
 
 pub enum Request {
+    Bootsel(u64, u8, Reply<()>),
     GetFeature(u8, Reply<Vec<u8>>),
     SetFeature(u8, Vec<u8>, Reply<()>),
     StartInput,
@@ -113,6 +118,10 @@ impl DeviceManager {
     /// webview: `set_feature` refuses 0xF6 0x40-0x44.
     pub async fn runtime(&self, command: RuntimeCommand) -> Result<(), String> {
         self.call(|reply| Request::Runtime(command, reply)).await
+    }
+
+    pub async fn reboot_bootsel(&self, session: u64, board: u8) -> Result<(), String> {
+        self.call(|reply| Request::Bootsel(session, board, reply)).await
     }
 
     pub fn start_input(&self) {
@@ -165,6 +174,7 @@ impl Quarantine {
 }
 
 struct Connection {
+    session: u64,
     dongle: VerifiedDongle,
     next_status: Instant,
     input_until: Option<Instant>,
@@ -282,8 +292,12 @@ impl Worker {
     }
 
     fn connect(&mut self, dongle: VerifiedDongle) -> Connection {
+        static NEXT_SESSION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+        let session = NEXT_SESSION.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let status = dongle.read_status().ok();
         let info = DeviceInfo {
+            session,
+            path: dongle.path().to_owned(),
             product_id: dongle.product_id(),
             product_name: dongle.product_name().to_owned(),
             firmware_version: dongle.firmware_version().to_owned(),
@@ -299,6 +313,7 @@ impl Worker {
         (self.emit)(DeviceEvent::Connected(info));
         let now = Instant::now();
         Connection {
+            session,
             dongle,
             next_status: now + STATUS_INTERVAL,
             input_until: None,
@@ -381,6 +396,13 @@ impl Worker {
     /// Serves one request. An `Err` means the device is gone.
     fn handle(&mut self, connection: &mut Connection, request: Request) -> Result<(), HidError> {
         match request {
+            Request::Bootsel(session, board, reply) => {
+                if session != connection.session || connection.input_until.is_some() {
+                    return answer(reply, Err(HidError::Encode("changed".into())));
+                }
+                connection.expect_reenumeration_until = Some(Instant::now() + REENUMERATION_WINDOW);
+                answer(reply, connection.dongle.reboot_bootsel(board))
+            }
             Request::GetFeature(report_id, reply) => {
                 let result = connection.dongle.get_feature_for_webview(report_id);
                 answer(reply, result)
@@ -500,7 +522,7 @@ fn refuse(request: Request) {
         Request::GetFeature(_, reply) => {
             let _ = reply.send(Err(not_connected()));
         }
-        Request::SetFeature(_, _, reply) | Request::Runtime(_, reply) => {
+        Request::SetFeature(_, _, reply) | Request::Runtime(_, reply) | Request::Bootsel(_, _, reply) => {
             let _ = reply.send(Err(not_connected()));
         }
         Request::StartInput | Request::StopInput => {}

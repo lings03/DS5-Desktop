@@ -155,6 +155,16 @@ impl VerifiedDongle {
         self.set_feature(REPORT_SET_COMMAND, &payload)
     }
 
+    /// Re-read the capability on this exact handle before sending the tagged command.
+    pub fn reboot_bootsel(&self, board: u8) -> Result<(), HidError> {
+        let status = get_feature_payload(&self.device, REPORT_STATUS)?;
+        let expected = protocol::UpdateInfo { board, can_reboot: true };
+        if protocol::UpdateInfo::parse(&status) != Some(expected) || !matches!(board, 1..=3) {
+            return Err(HidError::Encode("incompatible".into()));
+        }
+        self.set_feature(REPORT_SET_COMMAND, &[protocol::CMD_REBOOT_BOOTSEL, b'D', b'S', b'5', b'U', board])
+    }
+
     /// Battery, link and runtime state: one GET 0xF9 on current firmware; on
     /// firmware without the extended layout, one input report on top.
     pub fn read_status(&self) -> Result<DongleStatus, HidError> {

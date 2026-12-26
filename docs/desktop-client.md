@@ -53,6 +53,26 @@ The About page and release notes use that value even when no device is connected
 Run tests locally. CI builds every push and updates the single `latest` release after a
 successful build of the default branch.
 
+### Update paths
+
+Windows x64 builds read the Desktop and fork release names because both tags roll forward under
+`latest`. The upstream version comes from its release tag. Increment the Desktop version for each
+build you want to deliver automatically. Desktop only installs a higher stable version. Installed
+copies use the per-user NSIS update mode and standalone copies update in place. The Rust timer stores
+the last successful check in `desktop-update.json` and runs while the main window is hidden.
+
+`src-tauri/src/updates/github.rs` restricts requests to the three project repositories and GitHub's
+asset hosts. API failures trigger a lookup via `releases/latest` and `releases/expanded_assets`.
+Downloads retain the expected SHA-256 on direct-link retries. Both paths trust GitHub's HTTPS release
+metadata. A missing or incorrect digest prevents installation. For an opt-in, read-only integration
+test of downloads, run `cargo test --lib live_ -- --ignored` in `src-tauri`.
+
+The firmware path verifies the board-specific UF2 structure, target and embedded version before
+requesting BOOTSEL. Upstream's `other.board.zip` is read in memory. A verified HID session is matched
+to the ROM disk by physical USB location. The ROM USB identity, volume and board family are checked
+again before writing. The 0xF6 reboot command stays outside the webview's raw HID allow-list. See the
+firmware [update protocol](https://github.com/lings03/DS5-Dongle/blob/master/docs/runtime-profile.md#firmware-update).
+
 ## Mock controller (development only)
 
 The dev server can feed the UI a fake dongle, so every state can be seen without hardware. It is compiled out of

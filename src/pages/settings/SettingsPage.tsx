@@ -3,6 +3,7 @@ import { refreshWebCache } from "@/pwa";
 import { useTranslation } from "react-i18next";
 import { useApp } from "@/app/AppContext";
 import type { DesktopSettings } from "@/desktop/api";
+import { useUpdates } from "@/desktop/Updates";
 import type { ThemeMode } from "@/hooks/useTheme";
 import { LANGUAGES, type Language } from "@/i18n/languages";
 import { Button } from "@/ui/Button";
@@ -14,9 +15,10 @@ import { Select } from "@/ui/Select";
 import { SettingRow } from "@/ui/SettingRow";
 import { Switch } from "@/ui/Switch";
 import { useDesktopSettings } from "./useDesktopSettings";
+import { DesktopUpdates } from "./DesktopUpdates";
 
 /** `profilesPaused` is a switch on the Game profiles page and in the tray, not here. */
-type ToggleKey = Exclude<keyof DesktopSettings, "profilesPaused">;
+type ToggleKey = Exclude<keyof DesktopSettings, "profilesPaused" | "updateIntervalDays" | "updateChecks" | "autoInstall">;
 
 const STARTUP: readonly ToggleKey[] = ["autostart", "startMinimized", "closeToTray"];
 const NOTIFICATIONS: readonly ToggleKey[] = [
@@ -32,6 +34,7 @@ export function SettingsPage() {
   const { t, i18n } = useTranslation();
   const { theme, setTheme } = useApp();
   const desktop = useDesktopSettings();
+  const updates = useUpdates();
   const language = (LANGUAGES.find((entry) => i18n.resolvedLanguage?.startsWith(entry.code))?.code ?? "en") as Language;
 
   const toggle = (key: ToggleKey, disabled = false) => (
@@ -93,6 +96,7 @@ export function SettingsPage() {
 
         {desktop.available ? (
           <>
+            {updates && <DesktopUpdates updates={updates} desktop={desktop} />}
             <Group title={t("settings.groups.startup")} icon={MonitorCog} flush id="settings-startup">
               {STARTUP.map((key) => toggle(key, key === "startMinimized" && !desktop.settings?.autostart))}
             </Group>

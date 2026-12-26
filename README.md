@@ -32,6 +32,15 @@ successful build of the default branch. The desktop app has its own version numb
 on the About page. With companion firmware `v0.8.1-lings.18` or later, the app checks the flash save result and
 keeps your edits available for retry if the write fails.
 
+### Updating the dongle and Desktop
+
+- In **Firmware update**, review the connected version, source and board. Choose the fork or upstream and confirm the target. Switching can reset settings. Game profiles require the fork.
+- New companion firmware reports its board and can reboot into BOOTSEL automatically. For older or upstream builds, check the markings on the board. When prompted, reconnect to the same USB port while holding BOOTSEL. You can also start in BOOTSEL and rescan. Pico 2 W and Waveshare RP2350B-Plus-W both use RP2350, so the boot drive alone requires a manual choice between them.
+- Keep the dongle plugged in while writing. Reconnect the controller afterwards to check the reported version.
+- Under **Settings**, check manually or schedule checks every 1, 3, 7, 14 or 30 days. Scheduled checks and automatic installation are off by default. Automatic installation waits until Desktop is hidden in the tray, the controller is disconnected and no edits are pending. Firmware always requires confirmation.
+
+Both updaters try the GitHub API first and automatically fall back to the Release page, expanded asset list and direct download links. Both paths verify GitHub's SHA-256 digest before installation.
+
 Building, the development mock controller and the code layout are described in
 [docs/desktop-client.md](docs/desktop-client.md). The same interface still runs in Chrome / Edge over WebHID
 (`bun run dev`), without the tray, notifications and game profiles.

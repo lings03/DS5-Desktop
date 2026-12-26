@@ -11,6 +11,7 @@
 import type { AppEnvironment } from "@/App";
 import type { DesktopSettings } from "@/desktop/api";
 import type { DesktopSettingsBackend } from "@/desktop/settingsBackend";
+import type { UpdatesBackend } from "@/desktop/updatesApi";
 import type { DeviceSource, DeviceSourceHandlers } from "@/device/sources";
 import { toast } from "@/ui/toast";
 import { DevPanel } from "./DevPanel";
@@ -154,10 +155,14 @@ function mockSettingsBackend(): DesktopSettingsBackend & { shared: SharedSetting
     notifyChargeComplete: false,
     notifyProfileSwitch: true,
     profilesPaused: false,
+    updateChecks: false,
+    autoInstall: false,
+    updateIntervalDays: 7,
   };
   const listeners = new Set<(value: DesktopSettings) => void>();
   const patch = (next: Partial<DesktopSettings>) => {
     settings = { ...settings, ...next };
+    if (!settings.updateChecks) settings.autoInstall = false;
     listeners.forEach((listener) => listener(settings));
     return settings;
   };
@@ -172,6 +177,38 @@ function mockSettingsBackend(): DesktopSettingsBackend & { shared: SharedSetting
     previewFlyout: async () => {
       toast("Mock: the desktop app would show a notification now.");
     },
+  };
+}
+
+/** Show update choices without touching GitHub, USB drives or local executables. */
+function mockUpdates(controller: MockController): UpdatesBackend {
+  const noEvents = () => () => {};
+  const unavailable = async () => { throw "unavailable"; };
+  return {
+    desktopStatus: async () => ({ latest: null, available: false, phase: "idle", lastChecked: null, error: null }),
+    checkDesktop: async () => ({ latest: "2.0.0", available: true, phase: "idle", lastChecked: Date.now(), error: null }),
+    installDesktop: unavailable,
+    subscribeDesktop: noEvents,
+    target: async () => {
+      const { connected, scenario } = controller;
+      const legacy = scenario.legacyConfig;
+      return {
+        deviceId: connected ? scenario.id : null,
+        version: connected ? scenario.firmware : null,
+        board: connected && !legacy ? "pico2W" : null,
+        channel: connected ? legacy ? "original" : "fixed" : null,
+        canReboot: connected && !legacy,
+        bootloader: null,
+      };
+    },
+    checkFirmware: async (channel) => ({
+      version: channel === "fixed" ? "v0.8.1-lings.99" : "v0.8.0",
+      boards: ["picoW", "pico2W", "waveshare"],
+    }),
+    installFirmware: unavailable,
+    cancelFirmware: unavailable,
+    firmwareProgress: async () => ({ phase: "idle", error: null }),
+    subscribeFirmware: noEvents,
   };
 }
 
@@ -215,6 +252,7 @@ export function setupMock(): AppEnvironment | null {
   return {
     source: mockSource(controller),
     settingsBackend: shell === "desktop" ? settings : null,
+    updatesBackend: shell === "desktop" ? mockUpdates(controller) : null,
     profilesBackend: profiles?.backend() ?? null,
     devTools: <DevPanel controller={controller} profiles={profiles} />,
   };

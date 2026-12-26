@@ -18,6 +18,9 @@ const FILE_NAME: &str = "desktop-settings.json";
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct DesktopSettings {
+    pub update_checks: bool,
+    pub auto_install: bool,
+    pub update_interval_days: u8,
     /// Mirrors the autostart registry entry; ignored when read from disk.
     pub autostart: bool,
     /// When launched by autostart, stay in the tray instead of opening the window.
@@ -38,6 +41,9 @@ pub struct DesktopSettings {
 impl Default for DesktopSettings {
     fn default() -> Self {
         Self {
+            update_checks: false,
+            auto_install: false,
+            update_interval_days: 7,
             autostart: false,
             start_minimized: true,
             close_to_tray: true,
@@ -96,7 +102,13 @@ pub fn get(app: &AppHandle) -> DesktopSettings {
     settings
 }
 
-pub fn set(app: &AppHandle, settings: DesktopSettings) -> Result<DesktopSettings, String> {
+pub fn set(app: &AppHandle, mut settings: DesktopSettings) -> Result<DesktopSettings, String> {
+    if !settings.update_checks {
+        settings.auto_install = false;
+    }
+    if !matches!(settings.update_interval_days, 1 | 3 | 7 | 14 | 30) {
+        return Err("invalid update interval".into());
+    }
     let current = get(app);
     if settings.autostart != current.autostart {
         crate::tray::set_autostart(app, settings.autostart)?;
@@ -141,6 +153,8 @@ mod tests {
         assert!(!settings.close_to_tray);
         assert!(settings.start_minimized);
         assert!(settings.notify_low_battery);
+        assert_eq!(settings.update_interval_days, 7);
+        assert!(!settings.update_checks && !settings.auto_install);
     }
 
     #[test]

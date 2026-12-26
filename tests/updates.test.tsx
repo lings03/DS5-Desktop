@@ -1,0 +1,118 @@
+import { describe, expect, test } from "bun:test";
+import { act, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import { I18nextProvider } from "react-i18next";
+import type { DesktopSettings } from "../src/desktop/api";
+import { UpdatesProvider, useUpdates, type UpdatesState } from "../src/desktop/Updates";
+import type { FirmwareInstall, FirmwareProgress, FirmwareTarget, UpdatesBackend } from "../src/desktop/updatesApi";
+import { FirmwarePanel } from "../src/pages/firmware/FirmwarePage";
+import { DesktopUpdates } from "../src/pages/settings/DesktopUpdates";
+import { testI18n, useDom } from "./setup/dom";
+
+const connected: FirmwareTarget = {
+  version: "v0.8.1-lings.1", channel: "fixed", deviceId: "hid-1", board: "pico2W", canReboot: true, bootloader: null,
+};
+
+function Consumer({ render }: { render: (state: UpdatesState) => ReactNode }) {
+  return render(useUpdates()!);
+}
+
+async function mount(render: (state: UpdatesState) => ReactNode, blocked: UpdatesState["blocked"] = null) {
+  const i18n = await testI18n("en");
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  const installs: FirmwareInstall[] = [];
+  let emit: (p: FirmwareProgress) => void;
+  const backend: UpdatesBackend = {
+    subscribeDesktop: () => () => {},
+    desktopStatus: async () => ({ phase: "idle", latest: null, available: false, error: null, lastChecked: null }),
+    checkDesktop: async () => ({ phase: "idle", latest: "1.4.1", available: true, error: null, lastChecked: Date.now() }),
+    installDesktop: async () => { throw new Error("unexpected install"); },
+    target: async () => connected,
+    subscribeFirmware: (fn) => { emit = fn; return () => {}; },
+    firmwareProgress: async () => ({ phase: "idle", error: null }),
+    checkFirmware: async (channel) => ({
+      version: channel === "fixed" ? "v0.8.1-lings.2" : "v0.8.0", boards: ["pico2W", "waveshare"],
+    }),
+    installFirmware: async (request) => { installs.push(request); },
+    cancelFirmware: async () => emit({ phase: "cancelled", error: null }),
+  };
+  await act(async () => root.render(
+    <I18nextProvider i18n={i18n}>
+      <UpdatesProvider backend={backend} blocked={blocked}>
+        <Consumer render={render} />
+      </UpdatesProvider>
+    </I18nextProvider>,
+  ));
+  const find = (label: string, selector = "button") =>
+    [...container.querySelectorAll<HTMLButtonElement>(selector)].find((el) => el.textContent === label)!;
+  const progress = (phase: FirmwareProgress["phase"]) => act(async () => emit({ phase, error: null }));
+  const unmount = async () => { await act(async () => root.unmount()); container.remove(); };
+  return { container, find, installs, unmount, progress };
+}
+
+describe("Desktop updates", () => {
+  useDom();
+
+  test("switching firmware confirms the exact source, board and release before install", async () => {
+    const view = await mount((updates) => <FirmwarePanel updates={updates} target={connected} />);
+    expect(view.container.querySelector("select")).toBeNull();
+    expect(view.container.textContent).toContain("Pico 2 W");
+    await act(async () => view.find("Original").click());
+    await act(async () => view.find("Switch firmware").click());
+    expect(view.installs).toHaveLength(0);
+    expect(view.container.querySelector("dialog")!.textContent).toContain("v0.8.0");
+    await act(async () => view.find("Switch firmware", "dialog button").click());
+    expect(view.installs).toEqual([{ deviceId: "hid-1", board: "pico2W", channel: "original", version: "v0.8.0" }]);
+    await view.unmount();
+  });
+
+  test("a preview ahead of the published revision offers an explicit downgrade", async () => {
+    const preview = { ...connected, version: "v0.8.1-lings.19-preview" };
+    const view = await mount((updates) => <FirmwarePanel updates={updates} target={preview} />);
+    expect(view.find("Downgrade firmware").disabled).toBe(false);
+    expect(view.installs).toHaveLength(0);
+    await view.unmount();
+  });
+
+  test("RP2350 requires a model and cannot select Pico W", async () => {
+    const target: FirmwareTarget = {
+      deviceId: "rom-1", version: null, board: null, channel: null, bootloader: "rp2350", canReboot: false,
+    };
+    const view = await mount((updates) => <FirmwarePanel updates={updates} target={target} />);
+    const select = view.container.querySelector("select")!;
+    expect([...select.options].map((el) => el.value)).toEqual(["", "pico2W", "waveshare"]);
+    expect(view.find("Update firmware").disabled).toBe(true);
+    await act(async () => { select.value = "waveshare"; select.dispatchEvent(new Event("change", { bubbles: true })); });
+    expect(view.find("Update firmware").disabled).toBe(false);
+    await view.unmount();
+  });
+
+  test("unsaved edits block flashing, and only the wait for BOOTSEL can be cancelled", async () => {
+    const view = await mount((updates) => <FirmwarePanel updates={updates} target={connected} />, "unsaved");
+    expect(view.find("Update firmware").disabled).toBe(true);
+    await view.progress("waiting");
+    expect(view.container.querySelector("dialog")!.textContent).toContain("BOOTSEL");
+    await act(async () => view.find("Cancel", "dialog button").click());
+    expect(view.container.querySelector("dialog")).toBeNull();
+    await view.progress("writing");
+    expect(view.container.querySelector("dialog button")).toBeNull();
+    await view.unmount();
+  });
+
+  test("manual checks work when the schedule is off and never start an installation", async () => {
+    const settings = { updateChecks: false, autoInstall: false, updateIntervalDays: 7 } as DesktopSettings;
+    const view = await mount((updates) => (
+      <DesktopUpdates updates={updates} desktop={{ settings, available: true, update: () => {}, previewFlyout: () => {} }} />
+    ));
+    const select = view.container.querySelector("select")!;
+    expect(select.disabled).toBe(true);
+    expect([...select.options].map((el) => el.value)).toEqual(["1", "3", "7", "14", "30"]);
+    await act(async () => view.find("Check for updates").click());
+    expect(view.container.textContent).toContain("1.4.1");
+    expect(view.find("Install now").disabled).toBe(false);
+    expect(view.container.querySelector("dialog")).toBeNull();
+    await view.unmount();
+  });
+});

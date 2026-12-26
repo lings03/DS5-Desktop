@@ -31,6 +31,7 @@ pub const FEATURE_REPORT_LEN: usize = FEATURE_PAYLOAD_LEN + 1;
 pub const CMD_UPDATE_CONFIG: u8 = 0x01;
 pub const CMD_SAVE_TO_FLASH: u8 = 0x02;
 pub const CMD_RECONNECT_USB: u8 = 0x03;
+pub const CMD_REBOOT_BOOTSEL: u8 = 0x04;
 pub const CMD_SHORTCUT_LEARNING: u8 = 0x05;
 pub const CMD_RUNTIME_MODE: u8 = 0x40;
 pub const CMD_RUNTIME_REMAP: u8 = 0x41;
@@ -215,6 +216,9 @@ pub enum StatusSource {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DongleStatus {
+    // Used only by the dedicated update flow. Never allow raw BOOTSEL via set_feature.
+    #[serde(skip)]
+    pub update: Option<UpdateInfo>,
     pub status_version: u8,
     pub source: StatusSource,
     pub rssi: Option<i8>,
@@ -223,6 +227,22 @@ pub struct DongleStatus {
     pub battery: Option<BatteryStatus>,
     pub plug: Option<PlugStatus>,
     pub runtime: Option<RuntimeStatus>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct UpdateInfo {
+    pub board: u8,
+    pub can_reboot: bool,
+}
+
+impl UpdateInfo {
+    pub fn parse(payload: &[u8]) -> Option<Self> {
+        // A legacy report can be padded out to 63 bytes by the HID stack.
+        match payload.get(12..16)? {
+            [0xd5, 1, board, flags] => Some(Self { board: *board, can_reboot: flags & 1 != 0 }),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -328,6 +348,7 @@ pub fn parse_extended_status(payload: &[u8]) -> Option<DongleStatus> {
     // report then contains a placeholder battery marked fully charged.
     let connected = link & 0x01 != 0;
     Some(DongleStatus {
+        update: UpdateInfo::parse(payload),
         status_version: payload[2],
         source: StatusSource::Extended,
         rssi: rssi_from(payload[0]).filter(|_| connected),
@@ -355,6 +376,7 @@ pub fn parse_extended_status(payload: &[u8]) -> Option<DongleStatus> {
 pub fn parse_legacy_status(status_payload: &[u8], input_payload: Option<&[u8]>) -> DongleStatus {
     let power = input_payload.filter(|p| p.len() > STATE_PLUG_OFFSET);
     DongleStatus {
+        update: None,
         status_version: 0,
         source: StatusSource::LegacyInput,
         rssi: status_payload.first().and_then(|&b| rssi_from(b)),
