@@ -798,6 +798,12 @@ export const zh = {
     cancel: "取消",
     unsaved: "请先保存或放弃未保存的修改。",
     busy: "请等当前操作完成后再更新。",
+    notes: {
+      firmware: "固件更新简介",
+      details: "详情",
+      loading: "正在读取更新简介…",
+      unavailable: "暂时没有这版固件的简介，可点「详情」查看发布页。",
+    },
     desktop: {
       title: "桌面客户端更新",
       current: "当前版本 {{version}}",

@@ -822,6 +822,12 @@ export const en = {
     cancel: "Cancel",
     unsaved: "Save or discard your changes before updating.",
     busy: "Wait for the current operation to finish before updating.",
+    notes: {
+      firmware: "Firmware changes",
+      details: "Details",
+      loading: "Loading release notes…",
+      unavailable: "No summary is available for this release. Open Details to see the release page.",
+    },
     desktop: {
       title: "Desktop updates",
       current: "Current version {{version}}",

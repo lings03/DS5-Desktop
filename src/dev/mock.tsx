@@ -228,10 +228,19 @@ function mockUpdates(controller: MockController): UpdatesBackend {
         bootloader: null,
       };
     },
-    checkFirmware: async (channel) => ({
-      version: channel === "fixed" ? "v0.8.1-lings.99" : "v0.8.0",
-      boards: ["picoW", "pico2W", "waveshare"],
-    }),
+    checkFirmware: async (channel, onHistory) => {
+      const version = channel === "fixed" ? __SUPPORTED_FIRMWARE__ : "v0.8.0";
+      onHistory(channel === "fixed" ? [
+        "<!-- lang=zh -->", `## ${version}`,
+        "- **新增** 手柄灯条可用红、黄、蓝、绿四档显示电量，游戏仍可接管灯光。",
+        "- **新增** 可在 Desktop 查看已配对的手柄，单独断开连接或解除配对。",
+        "- **新增** 可单独调低手柄内置扬声器的音量，不影响耳机和振动（Pico W 除外）。",
+        "<!-- lang=en -->", `## ${version}`,
+        "- **New** Show battery level on the light bar.",
+        "- **New** Manage paired controllers and adjust speaker volume.",
+      ].join("\n") : null);
+      return { version, boards: ["picoW", "pico2W", "waveshare"] };
+    },
     installFirmware: unavailable,
     cancelFirmware: unavailable,
     firmwareProgress: async () => ({ phase: "idle", error: null }),

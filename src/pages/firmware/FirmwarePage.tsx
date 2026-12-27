@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
-import { Cpu, Download, RefreshCw, Usb } from "lucide-react";
+import { Cpu, Download, RefreshCw, Sparkles, Usb } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import originalHistory from "../../../docs/updates/original.md?raw";
+import { ReleaseNotesList } from "@/desktop/ReleaseNotesList";
+import { changesSince, localizeHistory, notesLanguage, olderBuild } from "@/desktop/releaseNotes";
 import { LINKS } from "@/desktop/links";
 import type { UpdatesState } from "@/desktop/Updates";
 import { flashing, updateErrorKey, type Board, type FirmwareChannel, type FirmwareRelease, type FirmwareTarget } from "@/desktop/updatesApi";
@@ -87,7 +90,6 @@ export function FirmwarePanel({ updates, target }: { updates: UpdatesState; targ
   const board = detected ?? manual;
   const candidates = (Object.keys(BOARDS) as Board[]).filter((id) => target.bootloader !== "rp2350" || id !== "picoW");
   const current = target.channel ? t(`updates.firmware.${target.channel}`) : t("common.unknown");
-  const source = channel === "fixed" ? LINKS.firmware : LINKS.upstreamFirmware;
 
   return (
     <>
@@ -115,6 +117,57 @@ export function FirmwarePanel({ updates, target }: { updates: UpdatesState; targ
           )}
         />
       </Group>
+      <FirmwareOffer key={channel} updates={updates} target={target} channel={channel} board={board} setChannel={setChannel} />
+    </>
+  );
+}
+
+/** A late check or history from one source cannot populate the other source. */
+function FirmwareOffer({ updates, target, channel, board, setChannel }: {
+  updates: UpdatesState;
+  target: FirmwareTarget;
+  channel: FirmwareChannel;
+  board: Board | "";
+  setChannel: (channel: FirmwareChannel) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const source = channel === "fixed" ? LINKS.firmware : LINKS.upstreamFirmware;
+  const [history, setHistory] = useState<string | null>();
+  const { backend, blocked } = updates;
+  const [release, setRelease] = useState<FirmwareRelease | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState(false);
+  const [retry, setRetry] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    setError(null);
+    void backend.checkFirmware(channel, (notes) => {
+      if (active) setHistory(notes);
+    }).then(
+      (value) => active && setRelease(value),
+      (cause) => active && setError(updateErrorKey(cause)),
+    );
+    return () => { active = false; };
+  }, [backend, channel, retry]);
+
+  const switching = !!target.channel && target.channel !== channel;
+  const current = !switching && release?.version === target.version;
+  const unsupported = board && release && !release.boards.includes(board);
+  const install = board && target.deviceId && release && !blocked && !unsupported && !current
+    ? { board, deviceId: target.deviceId, version: release.version, channel }
+    : null;
+  const older = !switching && target.version && release && olderBuild(release.version, target.version);
+  const action = t(switching ? "updates.firmware.switch" : older ? "updates.firmware.rollback" : "updates.firmware.install");
+
+  const markdown = channel === "original" ? originalHistory : history;
+  const releases = release && markdown
+    ? changesSince(localizeHistory(markdown, notesLanguage(i18n.resolvedLanguage)), release.version,
+        target.channel === channel ? target.version : null)
+    : [];
+
+  return (
+    <>
       <Group
         title={t("updates.firmware.target")}
         icon={Cpu}
@@ -138,100 +191,66 @@ export function FirmwarePanel({ updates, target }: { updates: UpdatesState; targ
             />
           )}
         />
-        <ReleaseRow key={channel} updates={updates} target={target} channel={channel} board={board} />
+        <SettingRow
+          label={t("updates.firmware.latest")}
+          tags={current && <Tag tone="success">{t("updates.current")}</Tag>}
+          description={error ? t(error) : <span className="mono selectable">{release?.version}</span>}
+          control={() => error ? (
+            <Button icon={RefreshCw} onClick={() => setRetry((n) => n + 1)}>{t("common.retry")}</Button>
+          ) : current ? null : (
+            <Button variant="primary" icon={Download} disabled={!install} loading={!release} onClick={() => setConfirm(true)}>
+              {action}
+            </Button>
+          )}
+        >
+          {(release || blocked) && (
+            <SettingWarning
+              setting="firmware"
+              reason={unsupported ? `no-build-${channel}-${board}` : blocked}
+              live
+            >
+              {unsupported ? t("updates.firmware.noBuild") : blocked && t(`updates.${blocked}`)}
+            </SettingWarning>
+          )}
+          {confirm && install && (
+            <ConfirmDialog
+              title={t("updates.firmware.confirm", {
+                board: BOARDS[install.board],
+                version: install.version,
+                channel: t(`updates.firmware.${channel}`),
+              })}
+              confirmLabel={action}
+              cancelLabel={t("updates.cancel")}
+              tone="danger"
+              onCancel={() => setConfirm(false)}
+              onConfirm={() => {
+                setConfirm(false);
+                void updates.installFirmware(install, target.canReboot);
+              }}
+            >
+              {t("updates.firmware.warning")}
+              {channel === "original" && <p>{t("updates.firmware.originalHelp")}</p>}
+              {!target.canReboot && !target.bootloader && <p>{t("updates.firmware.manual")}</p>}
+            </ConfirmDialog>
+          )}
+        </SettingRow>
       </Group>
+      {release && (
+        <Group
+          title={t("updates.notes.firmware")}
+          icon={Sparkles}
+          id="firmware-changes"
+          actions={<ExternalLink href={`${source}/releases/latest`} showIcon>{t("updates.notes.details")}</ExternalLink>}
+        >
+          {markdown === undefined ? (
+            <div className="label-with-icon" role="status"><Spinner />{t("updates.notes.loading")}</div>
+          ) : releases.length ? (
+            <ReleaseNotesList releases={releases} />
+          ) : (
+            <p className="muted">{t("updates.notes.unavailable")}</p>
+          )}
+        </Group>
+      )}
     </>
-  );
-}
-
-// A local preview can be ahead of GitHub's rolling release. Keep rollback
-// explicit and compare the numeric fork revision as well as the base version.
-function olderBuild(candidate: string, installed: string) {
-  const parts = (value: string) => /^v?(\d+)\.(\d+)\.(\d+)(?:-lings\.(\d+))?(?:-preview)?$/.exec(value)
-    ?.slice(1).map((part) => Number(part ?? 0));
-  const a = parts(candidate);
-  const b = parts(installed);
-  if (!a || !b) return false;
-  const difference = a.findIndex((part, index) => part !== b[index]);
-  return difference >= 0 && a[difference] < b[difference];
-}
-
-/** Keyed by channel. A late check from the previous source cannot enable installing the wrong version. */
-function ReleaseRow({ updates, target, channel, board }: {
-  updates: UpdatesState;
-  target: FirmwareTarget;
-  channel: FirmwareChannel;
-  board: Board | "";
-}) {
-  const { t } = useTranslation();
-  const { backend, blocked } = updates;
-  const [release, setRelease] = useState<FirmwareRelease | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [confirm, setConfirm] = useState(false);
-  const [retry, setRetry] = useState(0);
-
-  useEffect(() => {
-    let active = true;
-    setError(null);
-    void backend.checkFirmware(channel).then(
-      (value) => active && setRelease(value),
-      (cause) => active && setError(updateErrorKey(cause)),
-    );
-    return () => { active = false; };
-  }, [backend, channel, retry]);
-
-  const switching = !!target.channel && target.channel !== channel;
-  const current = !switching && release?.version === target.version;
-  const unsupported = board && release && !release.boards.includes(board);
-  const install = board && target.deviceId && release && !blocked && !unsupported && !current
-    ? { board, deviceId: target.deviceId, version: release.version, channel }
-    : null;
-  const older = !switching && target.version && release && olderBuild(release.version, target.version);
-  const action = t(switching ? "updates.firmware.switch" : older ? "updates.firmware.rollback" : "updates.firmware.install");
-
-  return (
-    <SettingRow
-      label={t("updates.firmware.latest")}
-      tags={current && <Tag tone="success">{t("updates.current")}</Tag>}
-      description={error ? t(error) : <span className="mono selectable">{release?.version}</span>}
-      control={() => error ? (
-        <Button icon={RefreshCw} onClick={() => setRetry((n) => n + 1)}>{t("common.retry")}</Button>
-      ) : current ? null : (
-        <Button variant="primary" icon={Download} disabled={!install} loading={!release} onClick={() => setConfirm(true)}>
-          {action}
-        </Button>
-      )}
-    >
-      {(release || blocked) && (
-        <SettingWarning
-          setting="firmware"
-          reason={unsupported ? `no-build-${channel}-${board}` : blocked}
-          live
-        >
-          {unsupported ? t("updates.firmware.noBuild") : blocked && t(`updates.${blocked}`)}
-        </SettingWarning>
-      )}
-      {confirm && install && (
-        <ConfirmDialog
-          title={t("updates.firmware.confirm", {
-            board: BOARDS[install.board],
-            version: install.version,
-            channel: t(`updates.firmware.${channel}`),
-          })}
-          confirmLabel={action}
-          cancelLabel={t("updates.cancel")}
-          tone="danger"
-          onCancel={() => setConfirm(false)}
-          onConfirm={() => {
-            setConfirm(false);
-            void updates.installFirmware(install, target.canReboot);
-          }}
-        >
-          {t("updates.firmware.warning")}
-          {channel === "original" && <p>{t("updates.firmware.originalHelp")}</p>}
-          {!target.canReboot && !target.bootloader && <p>{t("updates.firmware.manual")}</p>}
-        </ConfirmDialog>
-      )}
-    </SettingRow>
   );
 }

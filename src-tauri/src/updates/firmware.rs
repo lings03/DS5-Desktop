@@ -11,6 +11,7 @@ use crate::device::{DeviceInfo, DeviceManager};
 
 const EVENT: &str = "ds5://firmware-update";
 const MAX_IMAGE: u64 = 8 * 1024 * 1024;
+const MAX_HISTORY: u64 = 128 * 1024;
 const WAIT: Duration = Duration::from_secs(90);
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -150,9 +151,27 @@ fn release(channel: Channel) -> Result<(FirmwareRelease, github::Release), Strin
     Ok((FirmwareRelease { version, boards }, assets))
 }
 
+fn firmware_history(assets: &github::Release) -> Option<String> {
+    let bytes = assets.download(github::FIXED, "UPDATES.md", MAX_HISTORY).ok()?;
+    String::from_utf8(bytes).ok()
+}
+
 #[tauri::command]
-pub async fn check_firmware_update(channel: Channel) -> Result<FirmwareRelease, String> {
-    background(move || release(channel).map(|(r, _)| r)).await
+pub async fn check_firmware_update(
+    channel: Channel,
+    history: tauri::ipc::Channel<Option<String>>,
+) -> Result<FirmwareRelease, String> {
+    let (info, assets) = background(move || release(channel)).await?;
+    // Bind the optional history to this exact release and its SHA-256. A slow
+    // or missing attachment must never delay board detection or flashing.
+    if channel == Channel::Fixed && assets.has("UPDATES.md") {
+        tauri::async_runtime::spawn_blocking(move || {
+            let _ = history.send(firmware_history(&assets));
+        });
+    } else {
+        let _ = history.send(None);
+    }
+    Ok(info)
 }
 
 fn download(channel: Channel, board: Board, version: &str, assets: &github::Release) -> Result<Vec<u8>, String> {
@@ -356,6 +375,14 @@ mod tests {
         payload[13] = 2;
         assert!(parse_extended_status(&payload).unwrap().update.is_none());
         assert_eq!(serde_json::to_string(&Board::Pico2W).unwrap(), "\"pico2W\"");
+    }
+
+    #[test]
+    #[ignore = "read-only check of the published firmware history"]
+    fn live_firmware_history() {
+        let (info, assets) = release(Channel::Fixed).unwrap();
+        let notes = firmware_history(&assets).unwrap();
+        assert_eq!(notes.lines().filter(|line| *line == format!("## {}", info.version)).count(), 4);
     }
 
     #[test]

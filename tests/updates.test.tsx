@@ -39,9 +39,14 @@ async function mount(render: (state: UpdatesState) => ReactNode, blocked: Update
     target: async () => connected,
     subscribeFirmware: (fn) => { emit = fn; return () => {}; },
     firmwareProgress: async () => ({ phase: "idle", error: null }),
-    checkFirmware: async (channel) => ({
-      version: channel === "fixed" ? "v0.8.1-lings.2" : "v0.8.0", boards: ["pico2W", "waveshare"],
-    }),
+    checkFirmware: async (channel, onHistory) => {
+      onHistory(channel === "fixed" ? [
+        "<!-- lang=zh -->", "## v0.8.1-lings.2", "- **新增** 电量灯条",
+        "<!-- lang=en -->", "## v0.8.1-lings.2", "- **New** Battery colours",
+        "## v0.8.1-lings.1", "- **Fixed** Old issue",
+      ].join("\n") : null);
+      return { version: channel === "fixed" ? "v0.8.1-lings.2" : "v0.8.0", boards: ["pico2W", "waveshare"] };
+    },
     installFirmware: async (request) => { installs.push(request); },
     cancelFirmware: async () => emit({ phase: "cancelled", error: null }),
   };
@@ -69,12 +74,26 @@ describe("Desktop updates", () => {
     const view = await mount((updates) => <FirmwarePanel updates={updates} target={connected} />);
     expect(view.container.querySelector("select")).toBeNull();
     expect(view.container.textContent).toContain("Pico 2 W");
+    const changes = () => view.container.querySelector("#firmware-target + #firmware-changes")!.textContent;
+    expect(changes()).toContain("Battery colours");
+    expect(changes()).not.toContain("Old issue");
     await act(async () => view.find("Original").click());
+    expect(changes()).not.toContain("Battery colours");
+    expect(changes()).toContain("Remap buttons");
     await act(async () => view.find("Switch firmware").click());
     expect(view.installs).toHaveLength(0);
     expect(view.container.querySelector("dialog")!.textContent).toContain("v0.8.0");
     await act(async () => view.find("Switch firmware", "dialog button").click());
     expect(view.installs).toEqual([{ deviceId: "hid-1", board: "pico2W", channel: "original", version: "v0.8.0" }]);
+    await view.unmount();
+  });
+
+  test("the latest firmware still shows its own summary without an install action", async () => {
+    const target = { ...connected, version: "v0.8.1-lings.2" };
+    const view = await mount((updates) => <FirmwarePanel updates={updates} target={target} />);
+    expect(view.container.querySelector("#firmware-changes")!.textContent).toContain("Battery colours");
+    expect(view.find("Update firmware")).toBeUndefined();
+    expect(view.installs).toEqual([]);
     await view.unmount();
   });
 

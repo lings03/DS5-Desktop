@@ -829,6 +829,12 @@ export const fr = {
     cancel: "Annuler",
     unsaved: "Enregistrez ou annulez vos modifications avant la mise à jour.",
     busy: "Attendez la fin de l’opération en cours avant la mise à jour.",
+    notes: {
+      firmware: "Nouveautés du micrologiciel",
+      details: "Détails",
+      loading: "Chargement des nouveautés…",
+      unavailable: "Aucun résumé disponible. Ouvrez Détails pour consulter la page de la version.",
+    },
     desktop: {
       title: "Mises à jour de l’application",
       current: "Version actuelle {{version}}",

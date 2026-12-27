@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
 import { onDesktopEvent } from "./api";
 
 export interface DesktopUpdate {
@@ -50,7 +50,11 @@ export const tauriUpdates = {
   installDesktop: (version: string) => invoke<void>("install_desktop_update", { version }),
   subscribeDesktop: (fn: (status: DesktopUpdate) => void) => onDesktopEvent("ds5://desktop-update", fn),
   target: () => invoke<FirmwareTarget>("firmware_target"),
-  checkFirmware: (channel: FirmwareChannel) => invoke<FirmwareRelease>("check_firmware_update", { channel }),
+  checkFirmware: (channel: FirmwareChannel, onHistory: (notes: string | null) => void) => {
+    const history = new Channel<string | null>();
+    history.onmessage = onHistory;
+    return invoke<FirmwareRelease>("check_firmware_update", { channel, history });
+  },
   installFirmware: (target: FirmwareInstall) => invoke<void>("install_firmware", { ...target }),
   cancelFirmware: () => invoke<void>("cancel_firmware_update"),
   firmwareProgress: () => invoke<FirmwareProgress>("firmware_progress"),
