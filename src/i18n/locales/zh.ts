@@ -241,9 +241,15 @@ export const zh = {
       headphone: "耳机孔",
       disabled: "关闭",
     },
+    speakerScale: {
+      label: "内置扬声器音量",
+      description: "只调低手柄喇叭的声音。100% 保持原音量，0% 静音。",
+      details: "适配器按此比例调低所有游戏发到内置扬声器的声音。耳机、麦克风、触觉和 Windows 音量不受影响。",
+      unsupported: "当前固件不支持",
+    },
     speakerGain: {
       label: "扬声器增强",
-      description: "让手柄扬声器更响。“自动”由游戏设置。",
+      description: "手柄额外放大声音的程度。“自动”由游戏控制。",
     },
     lockVolume: {
       label: "忽略音量调节",
@@ -951,6 +957,7 @@ export const zh = {
     hapticsGain: "震动强度必须在 1.00 到 2.00 之间。",
     speakerVolume: "扬声器音量必须在 0 到 127 之间。",
     headsetVolume: "耳机音量必须在 0 到 127 之间。",
+    speakerScale: "内置扬声器音量必须是 0 到 100 之间的整数。",
     speakerGain: "扬声器增强必须在 0 到 7 之间。",
     triggerReduce: "扳机阻力削减必须在 0 到 10 之间。",
     inactiveTime: "闲置时间必须在 0 到 60 分钟之间。",

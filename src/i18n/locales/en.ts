@@ -250,9 +250,15 @@ export const en = {
       headphone: "Headset jack",
       disabled: "Off",
     },
+    speakerScale: {
+      label: "Built-in speaker volume",
+      description: "Lower the controller speaker volume. 100% keeps the original level and 0% mutes it.",
+      details: "The dongle scales the sound sent to the built-in speaker across all games. Headphones, the microphone, haptics and Windows volume are unaffected.",
+      unsupported: "Unsupported by this firmware",
+    },
     speakerGain: {
       label: "Speaker boost",
-      description: "Makes the controller speaker louder. Auto lets games set it.",
+      description: "Extra amplification by the controller. Auto lets the game set it.",
     },
     lockVolume: {
       label: "Ignore volume changes",
@@ -979,6 +985,7 @@ export const en = {
     hapticsGain: "Haptics strength must be between 1.00 and 2.00.",
     speakerVolume: "Speaker volume must be between 0 and 127.",
     headsetVolume: "Headset volume must be between 0 and 127.",
+    speakerScale: "Built-in speaker volume must be a whole number from 0 to 100.",
     speakerGain: "Speaker boost must be between 0 and 7.",
     triggerReduce: "Trigger reduction must be between 0 and 10.",
     inactiveTime: "Idle time must be between 0 and 60 minutes.",

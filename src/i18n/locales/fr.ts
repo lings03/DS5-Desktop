@@ -252,9 +252,15 @@ export const fr = {
       headphone: "Prise casque",
       disabled: "Désactivé",
     },
+    speakerScale: {
+      label: "Volume du haut-parleur intégré",
+      description: "À 100 %, le volume reste inchangé. À 0 %, le haut-parleur est muet.",
+      details: "L’adaptateur réduit le son du haut-parleur intégré pour tous les jeux. Le casque, le micro, les effets haptiques et le volume Windows ne changent pas.",
+      unsupported: "Non pris en charge par ce firmware",
+    },
     speakerGain: {
       label: "Amplification du haut-parleur",
-      description: "Rend le haut-parleur plus fort. Auto laisse le jeu décider.",
+      description: "Amplification supplémentaire par la manette. En mode Auto, le jeu la règle.",
     },
     lockVolume: {
       label: "Ignorer les changements de volume",
@@ -986,6 +992,7 @@ export const fr = {
     hapticsGain: "L’intensité des vibrations doit être entre 1,00 et 2,00.",
     speakerVolume: "Le volume du haut-parleur doit être entre 0 et 127.",
     headsetVolume: "Le volume du casque doit être entre 0 et 127.",
+    speakerScale: "Le volume du haut-parleur intégré doit être un entier entre 0 et 100.",
     speakerGain: "L’amplification doit être entre 0 et 7.",
     triggerReduce: "La réduction des gâchettes doit être entre 0 et 10.",
     inactiveTime: "Le délai d’inactivité doit être entre 0 et 60 minutes.",

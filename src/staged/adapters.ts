@@ -5,9 +5,19 @@ import {
 import { listAdapter, objectAdapter, type StagedAdapter } from "./staged";
 
 /** Config fields; the float haptics gain is compared with the same tolerance as configsEqual. */
-export const configAdapter = objectAdapter<ConfigBody>((key, a, b) =>
+const configFields = objectAdapter<ConfigBody>((key, a, b) =>
   key === "hapticsGain" ? Math.abs(Number(a) - Number(b)) < 0.001 : a === b,
 );
+
+export const configAdapter: StagedAdapter<ConfigBody> = {
+  diff: configFields.diff,
+  rebase(from, onto, draft) {
+    const next = configFields.rebase(from, onto, draft);
+    // Reconnecting to older firmware must not turn an unsaved edit into a capability.
+    if (onto.speakerScale === null) next.speakerScale = null;
+    return next;
+  },
+};
 
 /** Count one edit per direction and rebase its hold bit independently. */
 const bytes = listAdapter<number>();

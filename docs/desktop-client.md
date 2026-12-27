@@ -32,6 +32,15 @@ Safety properties of the device backend (`src-tauri/src/device`, `src-tauri/src/
   limited, and an override that keeps getting lost suspends identity switching instead of re-connecting the
   controller over and over.
 
+## Built-in speaker volume
+
+Config version 5 keeps bytes 0–40 unchanged. The 43-byte config body ends with `speaker_scale` at byte 41
+(integer PCM amplitude percentage, 0–100) and a presence byte at 42. These offsets exclude the report ID
+and the `0x01` command byte on SET. The legacy byte 5 remains unused. GET `0xF7` advertises support with
+marker 1, including when the level is 0. Short reads, missing markers and zero-padded legacy replies decode
+to `speakerScale: null`. Desktop leaves the marker clear on these devices. On current firmware, older clients'
+short or zero-padded writes preserve the stored level. The normal config write, read-back and flash save apply.
+
 ## Building
 
 ```sh

@@ -74,6 +74,7 @@ export function DonglePage() {
   const { config: staged } = useDrafts();
   const [reconnectOffer, setReconnectOffer] = useState(false);
   const draft = staged.draft;
+  const defaults = draft?.speakerScale === null ? { ...DEFAULT_CONFIG, speakerScale: null } : DEFAULT_CONFIG;
 
   const issues = useMemo(() => (draft ? validateConfig(draft) : []), [draft]);
   const saving = device.busy === "savingConfig";
@@ -148,8 +149,8 @@ export function DonglePage() {
             <Button
               variant="subtle"
               icon={RotateCcw}
-              onClick={() => staged.edit({ ...DEFAULT_CONFIG })}
-              disabled={!editable || configsEqual(draft, DEFAULT_CONFIG)}
+              onClick={() => staged.edit({ ...defaults })}
+              disabled={!editable || configsEqual(draft, defaults)}
               title={t("dongle.restoreDefaultsHint")}
             >
               {t("dongle.restoreDefaults")}
@@ -312,6 +313,24 @@ function DongleForm({ draft, changed, disabled, onChange }: DongleFormProps) {
             aria-describedby={ids.descriptionId}
           />
         ))}
+        {row("speakerScale", (ids) =>
+          draft.speakerScale === null ? (
+            <Tag>{t("dongle.speakerScale.unsupported")}</Tag>
+          ) : (
+            <RangeField
+              value={draft.speakerScale}
+              min={0}
+              max={100}
+              step={1}
+              unit="%"
+              onChange={(value) => set("speakerScale", value)}
+              disabled={disabled}
+              aria-labelledby={ids.labelId}
+              aria-describedby={ids.descriptionId}
+            />
+          ),
+          { details: true },
+        )}
         {row("speakerGain", (ids) => (
           <RangeField
             value={draft.speakerGain}

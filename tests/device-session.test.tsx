@@ -69,6 +69,19 @@ async function mount() {
 
 const edited = { ...DEFAULT_CONFIG, enableWake: true };
 
+test("speaker attenuation saves through the normal config path without USB reconnect", async () => {
+  const view = await mount();
+  const next = { ...DEFAULT_CONFIG, speakerScale: 30, lockVolume: 2 as const };
+  await act(() => view.draft.edit(next));
+  expect(view.commands).toEqual([]);
+  await act(async () => { expect(await view.session.saveConfig(next)).toEqual({ ok: true, rejected: [] }); });
+  expect(view.session.config).toEqual(next);
+  expect(view.commands).toEqual([1, 2]);
+  expect(view.session.pendingUsbFields).toEqual([]);
+  expect(view.draft.dirty).toBe(false);
+  await view.unmount();
+});
+
 test("a failed flash write leaves config edits available for retry", async () => {
   const view = await mount();
   const send = view.backend.setFeature;

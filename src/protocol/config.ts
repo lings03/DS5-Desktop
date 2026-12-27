@@ -1,6 +1,6 @@
 export const CONFIG_BODY_VERSION = 5;
-/** Config_body through the touchpad mouse modifier, including presence markers. */
-export const CONFIG_BODY_SIZE = 41;
+/** Config_body through the built-in speaker scale, including presence markers. */
+export const CONFIG_BODY_SIZE = 43;
 /**
  * Layout before `sleep_on_dock` and the touchpad mouse, still version 5.
  * Firmware that predates a field copies only the bytes it knows on SET and
@@ -44,6 +44,8 @@ export interface ConfigBody {
   speakerVolume: number;
   headsetVolume: number;
   speakerGain: number;
+  /** PCM amplitude in percent. null means the firmware does not advertise this control. */
+  speakerScale: number | null;
   inactiveTime: number;
   disablePicoLed: boolean;
   pollingRateMode: PollingRateMode;
@@ -85,6 +87,7 @@ export const DEFAULT_CONFIG: ConfigBody = {
   speakerVolume: 100,
   headsetVolume: 100,
   speakerGain: 2,
+  speakerScale: 100,
   inactiveTime: 30,
   disablePicoLed: false,
   pollingRateMode: 1,
@@ -222,6 +225,10 @@ export function encodeConfigBody(config: ConfigBody): Uint8Array<ArrayBuffer> {
   view.setUint8(38, 1);
   view.setUint8(39, config.touchpadMouseToggleButton);
   view.setUint8(40, 1);
+  if (config.speakerScale !== null) {
+    view.setUint8(41, config.speakerScale);
+    view.setUint8(42, 1); // explicit scale, including mute
+  }
   return bytes;
 }
 
@@ -247,6 +254,10 @@ export function validateConfig(config: ConfigBody): ConfigValidationIssue[] {
 
   if (!Number.isInteger(config.speakerGain) || config.speakerGain < 0 || config.speakerGain > 7) {
     issues.push({ field: "speakerGain" });
+  }
+  if (config.speakerScale !== null &&
+      (!Number.isInteger(config.speakerScale) || config.speakerScale < 0 || config.speakerScale > 100)) {
+    issues.push({ field: "speakerScale" });
   }
 
   if (!Number.isInteger(config.inactiveTime) || config.inactiveTime < 0 || config.inactiveTime > 60) {
@@ -332,6 +343,7 @@ export function normalizeConfig(config: ConfigBody): ConfigBody {
     speakerVolume: clampInteger(config.speakerVolume, 0, 127),
     headsetVolume: clampInteger(config.headsetVolume, 0, 127),
     speakerGain: clampInteger(config.speakerGain, 0, 7),
+    speakerScale: config.speakerScale === null ? null : clampInteger(config.speakerScale, 0, 100),
     inactiveTime: clampInteger(config.inactiveTime, 0, 60),
     disablePicoLed: Boolean(config.disablePicoLed),
     pollingRateMode: clampInteger(config.pollingRateMode, 0, 3) as PollingRateMode,
@@ -400,6 +412,7 @@ export function configsEqual(left: ConfigBody | null, right: ConfigBody | null):
     left.speakerVolume === right.speakerVolume &&
     left.headsetVolume === right.headsetVolume &&
     left.speakerGain === right.speakerGain &&
+    left.speakerScale === right.speakerScale &&
     left.inactiveTime === right.inactiveTime &&
     left.disablePicoLed === right.disablePicoLed &&
     left.pollingRateMode === right.pollingRateMode &&
@@ -468,6 +481,7 @@ function decodeAt(bytes: Uint8Array, offset: number): DecodedConfigCandidate | n
       speakerVolume: view.getUint8(5),
       headsetVolume: view.getUint8(6),
       speakerGain: view.getUint8(7),
+      speakerScale: available >= 43 && view.getUint8(42) === 1 ? view.getUint8(41) : null,
       inactiveTime: view.getUint8(8),
       disablePicoLed: view.getUint8(9) === 1,
       pollingRateMode: view.getUint8(10) as PollingRateMode,

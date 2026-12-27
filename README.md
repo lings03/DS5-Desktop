@@ -45,6 +45,15 @@ Desktop prompts for an update if the firmware cannot report pairings.
 Changes take effect on confirmation. The dongle may disappear from the PC after a disconnect. To pair again,
 press BOOTSEL once with no controller connected, then hold Create + PS until the light bar flashes.
 
+### Lowering the built-in speaker volume
+
+Go to **Dongle → Audio → Built-in speaker volume** and choose **Apply & save**. The default 100% keeps the original
+level and 0% mutes the speaker. Try 30% if a game sets the controller volume to maximum. The setting is saved on the
+dongle, applies across games and needs no USB reconnect. It leaves headphones, haptics, microphone and Windows volume alone.
+
+**Speaker boost** controls the controller's additional amplification. Auto lets the game set the boost.
+Older firmware (including `v0.8.1-lings.20`) and haptics-only builds show this volume control as unsupported.
+
 ### Updating the dongle and Desktop
 
 - In **Firmware update**, review the connected version, source and board. Choose the fork or upstream and confirm the target. Switching can reset settings. Game profiles require the fork.
