@@ -22,6 +22,12 @@ UI also runs as a web page over WebHID.
   command checks the verified USB session and current Bluetooth address, sends `0xF6` function `0x06`
   and verifies the generation and saved list. Raw `set_feature` rejects this function. Disconnecting may
   hide the USB device until a controller connects again. See the firmware's `docs/runtime-profile.md`.
+  Desktop remembers the physical model, factory finish code, optional nickname and color override
+  by Bluetooth address on this PC. The active device is learned even outside the Controllers page.
+  The verified native HID worker makes one fixed system-information query per eligible connection
+  (`0x80` payload `01 13`, result `0x81`). It checks the address again and keeps only characters 5–6
+  of the serial number. The webview cannot send test commands. Unknown finishes, emulation and
+  replacement shells can be handled with a manual color or name.
 
 Safety properties of the device backend (`src-tauri/src/device`, `src-tauri/src/profiles`):
 

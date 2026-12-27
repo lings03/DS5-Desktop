@@ -111,7 +111,7 @@ function ConnectedOverview() {
           <div className="hero-titles">
             <p className="eyebrow">{t("overview.connectedController")}</p>
             <h1 id="overview-model" tabIndex={-1} data-page-title>
-              {t(modelKey(identity.real))}
+              {device.controllerNames.activeName ?? t(modelKey(identity.real))}
             </h1>
             {identity.emulated ? (
               <p className="hero-identity">

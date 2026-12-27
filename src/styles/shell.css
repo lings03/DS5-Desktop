@@ -254,6 +254,10 @@
   white-space: nowrap;
 }
 
+.status-card-head .status-card-title {
+  display: block;
+}
+
 .status-card-sub {
   color: var(--text-2);
   font-size: var(--text-xs);

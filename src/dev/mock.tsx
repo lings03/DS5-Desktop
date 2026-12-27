@@ -71,7 +71,8 @@ export class MockController {
   private desktopStatus() {
     const status = this.scenario.status;
     if (!status?.link) return status;
-    return { ...status, pairings: { capacity: 4, active: this.active, saved: this.saved, busy: false } };
+    const colorCode = status.link.emulated ? undefined : status.link.realEdge ? "00" : "14";
+    return { ...status, pairings: { capacity: 4, active: this.active, saved: this.saved, busy: false, colorCode } };
   }
 
   private managePairing: ManagePairing = async (action, address) => {

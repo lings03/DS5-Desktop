@@ -62,6 +62,7 @@ export function SidebarStatus({ onOpen }: { onOpen: () => void }) {
     );
   }
 
+  const name = device.controllerNames.activeName ?? t(modelKey(identity.real));
   const battery = status?.battery ?? null;
   const tone = batteryTone(battery);
   const percentText = battery && !battery.error ? `${battery.percent}%` : "—";
@@ -79,7 +80,7 @@ export function SidebarStatus({ onOpen }: { onOpen: () => void }) {
       className="status-card is-button"
       onClick={onOpen}
       aria-label={[
-        t(modelKey(identity.real)),
+        name,
         battery ? `${t("battery.label")} ${percentText}` : null,
         batteryState,
         active ? t("status.profile", { name: active }) : null,
@@ -88,7 +89,7 @@ export function SidebarStatus({ onOpen }: { onOpen: () => void }) {
         .join(", ")}
     >
       <span className="status-card-head">
-        <span className="status-card-title">{t(modelKey(identity.real))}</span>
+        <span className="status-card-title" title={name}>{name}</span>
         {identity.emulated ? (
           <span className="mini-badge" title={t("identity.presentedAs", { model: t(modelKey(identity.presented)) })}>
             {t("identity.emulatedShort")}

@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { beforeEach, expect, test } from "bun:test";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { I18nextProvider } from "react-i18next";
@@ -16,6 +16,7 @@ import { decodeDongleStatus, type DonglePairings } from "../src/protocol/status"
 import { testI18n, useDom } from "./setup/dom";
 
 useDom();
+beforeEach(() => localStorage.clear());
 
 const live = [1, 2, 3, 4, 5, 6];
 const offline = [10, 11, 12, 13, 14, 15];
@@ -70,7 +71,9 @@ async function mount(shell: DeviceSource["shell"] = "desktop") {
   });
   return {
     container, sent, click,
-    update: (pairings: DonglePairings | null) => act(() => handlers.status({ ...status, pairings })),
+    update: (pairings: DonglePairings | null, realEdge = true) => act(() => handlers.status({
+      ...status, pairings, link: { ...status.link!, realEdge, emulated: realEdge },
+    })),
     detach: () => act(() => handlers.detach(false)),
     unmount() { act(() => root.unmount()); container.remove(); },
   };
@@ -85,7 +88,8 @@ test("Desktop lists actual saved addresses, puts the physical model first and re
   expect(rows[0].textContent).toContain("DualSense Edge");
   expect(rows[0].textContent).toContain("01:02:03:04:05:06");
   expect(rows[1].textContent).toContain("0A:0B:0C:0D:0E:0F");
-  expect(rows[1].querySelectorAll("button")).toHaveLength(1);
+  expect(rows[1].querySelectorAll(".pairing-actions button")).toHaveLength(1);
+  expect(rows[1].querySelector(".pairing-edit")).toBeTruthy();
   await view.click("删除配对");
   expect(container.querySelector("dialog")?.textContent).toContain("0A:0B:0C:0D:0E:0F");
   await view.click("取消", "dialog button");
@@ -96,6 +100,58 @@ test("Desktop lists actual saved addresses, puts the physical model first and re
   view.update({ ...list, saved: [live] });
   expect(container.querySelector(".pairing-capacity")?.textContent).toBe("1 / 4");
   expect(container.textContent).not.toContain("0A:0B:0C:0D:0E:0F");
+  view.unmount();
+});
+
+test("the physical model and factory finish survive a controller change and a Desktop restart", async () => {
+  const view = await mount();
+  const titles = (root: HTMLElement) =>
+    [...root.querySelectorAll(".setting-row-label")].map((node) => node.textContent);
+  expect(titles(view.container)).toEqual(["DualSense Edge", "无线手柄"]);
+  view.update({ ...list, colorCode: "00" });
+  expect(view.container.querySelector(".status-card-title")?.textContent).toBe("DualSense Edge 白色");
+  view.update({ ...list, active: offline, colorCode: "14" }, false);
+  expect(titles(view.container)).toEqual(["DualSense 5 绿色", "DualSense Edge 白色"]);
+  view.update({ ...list, active: offline }, false);
+  expect(titles(view.container)[0]).toBe("DualSense 5 绿色");
+  view.unmount();
+  const next = await mount();
+  expect(titles(next.container)).toEqual(["DualSense Edge 白色", "DualSense 5 绿色"]);
+  next.unmount();
+});
+
+test("offline nicknames and manual colors stay local, follow the address and can be reset", async () => {
+  const view = await mount();
+  const { container } = view;
+  const edit = (index: number) => act(() => container.querySelectorAll<HTMLButtonElement>(".pairing-edit")[index].click());
+  const save = () => act(() => {
+    container.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+  });
+  edit(1);
+  const name = container.querySelector<HTMLInputElement>("dialog input")!;
+  const color = container.querySelector<HTMLSelectElement>("dialog select")!;
+  act(() => {
+    name.value = "  客厅  ";
+    name.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    color.value = "green";
+    color.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  save();
+  expect(container.querySelector("dialog")).toBeNull();
+  expect(container.querySelectorAll(".setting-row-label")[1].textContent).toBe("客厅");
+  view.update({ ...list, active: offline, colorCode: "01" }, false);
+  expect(container.querySelector(".status-card-title")?.textContent).toBe("客厅");
+  expect(container.querySelector(".setting-row-description")?.textContent).toContain("DualSense 5 绿色");
+  edit(0);
+  await view.click("恢复默认", "dialog button");
+  await view.click("取消", "dialog button");
+  expect(container.querySelector(".setting-row-label")?.textContent).toBe("客厅");
+  edit(0);
+  expect(container.querySelector<HTMLInputElement>("dialog input")!.value).toBe("客厅");
+  await view.click("恢复默认", "dialog button");
+  save();
+  expect(container.querySelector(".setting-row-label")?.textContent).toBe("DualSense 5 黑色");
+  expect(view.sent).toEqual([]);
   view.unmount();
 });
 

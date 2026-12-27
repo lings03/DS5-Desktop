@@ -11,6 +11,7 @@ import type { ControllerButtonListener, ControllerInput } from "@/editors/contro
 import { configAdapter } from "@/staged/adapters";
 import { errorMessage, isPickerCancel } from "./errors";
 import { resolveIdentity, type ControllerIdentity } from "./identity";
+import { useControllerNames } from "./controllerNames";
 import type { DeviceSource } from "./sources";
 import { pendingUsbFields, type UsbReconnectField } from "./usbReconnect";
 
@@ -41,6 +42,7 @@ export interface DeviceSession {
   connected: boolean;
   productId: number | null;
   identity: ControllerIdentity | null;
+  controllerNames: ReturnType<typeof useControllerNames>;
   status: DongleStatus | null;
   firmwareVersion: string | null;
   /** Values stored on the dongle; null until read. */
@@ -454,6 +456,7 @@ export function useDeviceSession(source: DeviceSource, overlayRemap: readonly nu
     [client, status],
   );
   const pending = useMemo(() => pendingUsbFields(enumeratedConfig, config), [config, enumeratedConfig]);
+  const controllerNames = useControllerNames(status?.pairings, identity);
 
   return {
     shell: source.shell,
@@ -461,6 +464,7 @@ export function useDeviceSession(source: DeviceSource, overlayRemap: readonly nu
     connected: phase === "loading" || phase === "ready",
     productId: client?.transport.productId ?? null,
     identity,
+    controllerNames,
     status,
     firmwareVersion,
     config,
