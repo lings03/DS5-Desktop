@@ -237,6 +237,9 @@ pub type Address = [u8; 6];
 pub struct Pairings {
     pub capacity: u8,
     pub active: Option<Address>,
+    // Derived by the Desktop worker, not part of the dongle's 0xF9 report.
+    #[serde(rename = "colorCode", skip_serializing_if = "Option::is_none")]
+    pub color_code: Option<String>,
     pub saved: Vec<Address>,
     pub busy: bool,
     #[serde(skip)]
@@ -271,7 +274,7 @@ impl Pairings {
             }
             saved.push(address);
         }
-        Some(Self { capacity, active: connected.then_some(active), saved, generation: ext[34], busy: ext[35] != 0 })
+        Some(Self { capacity, active: connected.then_some(active), color_code: None, saved, generation: ext[34], busy: ext[35] != 0 })
     }
 
     pub fn command(&self, action: PairingAction, address: Address) -> Option<[u8; 13]> {
@@ -298,6 +301,31 @@ impl Pairings {
             && self.busy == (action != PairingAction::Remove)
             && self.saved.contains(&address) == (action == PairingAction::Disconnect && previous.saved.contains(&address))
     }
+}
+
+/// The native firmware deliberately drops test-channel requests while emulating another model.
+pub fn color_target(status: &DongleStatus) -> Option<Address> {
+    let link = status.link?;
+    let pairings = status.pairings.as_ref()?;
+    if !link.controller_connected || link.emulated || link.real_edge != link.presented_edge || pairings.busy {
+        return None;
+    }
+    pairings.active
+}
+
+/// SYSTEM / READ_SERIAL_NUMBER, also used by DualShock Tools and DualSense Tester.
+/// Only the two factory finish characters (positions 5 and 6) leave this parser.
+pub const READ_SERIAL_NUMBER: [u8; 2] = [0x01, 0x13];
+
+pub fn parse_color_code(payload: &[u8]) -> Option<String> {
+    if payload.get(..2)? != READ_SERIAL_NUMBER || payload.get(2) != Some(&2) {
+        return None;
+    }
+    let serial = payload.get(3..20)?;
+    if !serial.iter().all(u8::is_ascii_alphanumeric) || serial.iter().all(|&c| c == serial[0]) {
+        return None;
+    }
+    Some(std::str::from_utf8(&serial[4..6]).ok()?.to_ascii_uppercase())
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -637,6 +665,44 @@ mod tests {
         assert_eq!(verify_dongle(&version("0.8.1"), &[5; 10]), Err(VerifyError::ConfigTooShort(10)));
         assert_eq!(verify_dongle(&version("0.8.1"), &config_body(0)), Err(VerifyError::ConfigVersion(0)));
         assert_eq!(verify_dongle(&version("0.8.1"), &config_body(0xFF)), Err(VerifyError::ConfigVersion(0xFF)));
+    }
+
+    #[test]
+    fn factory_color_is_two_characters_from_a_complete_serial_response_only() {
+        let mut response = [0u8; 63];
+        response[..3].copy_from_slice(&[1, 19, 2]);
+        assert_eq!(parse_color_code(&response), None);
+        response[3..20].copy_from_slice(b"A12314ABCDE123456");
+        assert_eq!(parse_color_code(&response).as_deref(), Some("14"));
+        response[7..9].copy_from_slice(b"00");
+        assert_eq!(parse_color_code(&response).as_deref(), Some("00"));
+        response[7..9].copy_from_slice(b"Z3");
+        assert_eq!(parse_color_code(&response).as_deref(), Some("Z3"));
+        assert_eq!(parse_color_code(&response[..19]), None);
+        response[2] = 1;
+        assert_eq!(parse_color_code(&response), None);
+        response[..3].copy_from_slice(&[1, 17, 2]);
+        assert_eq!(parse_color_code(&response), None);
+        assert!(check_webview_get(0x81).is_err());
+        assert!(check_webview_set(0x80, &READ_SERIAL_NUMBER).is_err());
+    }
+
+    #[test]
+    fn color_probe_requires_a_native_connected_and_idle_pairing() {
+        let mut payload = [0u8; 63];
+        payload[2..4].copy_from_slice(&[1, 7]);
+        payload[16..20].copy_from_slice(&[b'P', 1, 4, 0]);
+        payload[20..26].copy_from_slice(&[1, 2, 3, 4, 5, 6]);
+        let target = |data: &[u8]| color_target(&parse_extended_status(data).unwrap());
+        assert_eq!(target(&payload), Some([1, 2, 3, 4, 5, 6]));
+        assert!(target(&payload[..16]).is_none());
+        payload[51] = 1;
+        assert!(target(&payload).is_none());
+        payload[51] = 0;
+        for flags in [0, 3, 5, 11, 13] {
+            payload[3] = flags;
+            assert!(target(&payload).is_none());
+        }
     }
 
     #[test]

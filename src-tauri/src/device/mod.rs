@@ -213,6 +213,26 @@ struct Connection {
     last_forwarded: Option<CaptureState>,
     last_forward_at: Instant,
     expect_reenumeration_until: Option<Instant>,
+    // One optional query per native Bluetooth connection, including failed attempts.
+    color_probe: Option<(protocol::Address, Option<String>)>,
+}
+
+impl Connection {
+    fn add_color(&mut self, status: &mut DongleStatus) {
+        let Some(address) = protocol::color_target(status) else {
+            self.color_probe = None;
+            return;
+        };
+        if self.color_probe.as_ref().map(|p| p.0) != Some(address) {
+            if self.input_until.is_some() || self.expect_reenumeration_until.is_some_and(|t| t > Instant::now()) {
+                return;
+            }
+            self.color_probe = Some((address, self.dongle.read_color_code(status)));
+        }
+        if let (Some(list), Some((_, code))) = (&mut status.pairings, &self.color_probe) {
+            list.color_code.clone_from(code);
+        }
+    }
 }
 
 struct Worker {
@@ -363,6 +383,7 @@ impl Worker {
             last_forwarded: None,
             last_forward_at: now,
             expect_reenumeration_until: None,
+            color_probe: None,
         }
     }
 
@@ -407,7 +428,8 @@ impl Worker {
 
             if Instant::now() >= connection.next_status {
                 match connection.dongle.read_status() {
-                    Ok(status) => {
+                    Ok(mut status) => {
+                        connection.add_color(&mut status);
                         self.update_status(&status);
                         (self.emit)(DeviceEvent::Status(status));
                     }

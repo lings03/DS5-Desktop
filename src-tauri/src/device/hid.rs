@@ -169,6 +169,28 @@ impl VerifiedDongle {
         Ok(status)
     }
 
+    /// Fixed read-only diagnostic. Never forward a caller-supplied test command or
+    /// expose the serial to the webview. Other programs can also use the channel.
+    pub fn read_color_code(&self, status: &DongleStatus) -> Option<String> {
+        let target = protocol::color_target(status)?;
+        self.set_feature(0x80, &protocol::READ_SERIAL_NUMBER).ok()?;
+        for attempt in 0..3 {
+            let data = get_feature_payload(&self.device, 0x81).ok()?;
+            if data.get(..2)? != protocol::READ_SERIAL_NUMBER {
+                return None;
+            }
+            if let Some(code) = protocol::parse_color_code(&data) {
+                let current = self.read_status().ok()?;
+                return (protocol::color_target(&current) == Some(target)).then_some(code);
+            }
+            if !matches!(data.get(2), Some(0 | 1)) || attempt == 2 {
+                break;
+            }
+            thread::sleep(Duration::from_millis(10));
+        }
+        None
+    }
+
     /// Re-read the capability on this exact handle before sending the tagged command.
     pub fn reboot_bootsel(&self, board: u8) -> Result<(), HidError> {
         let status = get_feature_payload(&self.device, REPORT_STATUS)?;
@@ -223,4 +245,20 @@ fn get_feature_payload(device: &HidDevice, report_id: u8) -> Result<Vec<u8>, Hid
     let len = device.get_feature_report(&mut buffer)?.min(FEATURE_REPORT_LEN);
     // hidapi returns the report id in byte 0, followed by the payload.
     Ok(if len > 1 { buffer[1..len].to_vec() } else { Vec::new() })
+}
+
+#[test]
+#[ignore = "reads the factory color code on one connected, verified native dongle"]
+fn live_controller_color() {
+    let api = HidApi::new().unwrap();
+    let mut dongles = api.device_list().filter_map(|info| {
+        UnverifiedDevice::open(&api, info).ok()?.verify().ok()
+    });
+    let dongle = dongles.next().expect("no verified dongle");
+    assert!(dongles.next().is_none(), "more than one dongle");
+    let status = dongle.read_status().unwrap();
+    let link = status.link.unwrap();
+    println!("connected={} edge={} emulated={}", link.controller_connected, link.real_edge, link.emulated);
+    let code = dongle.read_color_code(&status).expect("no matching serial response");
+    println!("factory color code={code}");
 }

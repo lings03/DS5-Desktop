@@ -20,6 +20,8 @@ export interface DongleStatus {
 export interface DonglePairings {
   capacity: number;
   active: number[] | null;
+  /** Factory finish of the active controller only. Never a serial number. */
+  colorCode?: string | null;
   saved: number[][];
   busy: boolean;
 }
