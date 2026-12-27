@@ -830,6 +830,12 @@ export const fr = {
     unsaved: "Enregistrez ou annulez vos modifications avant la mise à jour.",
     busy: "Attendez la fin de l’opération en cours avant la mise à jour.",
     notes: {
+      desktop: "Nouveautés de Desktop",
+      history: "Historique des mises à jour",
+      upgraded: "Mise à jour de la v{{from}} vers la v{{to}}",
+      current: "Mise à jour vers la v{{to}}",
+      done: "Compris",
+      full: "Historique complet",
       firmware: "Nouveautés du micrologiciel",
       details: "Détails",
       loading: "Chargement des nouveautés…",

@@ -1,4 +1,5 @@
 use std::fs;
+use std::path::Path;
 use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -13,6 +14,7 @@ use crate::shell::{Shell, MAIN_WINDOW};
 
 const EVENT: &str = "ds5://desktop-update";
 const CACHE: &str = "desktop-update.json";
+const SEEN_VERSION: &str = "desktop-version.txt";
 const DAY_MS: u64 = 86_400_000;
 const MAX_EXE: u64 = 64 * 1024 * 1024;
 
@@ -38,6 +40,13 @@ pub struct Status {
     available: bool,
     phase: Phase,
     error: Option<String>,
+    upgrade: Option<Upgrade>,
+}
+
+#[derive(Clone, Serialize)]
+struct Upgrade {
+    from: Option<String>,
+    to: String,
 }
 
 #[derive(Copy, Clone, PartialEq, Eq, Default, Serialize)]
@@ -66,6 +75,38 @@ fn stable(version: &str) -> Option<Version> {
 
 fn newer(latest: &str, current: &str) -> bool {
     matches!((stable(latest), stable(current)), (Some(a), Some(b)) if a > b)
+}
+
+fn remember_version(dir: &Path, current: &str) {
+    if let Err(e) = fs::create_dir_all(dir).and_then(|_| fs::write(dir.join(SEEN_VERSION), current)) {
+        log::warn!("could not save the acknowledged Desktop version: {e}");
+    }
+}
+
+// Run only at startup. A check or a downloaded installer is not an upgrade.
+// A tray restart can be followed by another upgrade before the window opens.
+fn pending_upgrade(dir: &Path, current: &str, saved: Option<&Check>) -> Option<Upgrade> {
+    let previous = fs::read_to_string(dir.join(SEEN_VERSION)).ok().and_then(|v| stable(v.trim()));
+    if let Some(previous) = previous {
+        let from = previous.to_string();
+        return newer(current, &from).then(|| Upgrade { from: Some(from), to: current.into() });
+    }
+    // A pre-1.2.2 portable updater recorded the destination but not the old
+    // version. Show just this release rather than guessing a starting version.
+    if saved.is_some_and(|c| c.last_checked.is_some() && c.latest.as_deref() == Some(current)) {
+        return Some(Upgrade { from: None, to: current.into() });
+    }
+    remember_version(dir, current);
+    None
+}
+
+#[tauri::command]
+pub fn acknowledge_desktop_update(app: AppHandle) {
+    let updates = app.state::<Updates>();
+    let pending = updates.desktop.lock().unwrap().upgrade.take();
+    if let (Some(upgrade), Ok(dir)) = (pending, app.path().app_config_dir()) {
+        remember_version(&dir, &upgrade.to);
+    }
 }
 
 fn publish(app: &AppHandle, phase: Phase, error: Option<String>, check: Option<Check>) -> Status {
@@ -278,6 +319,12 @@ pub fn start(app: AppHandle) {
         .ok()
         .and_then(|dir| fs::read(dir.join(CACHE)).ok())
         .and_then(|bytes| serde_json::from_slice(&bytes).ok());
+    if !cfg!(debug_assertions) {
+        if let Ok(dir) = app.path().app_config_dir() {
+            let upgrade = pending_upgrade(&dir, env!("CARGO_PKG_VERSION"), saved.as_ref());
+            app.state::<Updates>().desktop.lock().unwrap().upgrade = upgrade;
+        }
+    }
     publish(&app, Phase::Idle, None, saved);
     let spawned = thread::Builder::new().name("ds5-updates".into()).spawn(move || {
         // Tray mode can suspend the webview, so it must not own this timer.
@@ -330,6 +377,32 @@ fn tick(app: &AppHandle) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn notes_wait_for_an_upgrade_and_remain_pending_until_acknowledged() {
+        let dir = tempfile::tempdir().unwrap();
+        let dir = dir.path();
+        let available = Check { latest: Some("1.2.2".into()), last_checked: Some(100) };
+        assert!(pending_upgrade(dir, "1.1.1", None).is_none());
+        assert!(pending_upgrade(dir, "1.1.1", Some(&available)).is_none());
+        assert_eq!(pending_upgrade(dir, "1.2.1", None).unwrap().from.as_deref(), Some("1.1.1"));
+        let pending = pending_upgrade(dir, "1.2.2", Some(&available)).unwrap();
+        assert_eq!(pending.from.as_deref(), Some("1.1.1"));
+        assert_eq!(pending.to, "1.2.2");
+        remember_version(dir, &pending.to);
+        assert!(pending_upgrade(dir, "1.2.2", Some(&available)).is_none());
+        assert!(pending_upgrade(dir, "1.2.0", None).is_none());
+    }
+
+    #[test]
+    fn legacy_portable_update_only_promises_the_current_version() {
+        let dir = tempfile::tempdir().unwrap();
+        let check = Check { latest: Some("1.2.2".into()), last_checked: Some(100) };
+        let upgrade = pending_upgrade(dir.path(), "1.2.2", Some(&check)).unwrap();
+        assert!(upgrade.from.is_none());
+        remember_version(dir.path(), &upgrade.to);
+        assert!(pending_upgrade(dir.path(), "1.2.2", Some(&check)).is_none());
+    }
 
     #[cfg(windows)]
     #[test]

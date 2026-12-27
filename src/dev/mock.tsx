@@ -210,8 +210,11 @@ function mockSettingsBackend(): DesktopSettingsBackend & { shared: SharedSetting
 function mockUpdates(controller: MockController): UpdatesBackend {
   const noEvents = () => () => {};
   const unavailable = async () => { throw "unavailable"; };
+  const from = new URLSearchParams(window.location.search).get("updatedFrom");
+  let upgrade = from && __APP_VERSION__ ? { from, to: __APP_VERSION__ } : null;
   return {
-    desktopStatus: async () => ({ latest: null, available: false, phase: "idle", lastChecked: null, error: null }),
+    desktopStatus: async () => ({ latest: null, available: false, phase: "idle", lastChecked: null, error: null, upgrade }),
+    acknowledgeDesktop: async () => { upgrade = null; },
     checkDesktop: async () => ({ latest: "2.0.0", available: true, phase: "idle", lastChecked: Date.now(), error: null }),
     downloadDesktop: async (version) => ({ latest: version, available: true, phase: "ready", lastChecked: Date.now(), error: null }),
     installDesktop: unavailable,

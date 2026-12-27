@@ -118,20 +118,28 @@ jobs:
           ls -l release-assets
           test -f "release-assets/DS5-Dongle_${VERSION}_x64-setup.exe"
 
-          subject="$(git log -1 --format=%s "$GITHUB_SHA")"
-          short="${GITHUB_SHA::7}"
+          notes() {
+            awk -v heading="## $VERSION" '/^## / { show = ($0 == heading); next } show' "docs/updates/$1.md"
+          }
+          english="$(notes en)"
+          chinese="$(notes zh)"
+          repo="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          history="$repo/blob/$GITHUB_SHA/docs/updates"
+          downloads="$repo/releases/download/latest"
           {
-            echo "Automatic build of \`${GITHUB_REF_NAME}\` at [\`${short}\`](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}): ${subject}"
+            echo "## DS5 Desktop $VERSION · What's new"
+            printf '%s\n\n' "$english"
+            echo "Supports DS5 Dongle firmware through \`$FIRMWARE\`."
             echo
-            echo "DS5 Desktop \`${VERSION}\` supports DS5 Dongle firmware through \`${FIRMWARE}\`."
-            echo "This release is replaced by every successful build, so it always matches the tip of the branch."
+            echo '---'
             echo
-            echo "| File | |"
-            echo "| --- | --- |"
-            echo "| \`DS5-Dongle_${VERSION}_x64-setup.exe\` | Installer for Windows 10 / 11 (64-bit) |"
-            echo "| \`DS5-Dongle_${VERSION}_x64-portable.exe\` | The app without an installer |"
+            echo "## DS5 Desktop $VERSION · 更新内容"
+            printf '%s\n\n' "$chinese"
+            echo "适配 DS5 Dongle 固件至 \`$FIRMWARE\`。"
             echo
-            echo "The per-game features need the firmware from [lings03/DS5-Dongle](${GITHUB_SERVER_URL}/lings03/DS5-Dongle/releases/latest)."
+            echo "[Windows x64 installer / 安装版]($downloads/DS5-Dongle_${VERSION}_x64-setup.exe) · [Portable / 便携版]($downloads/DS5-Dongle_${VERSION}_x64-portable.exe) · [Firmware / 固件]($GITHUB_SERVER_URL/lings03/DS5-Dongle/releases/latest)"
+            echo
+            echo "History / 更新历史 · [English]($history/en.md) · [简体中文]($history/zh.md) · [Français]($history/fr.md) · [Русский]($history/ru.md) · [Source / 源码]($repo/commit/$GITHUB_SHA)"
           } > notes.md
 
           # One release only: drop the previous one together with its tag, then

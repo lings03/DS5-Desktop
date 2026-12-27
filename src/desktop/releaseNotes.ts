@@ -33,7 +33,7 @@ export function olderBuild(candidate: string, installed: string) {
 }
 
 /** Only headings and short labelled bullets are displayed. No HTML or remote links. */
-export function changesSince(markdown: string, target: string, previous: string | null): ReleaseNotes[] {
+export function changesSince(markdown: string, target: string | null, previous: string | null): ReleaseNotes[] {
   const entries: ReleaseNotes[] = [];
   let entry: ReleaseNotes | undefined;
   for (const line of markdown.split(/\r?\n/)) {
@@ -46,6 +46,7 @@ export function changesSince(markdown: string, target: string, previous: string 
     const item = /^- \*\*([^*]{1,32})\*\* (.{1,500})$/.exec(line);
     if (item && entry && entry.items.length < 8) entry.items.push({ label: item[1], text: item[2] });
   }
+  if (target === null) return entries.filter(({ items }) => items.length).slice(0, 5);
   const current = entries.find(({ version }) => version === target);
   if (!current?.items.length) return [];
   // Already current, unknown starting version, switching source or rolling back.

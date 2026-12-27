@@ -4,6 +4,7 @@ import { Button } from "@/ui/Button";
 import { Dialog } from "@/ui/Dialog";
 import { Spinner } from "@/ui/Spinner";
 import { toast } from "@/ui/toast";
+import { DesktopNotesDialog } from "./DesktopNotesDialog";
 import { flashing, updateErrorKey, type DesktopUpdate, type FirmwareInstall, type FirmwareProgress, type UpdatesBackend } from "./updatesApi";
 
 export interface UpdatesState {
@@ -12,6 +13,7 @@ export interface UpdatesState {
   firmware: FirmwareProgress | null;
   blocked: "unsaved" | "busy" | null;
   dismissFirmwareResult(): void;
+  showHistory(): void;
   checkDesktop(): Promise<void>;
   downloadDesktop(version: string): Promise<void>;
   installDesktop(version: string): Promise<void>;
@@ -34,6 +36,8 @@ export function UpdatesProvider({ backend, blocked, children }: {
   const [desktop, setDesktop] = useState<DesktopUpdate | null>(null);
   const [firmware, setFirmware] = useState<FirmwareProgress | null>(null);
   const [autoReboot, setAutoReboot] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [acknowledged, setAcknowledged] = useState(false);
   useEffect(() => {
     if (!backend) return;
     let active = true;
@@ -60,6 +64,7 @@ export function UpdatesProvider({ backend, blocked, children }: {
   };
   const state: UpdatesState = {
     backend, desktop, firmware, blocked,
+    showHistory: () => setHistoryOpen(true),
     dismissFirmwareResult() {
       if (!flashing(firmware)) setFirmware({ phase: "idle", error: null });
     },
@@ -90,10 +95,23 @@ export function UpdatesProvider({ backend, blocked, children }: {
   };
 
   const cancel = () => void backend.cancelFirmware().catch((cause) => toast.error(t(updateErrorKey(cause))));
+  const upgrade = acknowledged ? null : desktop?.upgrade ?? null;
 
   return (
     <UpdatesContext.Provider value={state}>
       {children}
+      {(historyOpen || upgrade) && !flashing(firmware) && (
+        <DesktopNotesDialog
+          upgrade={upgrade}
+          onClose={() => {
+            setHistoryOpen(false);
+            if (upgrade) {
+              setAcknowledged(true);
+              void backend.acknowledgeDesktop().catch(() => undefined);
+            }
+          }}
+        />
+      )}
       {firmware && flashing(firmware) && (
         <Dialog
           title={t("updates.firmware.title")}

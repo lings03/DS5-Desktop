@@ -545,6 +545,21 @@
   margin-top: 1px;
 }
 
+.desktop-notes-dialog .dialog-panel {
+  max-height: calc(100vh - 52px);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.desktop-notes-dialog .dialog-body {
+  overflow-y: auto;
+  padding-right: var(--space-2);
+}
+
+.desktop-notes-dialog .dialog-actions {
+  align-items: center;
+  justify-content: space-between;
+}
+
 /* Long labels (fr, ru) need the full width at the minimum window size. */
 @media (max-width: 1040px) {
   .quick-actions {

@@ -799,6 +799,12 @@ export const zh = {
     unsaved: "请先保存或放弃未保存的修改。",
     busy: "请等当前操作完成后再更新。",
     notes: {
+      desktop: "Desktop 更新简介",
+      history: "更新历史",
+      upgraded: "已从 v{{from}} 更新至 v{{to}}",
+      current: "已更新至 v{{to}}",
+      done: "知道了",
+      full: "完整记录",
       firmware: "固件更新简介",
       details: "详情",
       loading: "正在读取更新简介…",

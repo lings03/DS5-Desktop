@@ -139,6 +139,7 @@ pub fn run() {
             commands::list_running_apps,
             commands::pick_executable,
             updates::desktop::desktop_update_status,
+            updates::desktop::acknowledge_desktop_update,
             updates::desktop::check_desktop_update,
             updates::desktop::download_desktop_update,
             updates::desktop::install_desktop_update,

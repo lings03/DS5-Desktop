@@ -1,4 +1,4 @@
-import { Download, RefreshCw } from "lucide-react";
+import { Download, History, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { UpdatesState } from "@/desktop/Updates";
 import { updateErrorKey } from "@/desktop/updatesApi";
@@ -26,7 +26,13 @@ export function DesktopUpdates({ updates, desktop }: { updates: UpdatesState; de
   const automatic = settings?.updateChecks === true;
 
   return (
-    <Group title={t("updates.desktop.title")} icon={RefreshCw} flush id="settings-updates">
+    <Group
+      title={t("updates.desktop.title")}
+      icon={RefreshCw}
+      flush
+      id="settings-updates"
+      actions={<Button icon={History} size="sm" variant="subtle" onClick={updates.showHistory}>{t("updates.notes.history")}</Button>}
+    >
       <SettingRow
         label={t("updates.desktop.current", { version: currentVersion })}
         description={checkedAt ? t("updates.desktop.checked", { time: checkedAt }) : t("updates.desktop.manual")}

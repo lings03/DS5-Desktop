@@ -25,10 +25,12 @@ async function mount(render: (state: UpdatesState) => ReactNode, blocked: Update
   const installs: FirmwareInstall[] = [];
   const downloads: string[] = [];
   const restarts: string[] = [];
+  let acknowledgements = 0;
   let emitDesktop: (status: DesktopUpdate) => void;
   let emit: (p: FirmwareProgress) => void;
   const backend: UpdatesBackend = {
     subscribeDesktop: (fn) => { emitDesktop = fn; return () => {}; },
+    acknowledgeDesktop: async () => { acknowledgements++; },
     desktopStatus: async () => ({ phase: "idle", latest: null, available: false, error: null, lastChecked: null }),
     checkDesktop: async () => ({ phase: "idle", latest: "1.4.1", available: true, error: null, lastChecked: Date.now() }),
     downloadDesktop: async (version) => {
@@ -61,14 +63,37 @@ async function mount(render: (state: UpdatesState) => ReactNode, blocked: Update
     [...container.querySelectorAll<HTMLButtonElement>(selector)].find((el) => el.textContent === label)!;
   const progress = (phase: FirmwareProgress["phase"]) => act(async () => emit({ phase, error: null }));
   const unmount = async () => { await act(async () => root.unmount()); container.remove(); };
-  const desktopProgress = (phase: DesktopUpdate["phase"]) => act(async () => {
-    emitDesktop({ phase, latest: "1.4.1", available: true, error: null, lastChecked: Date.now() });
+  const desktopProgress = (phase: DesktopUpdate["phase"], upgrade?: DesktopUpdate["upgrade"]) => act(async () => {
+    emitDesktop({ phase, latest: "1.4.1", available: true, error: null, lastChecked: Date.now(), upgrade });
   });
-  return { container, find, installs, unmount, progress, desktopProgress, downloads, restarts };
+  return { container, find, installs, unmount, progress, desktopProgress, downloads, restarts, acknowledged: () => acknowledgements };
 }
 
 describe("Desktop updates", () => {
   useDom();
+
+  test("only a completed upgrade shows missed versions, once, with the full history available later", async () => {
+    const settings = { updateChecks: true, autoInstall: true, updateIntervalDays: 3 } as DesktopSettings;
+    const view = await mount((updates) => (
+      <DesktopUpdates updates={updates} desktop={{ settings, available: true, update: () => {}, previewFlyout: () => {} }} />
+    ));
+    expect(view.container.querySelector("dialog")).toBeNull();
+    const upgrade = { from: "1.2.0", to: "1.2.2" };
+    await view.desktopProgress("idle", upgrade);
+    await act(async () => { window.dispatchEvent(new Event("focus")); });
+    const versions = () => [...view.container.querySelectorAll("dialog h3")].map((h) => h.textContent);
+    expect(versions()).toEqual(["v1.2.2", "v1.2.1"]);
+    expect(view.acknowledged()).toBe(0);
+    await act(async () => view.find("Got it").click());
+    expect(view.acknowledged()).toBe(1);
+    await view.desktopProgress("idle", upgrade);
+    expect(view.container.querySelector("dialog")).toBeNull();
+    await act(async () => view.find("Update history").click());
+    expect(versions()).toEqual(["v1.2.2", "v1.2.1", "v1.2.0", "v1.1.1", "v1.1.0"]);
+    await act(async () => view.find("Got it").click());
+    expect(view.acknowledged()).toBe(1);
+    await view.unmount();
+  });
 
   test("switching firmware confirms the exact source, board and release before install", async () => {
     const view = await mount((updates) => <FirmwarePanel updates={updates} target={connected} />);

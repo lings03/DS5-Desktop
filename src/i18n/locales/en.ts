@@ -823,6 +823,12 @@ export const en = {
     unsaved: "Save or discard your changes before updating.",
     busy: "Wait for the current operation to finish before updating.",
     notes: {
+      desktop: "What’s new in Desktop",
+      history: "Update history",
+      upgraded: "Updated from v{{from}} to v{{to}}",
+      current: "Updated to v{{to}}",
+      done: "Got it",
+      full: "Full history",
       firmware: "Firmware changes",
       details: "Details",
       loading: "Loading release notes…",

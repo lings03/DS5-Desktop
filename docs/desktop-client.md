@@ -113,6 +113,26 @@ to the ROM disk by physical USB location. The ROM USB identity, volume and board
 again before writing. The 0xF6 reboot command stays outside the webview's raw HID allow-list. See the
 firmware [update protocol](https://github.com/lings03/DS5-Dongle/blob/master/docs/runtime-profile.md#firmware-update).
 
+### Release notes
+
+Each repository keeps its five latest published versions in `docs/updates/{en,zh,fr,ru}.md`.
+Put the newest version first. Use a level-two heading matching the release name exactly, then
+one short user-facing change per bullet, for example `- **New** View paired controllers.`
+Group related changes and omit internal work. The release workflow extracts only the matching
+English and Chinese sections, separated by a horizontal rule, with links at the bottom.
+
+Desktop bundles its own Markdown for offline use. The first launch records a baseline in
+`desktop-version.txt`. After an upgrade, closing the summary advances that baseline. The NSIS
+hook can read the installed version when upgrading older clients. If a legacy portable updater
+only recorded the destination, Desktop shows that release alone. Use **Settings → Update history**
+to review all five versions. To preview an upgrade in development, open `?mock&updatedFrom=1.1.1`.
+
+The fork publishes the four firmware histories in a single `UPDATES.md` release asset.
+Desktop verifies it against the same release as the UF2 list and displays only the requested
+language and version range. The original project's highlights are curated separately in
+`docs/updates/original.md` and require an exact version match. Missing notes leave the link to
+the release available and never change the flash procedure.
+
 ## Mock controller (development only)
 
 The dev server can feed the UI a fake dongle, so every state can be seen without hardware. It is compiled out of

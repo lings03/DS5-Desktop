@@ -1,7 +1,13 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { onDesktopEvent } from "./api";
 
+export interface DesktopUpgrade {
+  from: string | null;
+  to: string;
+}
+
 export interface DesktopUpdate {
+  upgrade?: DesktopUpgrade | null;
   latest: string | null;
   available: boolean;
   lastChecked: number | null;
@@ -45,6 +51,7 @@ export function flashing(progress: FirmwareProgress | null): boolean {
 /** Only pass release identifiers. Rust selects the asset, verifies it and locates the device. */
 export const tauriUpdates = {
   desktopStatus: () => invoke<DesktopUpdate>("desktop_update_status"),
+  acknowledgeDesktop: () => invoke<void>("acknowledge_desktop_update"),
   checkDesktop: () => invoke<DesktopUpdate>("check_desktop_update"),
   downloadDesktop: (version: string) => invoke<DesktopUpdate>("download_desktop_update", { version }),
   installDesktop: (version: string) => invoke<void>("install_desktop_update", { version }),
