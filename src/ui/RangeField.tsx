@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useId, useState, type CSSProperties } from "react";
 import { cx } from "./cx";
 
 export interface RangeFieldProps {
@@ -10,7 +10,7 @@ export interface RangeFieldProps {
   disabled?: boolean;
   /** Decimals shown in the number box. */
   fractionDigits?: number;
-  /** Unit after the number box, e.g. "min". */
+  /** Read-only suffix inside the number box, e.g. "min". */
   unit?: string;
   /** Text shown under the slider for special values (e.g. 0 → "Auto"). */
   describeValue?: (value: number) => string | null;
@@ -34,6 +34,7 @@ export function RangeField({
   const format = (next: number) => next.toFixed(fractionDigits);
   const [text, setText] = useState(format(value));
   const [editing, setEditing] = useState(false);
+  const unitId = useId();
 
   useEffect(() => {
     if (!editing) {
@@ -72,10 +73,10 @@ export function RangeField({
           disabled={disabled}
           style={{ "--fill": `${percent}%` } as CSSProperties}
           onChange={(event) => onChange(Number(event.target.value))}
-          aria-valuetext={note ? `${format(value)} (${note})` : undefined}
+          aria-valuetext={unit || note ? [format(value), unit, note].filter(Boolean).join(" ") : undefined}
           {...aria}
         />
-        <span className="number-box">
+        <label className="number-box">
           <input
             type="text"
             inputMode="decimal"
@@ -94,13 +95,15 @@ export function RangeField({
               } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
                 event.preventDefault();
                 const next = Math.min(max, Math.max(min, value + (event.key === "ArrowUp" ? step : -step)));
+                setText(format(next));
                 onChange(Number(next.toFixed(Math.max(fractionDigits, 2))));
               }
             }}
             {...aria}
+            aria-describedby={[unit && unitId, aria["aria-describedby"]].filter(Boolean).join(" ") || undefined}
           />
-          {unit ? <span className="number-unit">{unit}</span> : null}
-        </span>
+          {unit ? <span className="number-unit" id={unitId}>{unit}</span> : null}
+        </label>
       </div>
       {note ? <span className="range-note">{note}</span> : null}
     </div>
