@@ -162,7 +162,7 @@ function SwitchingSettings() {
           control={(ids) => (
             <Switch
               checked={desktop.settings?.notifyProfileSwitch ?? false}
-              onChange={(value) => desktop.update("notifyProfileSwitch", value)}
+              onChange={(value) => desktop.update({ notifyProfileSwitch: value })}
               disabled={!desktop.settings}
               aria-labelledby={ids.labelId}
               aria-describedby={ids.descriptionId}

@@ -46,7 +46,7 @@ export function SettingsPage() {
       control={(ids) => (
         <Switch
           checked={desktop.settings?.[key] ?? false}
-          onChange={(value) => desktop.update(key, value)}
+          onChange={(value) => desktop.update({ [key]: value })}
           disabled={!desktop.settings || disabled}
           aria-labelledby={ids.labelId}
           aria-describedby={ids.descriptionId}

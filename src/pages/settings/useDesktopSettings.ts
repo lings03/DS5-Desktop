@@ -10,7 +10,7 @@ export interface DesktopSettingsState {
   /** Null in the browser build, or while loading. */
   settings: DesktopSettings | null;
   available: boolean;
-  update: <K extends keyof DesktopSettings>(key: K, value: DesktopSettings[K]) => void;
+  update: (patch: Partial<DesktopSettings>) => void;
   previewFlyout: () => void;
 }
 
@@ -37,13 +37,13 @@ export function useDesktopSettings(): DesktopSettingsState {
   }, [backend]);
 
   const update = useCallback(
-    <K extends keyof DesktopSettings>(key: K, value: DesktopSettings[K]) => {
+    (patch: Partial<DesktopSettings>) => {
       if (!backend || !settings) {
         return;
       }
-      setSettings({ ...settings, [key]: value });
+      setSettings({ ...settings, ...patch });
       backend
-        .set({ [key]: value } as Partial<DesktopSettings>)
+        .set(patch)
         .then(setSettings)
         .catch((cause) => {
           toast.error(t("settings.saveFailed", { message: String(cause) }), { id: "desktop-settings" });

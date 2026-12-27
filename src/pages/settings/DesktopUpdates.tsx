@@ -60,25 +60,18 @@ export function DesktopUpdates({ updates, desktop }: { updates: UpdatesState; de
         label={t("updates.desktop.schedule")}
         description={t("updates.desktop.scheduleHelp")}
         control={(ids) => (
-          <Switch
-            checked={automatic}
+          <Select
             disabled={!settings}
-            onChange={(value) => update("updateChecks", value)}
+            value={automatic ? settings.updateIntervalDays : 0}
+            options={[
+              { value: 0, label: t("updates.desktop.off") },
+              ...[1, 3, 7, 14, 30].map((value) => ({ value, label: t("updates.desktop.days", { count: value }) })),
+            ]}
+            onChange={(days) => update(days === 0
+              ? { updateChecks: false, autoInstall: false }
+              : { updateChecks: true, updateIntervalDays: days })}
             aria-labelledby={ids.labelId}
             aria-describedby={ids.descriptionId}
-          />
-        )}
-      />
-      <SettingRow
-        label={t("updates.desktop.interval")}
-        disabled={!automatic}
-        control={(ids) => (
-          <Select
-            disabled={!automatic}
-            value={settings?.updateIntervalDays ?? 7}
-            options={[1, 3, 7, 14, 30].map((value) => ({ value, label: t("updates.desktop.days", { count: value }) }))}
-            onChange={(value) => update("updateIntervalDays", value)}
-            aria-labelledby={ids.labelId}
           />
         )}
       />
@@ -90,7 +83,7 @@ export function DesktopUpdates({ updates, desktop }: { updates: UpdatesState; de
           <Switch
             checked={automatic && !!settings?.autoInstall}
             disabled={!automatic}
-            onChange={(value) => update("autoInstall", value)}
+            onChange={(value) => update({ autoInstall: value })}
             aria-labelledby={ids.labelId}
             aria-describedby={ids.descriptionId}
           />

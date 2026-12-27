@@ -840,7 +840,7 @@ export const fr = {
       deferred: "L’installation attend que l’application soit inactive. Vous pouvez aussi la lancer maintenant.",
       schedule: "Rechercher les mises à jour automatiquement",
       scheduleHelp: "La recherche a lieu pendant l’exécution de l’application ou au prochain lancement.",
-      interval: "Fréquence de recherche",
+      off: "Désactivée",
       days_one: "Tous les jours",
       days_other: "Tous les {{count}} jours",
       autoInstall: "Installer automatiquement les mises à jour de l’application",

@@ -809,7 +809,7 @@ export const zh = {
       deferred: "等待客户端空闲时自动安装，也可以现在安装。",
       schedule: "定期检查更新",
       scheduleHelp: "客户端运行时按设定间隔检查，错过的检查会在下次启动时补上。",
-      interval: "检查间隔",
+      off: "关闭",
       days_other: "每 {{count}} 天",
       autoInstall: "自动安装客户端更新",
       autoHelp: "仅在客户端隐藏到托盘、手柄已断开且没有未保存修改时安装。不会自动刷写适配器。",

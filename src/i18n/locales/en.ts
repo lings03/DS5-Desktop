@@ -833,7 +833,7 @@ export const en = {
       deferred: "Waiting for the app to be idle. You can also install now.",
       schedule: "Check for updates automatically",
       scheduleHelp: "Checks while the app is running and catches up at the next launch.",
-      interval: "Check interval",
+      off: "Off",
       days_one: "Every day",
       days_other: "Every {{count}} days",
       autoInstall: "Install desktop updates automatically",

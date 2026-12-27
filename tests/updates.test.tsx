@@ -103,12 +103,20 @@ describe("Desktop updates", () => {
 
   test("manual checks work when the schedule is off and never start an installation", async () => {
     const settings = { updateChecks: false, autoInstall: false, updateIntervalDays: 7 } as DesktopSettings;
+    const patches: Partial<DesktopSettings>[] = [];
     const view = await mount((updates) => (
-      <DesktopUpdates updates={updates} desktop={{ settings, available: true, update: () => {}, previewFlyout: () => {} }} />
+      <DesktopUpdates updates={updates} desktop={{ settings, available: true, update: (p) => patches.push(p), previewFlyout: () => {} }} />
     ));
     const select = view.container.querySelector("select")!;
-    expect(select.disabled).toBe(true);
-    expect([...select.options].map((el) => el.value)).toEqual(["1", "3", "7", "14", "30"]);
+    expect(select.disabled).toBe(false);
+    expect(select.value).toBe("0");
+    expect(select.options[0].textContent).toBe("Off");
+    expect([...select.options].map((el) => el.value)).toEqual(["0", "1", "3", "7", "14", "30"]);
+    expect(view.container.querySelectorAll('[role="switch"]')).toHaveLength(1);
+    for (const value of ["3", "0"]) {
+      await act(async () => { select.value = value; select.dispatchEvent(new Event("change", { bubbles: true })); });
+    }
+    expect(patches).toEqual([{ updateChecks: true, updateIntervalDays: 3 }, { updateChecks: false, autoInstall: false }]);
     await act(async () => view.find("Check for updates").click());
     expect(view.container.textContent).toContain("1.4.1");
     expect(view.find("Install now").disabled).toBe(false);
