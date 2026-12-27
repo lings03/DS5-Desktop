@@ -85,6 +85,49 @@ test("warn only when ignoring game volume, including before save", async () => {
   await page.unmount();
 });
 
+test("dismissals survive remounts until each warning condition changes, without a device write", async () => {
+  const preset = { lockVolume: 1, audioBufferLength: 24 } as const;
+  const first = await mount(false, preset);
+  const volume = first.setting("忽略音量调节");
+  const buffer = first.setting("音频缓冲");
+  const dismiss = (row: Element) => act(() => {
+    const notice = row.querySelector(".notice-warning")!;
+    const close = notice.querySelector<HTMLButtonElement>('button[aria-label="关闭此提示"]')!;
+    expect(notice.firstElementChild).toBe(close);
+    close.click();
+  });
+  await dismiss(volume);
+  expect(volume.querySelector(".notice-warning")).toBeNull();
+  expect(buffer.textContent).toContain("开启单包");
+  await dismiss(buffer);
+  expect(first.commands).toEqual([]);
+  await first.unmount();
+
+  const next = await mount(false, { ...preset, speakerScale: 65 });
+  const lock = next.setting("忽略音量调节");
+  const low = next.setting("音频缓冲");
+  expect(lock.querySelector(".notice-warning")).toBeNull();
+  expect(low.querySelector(".notice-warning")).toBeNull();
+  const select = lock.querySelector("select")!;
+  for (const value of ["2", "1"]) {
+    await act(() => {
+      select.value = value;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  }
+  expect(lock.textContent).toContain("无法调用手柄扬声器");
+  expect(low.querySelector(".notice-warning")).toBeNull();
+  const toggle = next.setting("单包音频").querySelector<HTMLButtonElement>('[role="switch"]')!;
+  await act(() => toggle.click());
+  await act(() => toggle.click());
+  expect(low.textContent).toContain("开启单包");
+  await next.click("开启单包");
+  expect(toggle.getAttribute("aria-checked")).toBe("true");
+  expect(low.querySelector(".notice-warning")).toBeNull();
+  expect(next.commands).toEqual([]);
+  await next.unmount();
+});
+
 test("the slider and number box show the saved percentage and restore to full volume", async () => {
   const page = await mount(false);
   const slider = page.row.querySelector<HTMLInputElement>('input[type="range"]')!;

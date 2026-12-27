@@ -21,6 +21,7 @@ export const zh = {
     auto: "自动",
     default: "默认",
     close: "关闭",
+    dismissWarning: "关闭此提示",
     learnMore: "了解详情",
     showLess: "收起",
     listSeparator: "、",

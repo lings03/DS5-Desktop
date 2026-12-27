@@ -56,6 +56,9 @@ Selecting **Games and software** under **Ignore volume changes** may prevent som
 built-in speaker. If you already selected **Windows volume (UAC)**, you can keep it.
 Older firmware (including `v0.8.1-lings.20`) and haptics-only builds show this volume control as unsupported.
 
+Select **×** on the left of a settings warning to dismiss it without changing the dongle. The dismissal survives
+page changes and app restarts. The warning returns if its condition clears and then occurs again.
+
 ### Updating the dongle and Desktop
 
 - In **Firmware update**, review the connected version, source and board. Choose the fork or upstream and confirm the target. Switching can reset settings. Game profiles require the fork.

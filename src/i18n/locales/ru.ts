@@ -21,6 +21,7 @@ export const ru = {
     auto: "Авто",
     default: "По умолчанию",
     close: "Закрыть",
+    dismissWarning: "Скрыть это предупреждение",
     learnMore: "Подробнее",
     showLess: "Свернуть",
     listSeparator: ", ",

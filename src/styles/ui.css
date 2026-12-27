@@ -601,6 +601,12 @@
   margin-top: 0;
 }
 
+.row-notice .notice-dismiss {
+  flex: none;
+  margin: -5px -6px;
+  color: var(--text-2);
+}
+
 .disclosure {
   display: inline-flex;
   align-items: center;

@@ -10,7 +10,7 @@ import { ConfirmDialog } from "@/ui/Dialog";
 import { EmptyState } from "@/ui/EmptyState";
 import { ExternalLink } from "@/ui/ExternalLink";
 import { Group } from "@/ui/Group";
-import { Notice, Tag } from "@/ui/Notice";
+import { Notice, SettingWarning, Tag } from "@/ui/Notice";
 import { Page } from "@/ui/Page";
 import { Segmented } from "@/ui/Segmented";
 import { Select } from "@/ui/Select";
@@ -202,10 +202,14 @@ function ReleaseRow({ updates, target, channel, board }: {
         </Button>
       )}
     >
-      {(blocked || unsupported) && (
-        <Notice className="row-notice" tone="warning" live>
-          {t(unsupported ? "updates.firmware.noBuild" : `updates.${blocked}`)}
-        </Notice>
+      {(release || blocked) && (
+        <SettingWarning
+          setting="firmware"
+          reason={unsupported ? `no-build-${channel}-${board}` : blocked}
+          live
+        >
+          {unsupported ? t("updates.firmware.noBuild") : blocked && t(`updates.${blocked}`)}
+        </SettingWarning>
       )}
       {confirm && install && (
         <ConfirmDialog

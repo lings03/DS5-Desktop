@@ -21,6 +21,7 @@ export const en = {
     auto: "Auto",
     default: "Default",
     close: "Close",
+    dismissWarning: "Dismiss this warning",
     learnMore: "Learn more",
     showLess: "Show less",
     listSeparator: ", ",

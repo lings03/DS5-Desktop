@@ -42,7 +42,7 @@ import {
 } from "@/protocol/config";
 import { Button } from "@/ui/Button";
 import { Group } from "@/ui/Group";
-import { Notice, Tag } from "@/ui/Notice";
+import { Notice, SettingWarning, Tag } from "@/ui/Notice";
 import { Page } from "@/ui/Page";
 import { RangeField } from "@/ui/RangeField";
 import { Segmented } from "@/ui/Segmented";
@@ -240,22 +240,21 @@ function DongleForm({ draft, changed, disabled, onChange }: DongleFormProps) {
           {
             layout: "stacked",
             details: true,
-            children:
-              draft.controllerMode !== 2 ? (
-                <Notice
-                  tone="warning"
-                  className="row-notice"
-                  actions={
-                    <Button size="sm" variant="secondary" icon={ArrowRight} onClick={() => navigate("profiles")}>
-                      {t("nav.profiles")}
-                    </Button>
-                  }
-                >
-                  {t("dongle.controllerMode.forcedWarning", {
-                    model: t(draft.controllerMode === 1 ? "device.modelDualSenseEdge" : "device.modelDualSense"),
-                  })}
-                </Notice>
-              ) : null,
+            children: (
+              <SettingWarning
+                setting="controller-mode"
+                reason={draft.controllerMode === 2 ? null : String(draft.controllerMode)}
+                actions={
+                  <Button size="sm" variant="secondary" icon={ArrowRight} onClick={() => navigate("profiles")}>
+                    {t("nav.profiles")}
+                  </Button>
+                }
+              >
+                {t("dongle.controllerMode.forcedWarning", {
+                  model: t(draft.controllerMode === 1 ? "device.modelDualSenseEdge" : "device.modelDualSense"),
+                })}
+              </SettingWarning>
+            ),
           },
         )}
         {row(
@@ -362,11 +361,11 @@ function DongleForm({ draft, changed, disabled, onChange }: DongleFormProps) {
           ),
           {
             details: true,
-            children: draft.lockVolume === 1 ? (
-              <Notice tone="warning" className="row-notice" live>
+            children: (
+              <SettingWarning setting="lock-volume" reason={draft.lockVolume === 1 ? "game" : null} live>
                 {t("dongle.lockVolume.gameWarning")}
-              </Notice>
-            ) : null,
+              </SettingWarning>
+            ),
           },
         )}
         {row(
@@ -386,10 +385,10 @@ function DongleForm({ draft, changed, disabled, onChange }: DongleFormProps) {
           ),
           {
             details: true,
-            children: shouldSuggestSinglePacket(draft) ? (
-              <Notice
-                tone="warning"
-                className="row-notice"
+            children: (
+              <SettingWarning
+                setting="audio-buffer"
+                reason={shouldSuggestSinglePacket(draft) ? "low-double" : null}
                 actions={
                   <Button size="sm" onClick={() => set("packetMode", 1)} disabled={disabled}>
                     {t("dongle.packetMode.enable")}
@@ -397,8 +396,8 @@ function DongleForm({ draft, changed, disabled, onChange }: DongleFormProps) {
                 }
               >
                 {t("dongle.packetMode.suggestion")}
-              </Notice>
-            ) : null,
+              </SettingWarning>
+            ),
           },
         )}
         {row(

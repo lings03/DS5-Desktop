@@ -21,6 +21,7 @@ export const fr = {
     auto: "Auto",
     default: "Par défaut",
     close: "Fermer",
+    dismissWarning: "Fermer cet avertissement",
     learnMore: "En savoir plus",
     showLess: "Réduire",
     listSeparator: ", ",
