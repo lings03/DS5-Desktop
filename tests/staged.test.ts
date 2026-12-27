@@ -9,6 +9,14 @@ const reduce = (state: StagedState<ConfigBody>, action: Parameters<typeof staged
   stagedReducer(configAdapter, state, action);
 
 describe("staged config edits", () => {
+  test("reconnecting to older firmware drops only the unsupported light bar edit", () => {
+    let state = initialStaged<ConfigBody>(DEFAULT_CONFIG);
+    state = reduce(state, { type: "edit", draft: { ...DEFAULT_CONFIG, lightbarBattery: false, playerLightBattery: true } });
+    state = reduce(state, { type: "sync", base: { ...DEFAULT_CONFIG, lightbarBattery: null } });
+    expect(state.draft?.lightbarBattery).toBeNull();
+    expect(changedKeys(configAdapter, state)).toEqual(["playerLightBattery"]);
+  });
+
   test("a pending volume cannot enable the slider on a dongle without speaker scaling", () => {
     let state = initialStaged<ConfigBody>(DEFAULT_CONFIG);
     state = reduce(state, { type: "edit", draft: { ...DEFAULT_CONFIG, speakerScale: 30, speakerGain: 1 } });

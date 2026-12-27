@@ -15,6 +15,7 @@ export const configAdapter: StagedAdapter<ConfigBody> = {
     const next = configFields.rebase(from, onto, draft);
     // Reconnecting to older firmware must not turn an unsaved edit into a capability.
     if (onto.speakerScale === null) next.speakerScale = null;
+    if (onto.lightbarBattery === null) next.lightbarBattery = null;
     return next;
   },
 };

@@ -34,12 +34,24 @@ Safety properties of the device backend (`src-tauri/src/device`, `src-tauri/src/
 
 ## Built-in speaker volume
 
-Config version 5 keeps bytes 0–40 unchanged. The 43-byte config body ends with `speaker_scale` at byte 41
+Config version 5 keeps bytes 0–40 unchanged. The config body stores `speaker_scale` at byte 41
 (integer PCM amplitude percentage, 0–100) and a presence byte at 42. These offsets exclude the report ID
 and the `0x01` command byte on SET. The legacy byte 5 remains unused. GET `0xF7` advertises support with
 marker 1, including when the level is 0. Short reads, missing markers and zero-padded legacy replies decode
 to `speakerScale: null`. Desktop leaves the marker clear on these devices. On current firmware, older clients'
 short or zero-padded writes preserve the stored level. The normal config write, read-back and flash save apply.
+
+## Light bar battery display
+
+The 45-byte version 5 config adds `lightbar_battery` at byte 43 and its presence marker at byte 44.
+The value defaults to 1 on new and upgraded dongles. A missing marker means an older device, so Desktop
+shows the feature as unavailable and keeps the marker clear even when restoring defaults.
+The five white player lights still use bytes 37–38 independently.
+
+While enabled, games can set the RGB light bar. Outside game control the firmware displays red
+(0–20%), yellow (21–50%), blue (51–80%) or green (81–100%). A light reset releases control immediately.
+With no runtime profile active, 30 seconds of host output silence also restores the battery display.
+Disabling the feature restores the saved manual colour, lock and reset preferences.
 
 ## Building
 

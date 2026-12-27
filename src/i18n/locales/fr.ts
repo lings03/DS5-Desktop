@@ -323,6 +323,16 @@ export const fr = {
       details: "Ajoute des interfaces USB clavier et contrôle multimédia. Les actions du dongle, comme Déconnecter le Bluetooth, s’en passent.",
       implied: "Le réveil ajoute déjà le clavier ; les actions multimédias ont encore besoin de ce réglage.",
     },
+    lightbarBattery: {
+      label: "Afficher la charge sur la barre lumineuse hors jeu",
+      description: "Le jeu peut choisir la couleur de la barre. Désactivez cette option pour choisir, rétablir ou verrouiller une couleur fixe.",
+      details: "La couleur de charge revient quand le jeu réinitialise l’éclairage, ou après 30 secondes sans commande de sortie si aucun profil de jeu n’est actif. La barre suit la charge et passe au vert une fois la batterie pleine. Les cinq voyants blancs restent indépendants.",
+      unsupported: "Non pris en charge par ce firmware",
+      red: "Rouge",
+      yellow: "Jaune",
+      blue: "Bleu",
+      green: "Vert",
+    },
     lightbarColor: {
       label: "Couleur de la barre lumineuse",
       description: "Choisissez la couleur RVB utilisée à la connexion de la manette.",

@@ -24,25 +24,44 @@ const customized: ConfigBody = {
 };
 
 describe("config body wire layout", () => {
-  test("keeps version 5 and extends the body to 43 bytes", () => {
+  test("keeps version 5 and extends the body to 45 bytes", () => {
     const bytes = encodeConfigBody(customized);
 
     expect(CONFIG_BODY_VERSION).toBe(5);
-    expect(CONFIG_BODY_SIZE).toBe(43);
+    expect(CONFIG_BODY_SIZE).toBe(45);
     expect(CONFIG_BODY_MIN_SIZE).toBe(24);
-    expect(bytes.length).toBe(43);
+    expect(bytes.length).toBe(45);
     expect(bytes[0]).toBe(5);
     expect(bytes[22]).toBe(1); // packet_mode
     expect(bytes[23]).toBe(1); // disconnect_on_dock
     expect(bytes[24]).toBe(1); // sleep_on_dock
-    expect([...bytes.slice(41)]).toEqual([100, 1]); // unchanged speaker level, present
+    expect([...bytes.slice(41, 43)]).toEqual([100, 1]); // unchanged speaker level, present
+    expect([...bytes.slice(43)]).toEqual([1, 1]); // auto light bar on by default
+  });
+
+  test("idle RGB is independent of the player lights and remains unavailable on legacy devices", () => {
+    for (const lightbarBattery of [false, true]) {
+      const config = { ...customized, lightbarBattery, playerLightBattery: true, lockLight: true };
+      const bytes = encodeConfigBody(config);
+      expect([...bytes.slice(43)]).toEqual([Number(lightbarBattery), 1]);
+      expect(normalizeConfig(decodeConfigBody(bytes))).toEqual(config);
+      expect(configsEqual(config, { ...config, lightbarBattery: !lightbarBattery })).toBe(false);
+      const old = bytes.slice(0, 43);
+      const padded = new Uint8Array(63);
+      padded.set(old);
+      for (const reply of [old, padded, new Uint8Array([0xf7, ...padded])]) {
+        const legacy = normalizeConfig(decodeConfigBody(reply));
+        expect(legacy).toEqual({ ...config, lightbarBattery: null });
+        expect([...encodeConfigBody(legacy).slice(43)]).toEqual([0, 0]);
+      }
+    }
   });
 
   test("speaker scale distinguishes an explicit mute from an older device", () => {
     for (const speakerScale of [0, 1, 30, 100]) {
       const config = { ...customized, speakerScale, lockVolume: 2 as const };
       const bytes = encodeConfigBody(config);
-      expect([...bytes.slice(41)]).toEqual([speakerScale, 1]);
+      expect([...bytes.slice(41, 43)]).toEqual([speakerScale, 1]);
       expect(decodeConfigBody(bytes)).toEqual(config);
       expect(decodeConfigBody(new Uint8Array([0xf7, ...bytes]))).toEqual(config);
     }
@@ -52,7 +71,7 @@ describe("config body wire layout", () => {
     for (const raw of [old, padded, new Uint8Array([0xf7, ...padded])]) {
       const config = normalizeConfig(decodeConfigBody(raw));
       expect(config.speakerScale).toBeNull();
-      expect([...encodeConfigBody(config).slice(41)]).toEqual([0, 0]);
+      expect([...encodeConfigBody(config).slice(41, 43)]).toEqual([0, 0]);
     }
     for (const speakerScale of [-1, 101, 0.5]) {
       expect(validateConfig({ ...customized, speakerScale })).toEqual([{ field: "speakerScale" }]);
@@ -68,9 +87,10 @@ describe("config body wire layout", () => {
     const bytes = encodeConfigBody(config);
     expect([...bytes.slice(31, 41)]).toEqual([0x12, 0x34, 0x56, 1, 1, 1, 1, 1, 27, 1]);
     expect(decodeConfigBody(bytes)).toEqual(config);
-    expect(decodeConfigBody(bytes.slice(0, 37))).toEqual({ ...config, playerLightBattery: false, touchpadMouseToggleButton: 20, speakerScale: null });
-    expect(decodeConfigBody(bytes.slice(0, 39))).toEqual({ ...config, touchpadMouseToggleButton: 20, speakerScale: null });
-    expect(decodeConfigBody(bytes.fill(0, 31))).toEqual({ ...customized, speakerScale: null });
+    const legacy = { ...config, touchpadMouseToggleButton: 20, speakerScale: null, lightbarBattery: null };
+    expect(decodeConfigBody(bytes.slice(0, 37))).toEqual({ ...legacy, playerLightBattery: false });
+    expect(decodeConfigBody(bytes.slice(0, 39))).toEqual(legacy);
+    expect(decodeConfigBody(bytes.fill(0, 31))).toEqual({ ...customized, speakerScale: null, lightbarBattery: null });
     expect(decodeConfigBody(encodeConfigBody({ ...config, lightbarColor: 0 })).lightbarColor).toBe(0);
     expect(configsEqual(config, customized)).toBe(false);
     expect(validateConfig({ ...config, lightbarColor: 0x1000000, touchpadMouseToggleButton: 21 }))
@@ -98,10 +118,10 @@ describe("config body wire layout", () => {
     const legacy = encodeConfigBody(touchpad).slice(0, 25);
     const zeroPadded = new Uint8Array([...legacy, 0, 0, 0, 0, 0, 0]);
 
-    expect(decodeConfigBody(legacy)).toEqual({ ...customized, speakerScale: null });
+    expect(decodeConfigBody(legacy)).toEqual({ ...customized, speakerScale: null, lightbarBattery: null });
     // Older firmware pads the feature report with zeros. Every touchpad field reads as its default,
     // except acceleration, where 0 is a real setting (off).
-    expect(decodeConfigBody(zeroPadded)).toEqual({ ...customized, touchpadMouseAccel: 0, speakerScale: null });
+    expect(decodeConfigBody(zeroPadded)).toEqual({ ...customized, touchpadMouseAccel: 0, speakerScale: null, lightbarBattery: null });
   });
 
   test("rejects touchpad mouse values the firmware cannot store", () => {
@@ -118,8 +138,9 @@ describe("config body wire layout", () => {
   test("reads the 24-byte layout of firmware without sleep_on_dock", () => {
     const legacy = encodeConfigBody(customized).slice(0, CONFIG_BODY_MIN_SIZE);
 
-    expect(decodeConfigBody(legacy)).toEqual({ ...customized, sleepOnDock: false, speakerScale: null });
-    expect(decodeConfigBody(new Uint8Array([0xf7, ...legacy]))).toEqual({ ...customized, sleepOnDock: false, speakerScale: null });
+    const expected = { ...customized, sleepOnDock: false, speakerScale: null, lightbarBattery: null };
+    expect(decodeConfigBody(legacy)).toEqual(expected);
+    expect(decodeConfigBody(new Uint8Array([0xf7, ...legacy]))).toEqual(expected);
     // Older firmware answers a GET with the 63-byte report, zero padded.
     const padded = new Uint8Array(63);
     padded.set(legacy);
@@ -134,11 +155,12 @@ describe("config body wire layout", () => {
   test("decodes legacy 24-byte config bodies with sleepOnDock defaulting to false", () => {
     const legacy = encodeConfigBody(customized).slice(0, 24);
 
-    expect(decodeConfigBody(legacy)).toEqual({ ...customized, sleepOnDock: false, speakerScale: null });
+    expect(decodeConfigBody(legacy)).toEqual({ ...customized, sleepOnDock: false, speakerScale: null, lightbarBattery: null });
     expect(decodeConfigBody(new Uint8Array([0xf7, ...legacy]))).toEqual({
       ...customized,
       sleepOnDock: false,
       speakerScale: null,
+      lightbarBattery: null,
     });
   });
 

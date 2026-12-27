@@ -321,6 +321,16 @@ export const en = {
       details: "Adds USB keyboard and media-control interfaces. Dongle actions such as Disconnect Bluetooth work without it.",
       implied: "Wake already adds the keyboard; media actions still need this on.",
     },
+    lightbarBattery: {
+      label: "Show battery on the light bar outside games",
+      description: "Games can take over the light bar. Turn this off to choose, restore or lock a fixed colour.",
+      details: "The battery colour returns when a game resets the lights, or after 30 seconds without controller output commands if no game profile is active. The light bar tracks the charge while plugged in and turns green when full. The five white player lights work independently.",
+      unsupported: "Unsupported by this firmware",
+      red: "Red",
+      yellow: "Yellow",
+      blue: "Blue",
+      green: "Green",
+    },
     lightbarColor: {
       label: "Light bar colour",
       description: "Choose the RGB colour used when the controller connects.",

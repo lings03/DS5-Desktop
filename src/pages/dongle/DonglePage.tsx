@@ -53,6 +53,21 @@ import { toast } from "@/ui/toast";
 import { DeviceGate } from "@/pages/shared/DeviceGate";
 import { PendingReconnectNotice } from "./PendingReconnectNotice";
 
+function LightbarBatteryGuide() {
+  const { t } = useTranslation();
+  return (
+    <ul className="lightbar-battery-guide">
+      {([["red", "0–20%"], ["yellow", "21–50%"], ["blue", "51–80%"], ["green", "81–100%"]] as const)
+        .map(([color, range]) => (
+          <li key={color}>
+            <i data-color={color} aria-hidden="true" />
+            {t(`dongle.lightbarBattery.${color}`)} {range}
+          </li>
+        ))}
+    </ul>
+  );
+}
+
 function PlayerLightGuide() {
   return (
     <ol className="player-light-guide">
@@ -74,7 +89,11 @@ export function DonglePage() {
   const { config: staged } = useDrafts();
   const [reconnectOffer, setReconnectOffer] = useState(false);
   const draft = staged.draft;
-  const defaults = draft?.speakerScale === null ? { ...DEFAULT_CONFIG, speakerScale: null } : DEFAULT_CONFIG;
+  const defaults = {
+    ...DEFAULT_CONFIG,
+    speakerScale: draft?.speakerScale === null ? null : DEFAULT_CONFIG.speakerScale,
+    lightbarBattery: draft?.lightbarBattery === null ? null : DEFAULT_CONFIG.lightbarBattery,
+  };
 
   const issues = useMemo(() => (draft ? validateConfig(draft) : []), [draft]);
   const saving = device.busy === "savingConfig";
@@ -213,6 +232,7 @@ function DongleForm({ draft, changed, disabled, onChange }: DongleFormProps) {
   }));
   const keyboardImplied = !draft.enableKeyboard && draft.enableWake;
   const mouseOff = draft.touchpadMouse === 0;
+  const autoColor = draft.lightbarBattery === true;
   const color = `#${draft.lightbarColor.toString(16).padStart(6, "0")}`;
   const gpioDisabled = draft.statusGpioPin === STATUS_GPIO_DISABLED;
 
@@ -451,13 +471,27 @@ function DongleForm({ draft, changed, disabled, onChange }: DongleFormProps) {
       </Group>
 
       <Group title={t("dongle.groups.lights")} icon={Palette} flush id="dongle-lights">
+        {row("lightbarBattery", (ids) =>
+          draft.lightbarBattery === null ? (
+            <Tag>{t("dongle.lightbarBattery.unsupported")}</Tag>
+          ) : (
+            <Switch
+              checked={autoColor}
+              onChange={(value) => set("lightbarBattery", value)}
+              disabled={disabled}
+              aria-labelledby={ids.labelId}
+              aria-describedby={ids.descriptionId}
+            />
+          ),
+          { details: true, children: autoColor && <LightbarBatteryGuide /> },
+        )}
         {row("lightbarColor", (ids) => (
           <div className="lightbar-picker">
             <input
               type="color"
               value={color}
               onChange={(event) => set("lightbarColor", Number.parseInt(event.target.value.slice(1), 16))}
-              disabled={disabled}
+              disabled={disabled || autoColor}
               aria-labelledby={ids.labelId}
               aria-describedby={ids.descriptionId}
             />
@@ -467,25 +501,34 @@ function DongleForm({ draft, changed, disabled, onChange }: DongleFormProps) {
               size="sm"
               icon={RotateCcw}
               onClick={() => set("lightbarColor", DEFAULT_CONFIG.lightbarColor)}
-              disabled={disabled || draft.lightbarColor === DEFAULT_CONFIG.lightbarColor}
+              disabled={disabled || autoColor || draft.lightbarColor === DEFAULT_CONFIG.lightbarColor}
             >
               {t("common.default")}
             </Button>
           </div>
-        ))}
-        {(["resetLightOnExit", "lockLight", "playerLightBattery"] as const).map((field) => row(
+        ), { disabled: autoColor })}
+        {(["resetLightOnExit", "lockLight"] as const).map((field) => row(
           field,
           (ids) => (
             <Switch
               checked={draft[field]}
               onChange={(value) => set(field, value)}
-              disabled={disabled}
+              disabled={disabled || autoColor}
               aria-labelledby={ids.labelId}
               aria-describedby={ids.descriptionId}
             />
           ),
-          { details: field === "playerLightBattery" ? <PlayerLightGuide /> : undefined },
+          { disabled: autoColor },
         ))}
+        {row("playerLightBattery", (ids) => (
+          <Switch
+            checked={draft.playerLightBattery}
+            onChange={(value) => set("playerLightBattery", value)}
+            disabled={disabled}
+            aria-labelledby={ids.labelId}
+            aria-describedby={ids.descriptionId}
+          />
+        ), { details: <PlayerLightGuide /> })}
       </Group>
 
       <Group title={t("dongle.groups.power")} icon={Moon} flush id="dongle-power">

@@ -1,6 +1,6 @@
 export const CONFIG_BODY_VERSION = 5;
-/** Config_body through the built-in speaker scale, including presence markers. */
-export const CONFIG_BODY_SIZE = 43;
+/** Config_body through the RGB battery display, including presence markers. */
+export const CONFIG_BODY_SIZE = 45;
 /**
  * Layout before `sleep_on_dock` and the touchpad mouse, still version 5.
  * Firmware that predates a field copies only the bytes it knows on SET and
@@ -73,6 +73,8 @@ export interface ConfigBody {
   touchpadMouseToggleButton: number;
   /** RGB as 0xRRGGBB so a colour is staged as one edit. */
   lightbarColor: number;
+  /** null on firmware without the idle battery display. */
+  lightbarBattery: boolean | null;
   resetLightOnExit: boolean;
   lockLight: boolean;
   playerLightBattery: boolean;
@@ -113,6 +115,7 @@ export const DEFAULT_CONFIG: ConfigBody = {
   touchpadMouseAccel: TOUCHPAD_MOUSE_ACCEL_DEFAULT,
   touchpadMouseToggleButton: 20,
   lightbarColor: 0xffd700,
+  lightbarBattery: true,
   resetLightOnExit: false,
   lockLight: false,
   playerLightBattery: false,
@@ -228,6 +231,10 @@ export function encodeConfigBody(config: ConfigBody): Uint8Array<ArrayBuffer> {
   if (config.speakerScale !== null) {
     view.setUint8(41, config.speakerScale);
     view.setUint8(42, 1); // explicit scale, including mute
+  }
+  if (config.lightbarBattery !== null) {
+    view.setUint8(43, Number(config.lightbarBattery));
+    view.setUint8(44, 1); // explicit setting, including off
   }
   return bytes;
 }
@@ -380,6 +387,7 @@ export function normalizeConfig(config: ConfigBody): ConfigBody {
     touchpadMouseToggleButton: isMouseToggleButton(config.touchpadMouseToggleButton)
       ? config.touchpadMouseToggleButton : DEFAULT_CONFIG.touchpadMouseToggleButton,
     lightbarColor: clampInteger(config.lightbarColor, 0, 0xffffff),
+    lightbarBattery: config.lightbarBattery === null ? null : Boolean(config.lightbarBattery),
     resetLightOnExit: Boolean(config.resetLightOnExit),
     lockLight: Boolean(config.lockLight),
     playerLightBattery: Boolean(config.playerLightBattery),
@@ -438,6 +446,7 @@ export function configsEqual(left: ConfigBody | null, right: ConfigBody | null):
     left.touchpadMouseAccel === right.touchpadMouseAccel &&
     left.touchpadMouseToggleButton === right.touchpadMouseToggleButton &&
     left.lightbarColor === right.lightbarColor &&
+    left.lightbarBattery === right.lightbarBattery &&
     left.resetLightOnExit === right.resetLightOnExit &&
     left.lockLight === right.lockLight &&
     left.playerLightBattery === right.playerLightBattery
@@ -512,6 +521,7 @@ function decodeAt(bytes: Uint8Array, offset: number): DecodedConfigCandidate | n
           ? view.getUint8(30)
           : TOUCHPAD_MOUSE_ACCEL_DEFAULT,
       lightbarColor: lightbar ? (view.getUint16(31) << 8) | view.getUint8(33) : DEFAULT_CONFIG.lightbarColor,
+      lightbarBattery: available >= 45 && view.getUint8(44) === 1 ? view.getUint8(43) === 1 : null,
       resetLightOnExit: lightbar && view.getUint8(34) === 1,
       lockLight: lightbar && view.getUint8(35) === 1,
       playerLightBattery: available >= 39 && view.getUint8(38) === 1 && view.getUint8(37) === 1,
