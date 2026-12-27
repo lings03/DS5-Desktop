@@ -13,6 +13,7 @@ export interface UpdatesState {
   blocked: "unsaved" | "busy" | null;
   dismissFirmwareResult(): void;
   checkDesktop(): Promise<void>;
+  downloadDesktop(version: string): Promise<void>;
   installDesktop(version: string): Promise<void>;
   installFirmware(target: FirmwareInstall, canReboot: boolean): Promise<void>;
 }
@@ -49,11 +50,13 @@ export function UpdatesProvider({ backend, blocked, children }: {
 
   if (!backend) return children;
 
-  const desktopError = (cause: unknown) => {
-    setDesktop((current) => ({
-      latest: current?.latest ?? null, available: current?.available ?? false, lastChecked: current?.lastChecked ?? null,
-      phase: "error", error: String(cause),
-    }));
+  const desktopError = async (cause: unknown) => {
+    // A timer can win the lock, or a blocked restart can leave the download ready.
+    const status = await backend.desktopStatus().catch(() => null);
+    setDesktop({
+      latest: null, available: false, lastChecked: null, phase: "error", ...status,
+      error: status?.error ?? String(cause),
+    });
   };
   const state: UpdatesState = {
     backend, desktop, firmware, blocked,
@@ -64,9 +67,13 @@ export function UpdatesProvider({ backend, blocked, children }: {
       setDesktop((current) => current && { ...current, phase: "checking", error: null });
       await backend.checkDesktop().then(setDesktop, desktopError);
     },
-    async installDesktop(version) {
-      if (blocked) return;
+    async downloadDesktop(version) {
       setDesktop((current) => current && { ...current, phase: "downloading", error: null });
+      await backend.downloadDesktop(version).then(setDesktop, desktopError);
+    },
+    async installDesktop(version) {
+      if (blocked || desktop?.phase !== "ready" || desktop.latest !== version) return;
+      setDesktop((current) => current && { ...current, phase: "installing", error: null });
       await backend.installDesktop(version).catch(desktopError);
     },
     async installFirmware(target, canReboot) {
@@ -82,27 +89,23 @@ export function UpdatesProvider({ backend, blocked, children }: {
     },
   };
 
-  const pendingFirmware = firmware && flashing(firmware);
-  const pendingDesktop = desktop?.phase === "downloading" || desktop?.phase === "installing";
   const cancel = () => void backend.cancelFirmware().catch((cause) => toast.error(t(updateErrorKey(cause))));
 
   return (
     <UpdatesContext.Provider value={state}>
       {children}
-      {(pendingFirmware || pendingDesktop) && (
+      {firmware && flashing(firmware) && (
         <Dialog
-          title={t(pendingFirmware ? "updates.firmware.title" : "updates.desktop.title")}
-          actions={firmware?.phase === "waiting" && <Button onClick={cancel}>{t("updates.cancel")}</Button>}
+          title={t("updates.firmware.title")}
+          actions={firmware.phase === "waiting" && <Button onClick={cancel}>{t("updates.cancel")}</Button>}
         >
           <div className="label-with-icon" role="status">
             <Spinner />
-            {t(`updates.progress.${pendingFirmware ? firmware.phase : desktop?.phase}`)}
+            {t(`updates.progress.${firmware.phase}`)}
           </div>
-          {pendingFirmware && (
-            <p className="form-hint">
-              {t(firmware.phase === "waiting" && !autoReboot ? "updates.firmware.waitingHelp" : "updates.firmware.doNotDisconnect")}
-            </p>
-          )}
+          <p className="form-hint">
+            {t(firmware.phase === "waiting" && !autoReboot ? "updates.firmware.waitingHelp" : "updates.firmware.doNotDisconnect")}
+          </p>
         </Dialog>
       )}
     </UpdatesContext.Provider>

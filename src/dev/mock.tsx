@@ -213,6 +213,7 @@ function mockUpdates(controller: MockController): UpdatesBackend {
   return {
     desktopStatus: async () => ({ latest: null, available: false, phase: "idle", lastChecked: null, error: null }),
     checkDesktop: async () => ({ latest: "2.0.0", available: true, phase: "idle", lastChecked: Date.now(), error: null }),
+    downloadDesktop: async (version) => ({ latest: version, available: true, phase: "ready", lastChecked: Date.now(), error: null }),
     installDesktop: unavailable,
     subscribeDesktop: noEvents,
     target: async () => {

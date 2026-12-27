@@ -5,7 +5,7 @@ export interface DesktopUpdate {
   latest: string | null;
   available: boolean;
   lastChecked: number | null;
-  phase: "idle" | "checking" | "downloading" | "installing" | "deferred" | "error";
+  phase: "idle" | "checking" | "downloading" | "ready" | "installing" | "error";
   error: string | null;
 }
 
@@ -46,6 +46,7 @@ export function flashing(progress: FirmwareProgress | null): boolean {
 export const tauriUpdates = {
   desktopStatus: () => invoke<DesktopUpdate>("desktop_update_status"),
   checkDesktop: () => invoke<DesktopUpdate>("check_desktop_update"),
+  downloadDesktop: (version: string) => invoke<DesktopUpdate>("download_desktop_update", { version }),
   installDesktop: (version: string) => invoke<void>("install_desktop_update", { version }),
   subscribeDesktop: (fn: (status: DesktopUpdate) => void) => onDesktopEvent("ds5://desktop-update", fn),
   target: () => invoke<FirmwareTarget>("firmware_target"),

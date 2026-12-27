@@ -1,7 +1,7 @@
 {
   "name": "ds5-desktop",
   "private": true,
-  "version": "1.2.0",
+  "version": "1.2.1",
   "supportedFirmware": "v0.8.1-lings.23",
   "license": "MIT",
   "type": "module",

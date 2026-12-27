@@ -31,6 +31,18 @@ pub const EVENT_INPUT_REPORT: &str = "ds5://input-report";
 
 /// Passed by the autostart registry entry, so a login launch can stay in the tray.
 pub const AUTOSTART_ARG: &str = "--autostart";
+const UPDATE_TRAY_ARG: &str = "--updated-in-tray";
+// Private run_return codes. A portable update relaunches after Tauri has
+// released its single-instance lock, independent of the old launch arguments.
+const RESTART_VISIBLE: i32 = 100;
+const RESTART_TRAY: i32 = 101;
+
+fn restart_args(env: &mut tauri::Env, code: i32) {
+    env.args_os.truncate(1);
+    if code == RESTART_TRAY {
+        env.args_os.push(UPDATE_TRAY_ARG.into());
+    }
+}
 
 #[derive(Default)]
 struct Notifier {
@@ -44,6 +56,7 @@ struct NotifierState(Mutex<Notifier>);
 pub fn run() {
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("ds5dongle_desktop_lib=info")).init();
     let started_by_autostart = std::env::args().any(|arg| arg == AUTOSTART_ARG);
+    let updated_in_tray = std::env::args().any(|arg| arg == UPDATE_TRAY_ARG);
 
     let app = tauri::Builder::default()
         // Must be first: a second launch only focuses the running instance.
@@ -74,7 +87,7 @@ pub fn run() {
             app.manage(DeviceManager::start(move |event| on_device_event(&events, event)));
             spawn_disconnect_announcer(handle.clone());
 
-            let stay_hidden = started_by_autostart && settings::get(&handle).start_minimized;
+            let stay_hidden = updated_in_tray || (started_by_autostart && settings::get(&handle).start_minimized);
             if !stay_hidden {
                 shell::show_main(&handle);
             }
@@ -127,6 +140,7 @@ pub fn run() {
             commands::pick_executable,
             updates::desktop::desktop_update_status,
             updates::desktop::check_desktop_update,
+            updates::desktop::download_desktop_update,
             updates::desktop::install_desktop_update,
             updates::firmware::firmware_target,
             updates::firmware::check_firmware_update,
@@ -137,7 +151,8 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building tauri application");
 
-    app.run(|app, event| {
+    let mut env = app.env();
+    let code = app.run_return(|app, event| {
         // Hidden windows keep the app alive in the tray; only Quit exits.
         if let RunEvent::ExitRequested { api, code, .. } = event {
             if code.is_none() && !app.state::<Shell>().is_quitting() {
@@ -145,6 +160,21 @@ pub fn run() {
             }
         }
     });
+    if matches!(code, RESTART_VISIBLE | RESTART_TRAY) {
+        restart_args(&mut env, code);
+        tauri::process::restart(&env);
+    }
+    std::process::exit(code);
+}
+
+#[test]
+fn portable_restart_does_not_replay_login_or_previous_update_flags() {
+    let mut env = tauri::Env::default();
+    env.args_os = vec!["desktop.exe".into(), AUTOSTART_ARG.into()];
+    restart_args(&mut env, RESTART_TRAY);
+    assert_eq!(env.args_os, ["desktop.exe", UPDATE_TRAY_ARG]);
+    restart_args(&mut env, RESTART_VISIBLE);
+    assert_eq!(env.args_os, ["desktop.exe"]);
 }
 
 fn on_device_event(app: &AppHandle, event: DeviceEvent) {

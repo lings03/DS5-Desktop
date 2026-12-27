@@ -84,7 +84,30 @@ pub enum Request {
 #[derive(Clone)]
 pub struct DeviceManager {
     requests: Sender<Request>,
-    current: Arc<Mutex<Option<DeviceInfo>>>,
+    discovery: Arc<Mutex<Discovery>>,
+}
+
+#[derive(Default)]
+struct Discovery {
+    current: Option<DeviceInfo>,
+    // First and latest consecutive successful scans with no supported HID.
+    empty: Option<(Instant, Instant)>,
+}
+
+impl Discovery {
+    fn observe(&mut self, empty: bool, now: Instant) {
+        self.empty = empty.then(|| {
+            let since = self.empty.filter(|&(_, last)| now.duration_since(last) <= DISCOVERY_INTERVAL * 2)
+                .map_or(now, |(since, _)| since);
+            (since, now)
+        });
+    }
+
+    fn confirmed_idle(&self, now: Instant) -> bool {
+        self.current.is_none() && self.empty.is_some_and(|(since, last)| {
+            last.duration_since(since) >= REENUMERATION_WINDOW && now.duration_since(last) <= DISCOVERY_INTERVAL * 2
+        })
+    }
 }
 
 pub const NOT_CONNECTED: &str = "no DS5Dongle connected";
@@ -92,18 +115,23 @@ pub const NOT_CONNECTED: &str = "no DS5Dongle connected";
 impl DeviceManager {
     pub fn start(emit: impl Fn(DeviceEvent) + Send + 'static) -> Self {
         let (requests, receiver) = mpsc::channel();
-        let current = Arc::new(Mutex::new(None));
-        let worker_current = Arc::clone(&current);
+        let discovery = Arc::new(Mutex::new(Discovery::default()));
+        let worker_discovery = Arc::clone(&discovery);
         thread::Builder::new()
             .name("ds5-device".into())
-            .spawn(move || Worker::new(receiver, worker_current, Box::new(emit)).run())
+            .spawn(move || Worker::new(receiver, worker_discovery, Box::new(emit)).run())
             .expect("spawn device worker");
-        Self { requests, current }
+        Self { requests, discovery }
     }
 
     /// The connected dongle and its last status, without a round trip.
     pub fn current(&self) -> Option<DeviceInfo> {
-        self.current.lock().ok().and_then(|guard| guard.clone())
+        self.discovery.lock().ok().and_then(|guard| guard.current.clone())
+    }
+
+    /// A missing handle can also mean startup, failed verification or USB re-enumeration.
+    pub fn confirmed_idle(&self) -> bool {
+        self.discovery.lock().is_ok_and(|state| state.confirmed_idle(Instant::now()))
     }
 
     pub async fn get_feature(&self, report_id: u8) -> Result<Vec<u8>, String> {
@@ -189,7 +217,7 @@ struct Connection {
 
 struct Worker {
     requests: Receiver<Request>,
-    current: Arc<Mutex<Option<DeviceInfo>>>,
+    discovery: Arc<Mutex<Discovery>>,
     emit: Box<dyn Fn(DeviceEvent) + Send>,
     quarantine: Quarantine,
 }
@@ -202,10 +230,10 @@ enum Flow {
 impl Worker {
     fn new(
         requests: Receiver<Request>,
-        current: Arc<Mutex<Option<DeviceInfo>>>,
+        discovery: Arc<Mutex<Discovery>>,
         emit: Box<dyn Fn(DeviceEvent) + Send>,
     ) -> Self {
-        Self { requests, current, emit, quarantine: Quarantine::default() }
+        Self { requests, discovery, emit, quarantine: Quarantine::default() }
     }
 
     fn run(mut self) {
@@ -252,11 +280,22 @@ impl Worker {
     }
 
     fn discover(&mut self, api: &mut HidApi) -> Option<Connection> {
-        api.reset_devices().ok()?;
+        if api.reset_devices().is_err() {
+            if let Ok(mut state) = self.discovery.lock() {
+                state.empty = None;
+            }
+            return None;
+        }
+        let mut complete = true;
         for product_id in SUPPORTED_PRODUCT_IDS {
             if let Err(error) = api.add_devices(protocol::SONY_VENDOR_ID, product_id) {
+                complete = false;
                 log::warn!("HID enumeration failed: {error}");
             }
+        }
+        // Count wired controllers and interfaces awaiting verification too.
+        if let Ok(mut state) = self.discovery.lock() {
+            state.observe(complete && api.device_list().next().is_none(), Instant::now());
         }
 
         let candidates: Vec<_> = api
@@ -476,16 +515,17 @@ impl Worker {
     }
 
     fn update_status(&self, status: &DongleStatus) {
-        if let Ok(mut guard) = self.current.lock() {
-            if let Some(info) = guard.as_mut() {
+        if let Ok(mut guard) = self.discovery.lock() {
+            if let Some(info) = guard.current.as_mut() {
                 info.status = Some(status.clone());
             }
         }
     }
 
     fn set_current(&self, info: Option<DeviceInfo>) {
-        if let Ok(mut guard) = self.current.lock() {
-            *guard = info;
+        if let Ok(mut guard) = self.discovery.lock() {
+            guard.empty = None;
+            guard.current = info;
         }
     }
 }
@@ -550,6 +590,24 @@ fn refuse(request: Request) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn auto_update_requires_recent_empty_scans_across_a_reconnect_window() {
+        let mut scan = Discovery::default();
+        let start = Instant::now();
+        assert!(!scan.confirmed_idle(start));
+        for i in 0..=7 {
+            let now = start + DISCOVERY_INTERVAL * i;
+            scan.observe(true, now);
+            assert_eq!(scan.confirmed_idle(now), i == 7);
+        }
+        let later = start + DISCOVERY_INTERVAL * 11;
+        assert!(!scan.confirmed_idle(later), "stalled discovery");
+        scan.observe(true, later);
+        assert!(!scan.confirmed_idle(later), "resume starts a new interval");
+        scan.observe(false, later + DISCOVERY_INTERVAL);
+        assert!(scan.empty.is_none(), "failed scan or a device resets the interval");
+    }
 
     #[test]
     fn quarantine_backs_off_and_forgets_removed_devices() {

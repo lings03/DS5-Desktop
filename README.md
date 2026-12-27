@@ -64,7 +64,9 @@ page changes and app restarts. The warning returns if its condition clears and t
 - In **Firmware update**, review the connected version, source and board. Choose the fork or upstream and confirm the target. Switching can reset settings. Game profiles require the fork.
 - New companion firmware reports its board and can reboot into BOOTSEL automatically. For older or upstream builds, check the markings on the board. When prompted, reconnect to the same USB port while holding BOOTSEL. You can also start in BOOTSEL and rescan. Pico 2 W and Waveshare RP2350B-Plus-W both use RP2350, so the boot drive alone requires a manual choice between them.
 - Keep the dongle plugged in while writing. Reconnect the controller afterwards to check the reported version.
-- Under **Settings**, check manually or schedule checks every 1, 3, 7, 14 or 30 days. Scheduled checks and automatic installation are off by default. Automatic installation waits until Desktop is hidden in the tray, the controller is disconnected and no edits are pending. Firmware always requires confirmation.
+- Under **Settings → Desktop updates**, choose **Off** or a check interval of 1, 3, 7, 14 or 30 days. **Off** also turns off automatic installation. You can always check manually.
+- Choose **Download update**. After verification, **Restart now** launches the new version without an installer window. This works for installed and portable copies.
+- Automatic installation downloads in the background. Desktop restarts in the tray only when hidden, with no controller or dongle detected across repeated scans, no unsaved changes and no firmware update in progress. Both scheduled checks and automatic installation are off by default. Firmware always requires confirmation.
 
 Both updaters try the GitHub API first and automatically fall back to the Release page, expanded asset list and direct download links. Both paths verify GitHub's SHA-256 digest before installation.
 

@@ -264,20 +264,16 @@ impl Shell {
             show_main(app);
             return;
         };
-        self.exit(app, false);
+        self.exit(app, 0);
     }
 
     /// Also used after an installer has been launched under the update lock.
-    pub fn exit(&self, app: &AppHandle, restart: bool) {
+    pub fn exit(&self, app: &AppHandle, code: i32) {
         if self.quitting.swap(true, Ordering::SeqCst) {
             return;
         }
         crate::profiles::shutdown(app);
-        if restart {
-            app.request_restart();
-        } else {
-            app.exit(0);
-        }
+        app.exit(code);
     }
 }
 

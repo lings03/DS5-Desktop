@@ -14,7 +14,8 @@ use firmware::Board;
 #[derive(Default)]
 pub struct Updates {
     install: Mutex<()>,
-    desktop_task: Mutex<()>,
+    // Checking, downloading and consuming a verified release are mutually exclusive.
+    desktop_task: Mutex<Option<desktop::Prepared>>,
     desktop: Mutex<desktop::Status>,
     firmware: Mutex<firmware::Progress>,
 }

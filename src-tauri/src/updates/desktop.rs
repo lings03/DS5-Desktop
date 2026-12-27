@@ -6,7 +6,7 @@ use semver::Version;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
 
-use super::{background, github, ready, Updates};
+use super::{background, bootsel, github, ready, Updates};
 use crate::device::DeviceManager;
 use crate::settings::SettingsStore;
 use crate::shell::{Shell, MAIN_WINDOW};
@@ -15,6 +15,14 @@ const EVENT: &str = "ds5://desktop-update";
 const CACHE: &str = "desktop-update.json";
 const DAY_MS: u64 = 86_400_000;
 const MAX_EXE: u64 = 64 * 1024 * 1024;
+
+// Keep the verified bytes private to this process. Restart never depends on
+// another network request or on a previously downloaded, writable executable.
+pub(super) struct Prepared {
+    version: String,
+    setup: bool,
+    bytes: Vec<u8>,
+}
 
 #[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -40,7 +48,7 @@ enum Phase {
     Checking,
     Downloading,
     Installing,
-    Deferred,
+    Ready,
     Error,
 }
 
@@ -94,10 +102,13 @@ fn release() -> Result<(String, github::Release), String> {
 
 fn check(app: &AppHandle) -> Result<Status, String> {
     let updates = app.state::<Updates>();
-    let _task = updates.desktop_task.try_lock().map_err(|_| "busy")?;
+    let mut pending = updates.desktop_task.try_lock().map_err(|_| "busy")?;
     publish(app, Phase::Checking, None, None);
     match release() {
         Ok((version, _)) => {
+            if pending.as_ref().is_some_and(|p| p.version != version) {
+                *pending = None;
+            }
             let check = Check { latest: Some(version), last_checked: Some(now()) };
             if let Ok(dir) = app.path().app_config_dir() {
                 let saved =
@@ -106,9 +117,13 @@ fn check(app: &AppHandle) -> Result<Status, String> {
                     log::warn!("could not save last desktop check: {e}");
                 }
             }
-            Ok(publish(app, Phase::Idle, None, Some(check)))
+            let phase = if pending.is_some() { Phase::Ready } else { Phase::Idle };
+            Ok(publish(app, phase, None, Some(check)))
         }
-        Err(error) => Ok(publish(app, Phase::Error, Some(error), None)),
+        Err(error) => {
+            let phase = if pending.is_some() { Phase::Ready } else { Phase::Error };
+            Ok(publish(app, phase, Some(error), None))
+        }
     }
 }
 
@@ -122,8 +137,9 @@ fn can_auto_install(app: &AppHandle) -> bool {
     settings.update_checks
         && settings.auto_install
         && ready(app).is_ok()
-        && app.state::<DeviceManager>().current().is_none()
+        && app.state::<DeviceManager>().confirmed_idle()
         && app.get_webview_window(MAIN_WINDOW).and_then(|w| w.is_visible().ok()) == Some(false)
+        && bootsel::usb_idle()
 }
 
 // The project builds per-user NSIS installers and standalone binaries. A
@@ -142,8 +158,7 @@ fn installed() -> Result<bool, String> {
 }
 
 #[cfg(windows)]
-fn apply(app: &AppHandle, version: &str, automatic: bool) -> Result<(), String> {
-    use std::io::Write;
+fn fetch(version: &str) -> Result<Prepared, String> {
     if cfg!(debug_assertions) || !cfg!(target_arch = "x86_64") {
         return Err("unavailable".into());
     }
@@ -159,49 +174,93 @@ fn apply(app: &AppHandle, version: &str, automatic: bool) -> Result<(), String> 
     if !bytes.starts_with(b"MZ") {
         return Err("integrity".into());
     }
+    Ok(Prepared { version: version.into(), setup, bytes })
+}
+
+#[cfg(not(windows))]
+fn fetch(_: &str) -> Result<Prepared, String> {
+    Err("unavailable".into())
+}
+
+fn download(app: &AppHandle, version: &str) -> Result<Status, String> {
+    let updates = app.state::<Updates>();
+    let mut pending = updates.desktop_task.try_lock().map_err(|_| "busy")?;
+    let status = desktop_update_status(app.clone());
+    if !status.available || status.check.latest.as_deref() != Some(version) {
+        return Err("changed".into());
+    }
+    if pending.is_none() {
+        publish(app, Phase::Downloading, None, None);
+        match fetch(version) {
+            Ok(package) => *pending = Some(package),
+            Err(code) => return Ok(publish(app, Phase::Error, Some(code), None)),
+        }
+    }
+    Ok(publish(app, Phase::Ready, None, None))
+}
+
+#[tauri::command]
+pub async fn download_desktop_update(app: AppHandle, version: String) -> Result<Status, String> {
+    background(move || download(&app, &version)).await
+}
+
+#[cfg(windows)]
+fn installer_args(automatic: bool) -> &'static [&'static str] {
+    // Tauri NSIS uses /S for silent mode, /R to relaunch on success.
+    if automatic {
+        &["/UPDATE", "/S", "/R", "/ARGS", crate::UPDATE_TRAY_ARG]
+    } else {
+        &["/UPDATE", "/S", "/R"]
+    }
+}
+
+#[cfg(windows)]
+fn apply(app: &AppHandle, package: &Prepared, automatic: bool) -> Result<(), String> {
+    use std::io::Write;
+    if installed()? != package.setup {
+        return Err("changed".into());
+    }
     let dir = app.path().app_cache_dir().map_err(|_| "install")?.join("updates");
     fs::create_dir_all(&dir).map_err(|_| "install")?;
     let mut file = tempfile::Builder::new().suffix(".exe").tempfile_in(&dir).map_err(|_| "install")?;
-    file.write_all(&bytes).and_then(|_| file.as_file().sync_all()).map_err(|_| "install")?;
+    file.write_all(&package.bytes).and_then(|_| file.as_file().sync_all()).map_err(|_| "install")?;
     let path = file.into_temp_path();
-    // Recheck switches, device, unsaved edits and visibility after network I/O.
+    // The user may have opened the window or plugged in a controller since the last tick.
     ready(app)?;
     if automatic && !can_auto_install(app) {
         return Err("busy".into());
     }
     publish(app, Phase::Installing, None, None);
-    if setup {
+    if package.setup {
         let installer = dir.join("DS5-Desktop-update.exe");
         path.persist(&installer).map_err(|_| "install")?;
-        let mut command = std::process::Command::new(installer);
-        command.args(["/UPDATE", if automatic { "/S" } else { "/P" }, "/R"]);
-        if automatic {
-            command.args(["/ARGS", crate::AUTOSTART_ARG]);
-        }
-        command.spawn().map_err(|_| "install")?;
+        std::process::Command::new(installer).args(installer_args(automatic)).spawn().map_err(|_| "install")?;
+        app.state::<Shell>().exit(app, 0);
     } else {
         self_replace::self_replace(&path).map_err(|_| "install")?;
+        app.state::<Shell>().exit(app, if automatic { crate::RESTART_TRAY } else { crate::RESTART_VISIBLE });
     }
-    app.state::<Shell>().exit(app, !setup);
     Ok(())
 }
 
 #[cfg(not(windows))]
-fn apply(_: &AppHandle, _: &str, _: bool) -> Result<(), String> {
+fn apply(_: &AppHandle, _: &Prepared, _: bool) -> Result<(), String> {
     Err("unavailable".into())
 }
 
 fn install(app: &AppHandle, version: &str, automatic: bool) -> Result<(), String> {
     let updates = app.state::<Updates>();
-    let _task = updates.desktop_task.try_lock().map_err(|_| "busy")?;
+    let mut pending = updates.desktop_task.try_lock().map_err(|_| "busy")?;
+    let package = pending.as_ref().filter(|p| p.version == version).ok_or("changed")?;
     let _install = updates.begin(app)?;
-    publish(app, Phase::Downloading, None, None);
-    let result = apply(app, version, automatic);
+    let result = apply(app, package, automatic);
     if let Err(code) = &result {
-        if automatic && code == "busy" {
-            publish(app, Phase::Deferred, None, None);
-        } else {
+        if code == "changed" {
+            *pending = None;
             publish(app, Phase::Error, Some(code.clone()), None);
+        } else {
+            let error = (!(automatic && code == "busy")).then(|| code.clone());
+            publish(app, Phase::Ready, error, None);
         }
     }
     result
@@ -253,15 +312,17 @@ fn tick(app: &AppHandle) -> Result<(), String> {
     {
         return Ok(());
     }
-    if can_auto_install(app) {
-        if let Some(version) = status.check.latest {
-            match install(app, &version, true) {
-                Err(code) if code == "busy" => return Ok(()),
-                result => result?,
-            }
+    let Some(version) = status.check.latest else { return Ok(()) };
+    if status.phase != Phase::Ready {
+        if let Some(error) = download(app, &version)?.error {
+            return Err(error);
         }
-    } else if status.phase == Phase::Idle {
-        publish(app, Phase::Deferred, None, None);
+    }
+    if can_auto_install(app) {
+        match install(app, &version, true) {
+            Err(code) if code == "busy" => return Ok(()),
+            result => result?,
+        }
     }
     Ok(())
 }
@@ -269,6 +330,13 @@ fn tick(app: &AppHandle) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(windows)]
+    #[test]
+    fn both_update_paths_are_silent_and_only_automatic_restarts_in_the_tray() {
+        assert_eq!(installer_args(false), ["/UPDATE", "/S", "/R"]);
+        assert_eq!(installer_args(true), ["/UPDATE", "/S", "/R", "/ARGS", crate::UPDATE_TRAY_ARG]);
+    }
 
     #[test]
     fn schedule_survives_restarts_and_clock_changes() {

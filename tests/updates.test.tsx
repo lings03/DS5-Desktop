@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { I18nextProvider } from "react-i18next";
 import type { DesktopSettings } from "../src/desktop/api";
 import { UpdatesProvider, useUpdates, type UpdatesState } from "../src/desktop/Updates";
-import type { FirmwareInstall, FirmwareProgress, FirmwareTarget, UpdatesBackend } from "../src/desktop/updatesApi";
+import type { DesktopUpdate, FirmwareInstall, FirmwareProgress, FirmwareTarget, UpdatesBackend } from "../src/desktop/updatesApi";
 import { FirmwarePanel } from "../src/pages/firmware/FirmwarePage";
 import { DesktopUpdates } from "../src/pages/settings/DesktopUpdates";
 import { testI18n, useDom } from "./setup/dom";
@@ -23,12 +23,19 @@ async function mount(render: (state: UpdatesState) => ReactNode, blocked: Update
   document.body.append(container);
   const root = createRoot(container);
   const installs: FirmwareInstall[] = [];
+  const downloads: string[] = [];
+  const restarts: string[] = [];
+  let emitDesktop: (status: DesktopUpdate) => void;
   let emit: (p: FirmwareProgress) => void;
   const backend: UpdatesBackend = {
-    subscribeDesktop: () => () => {},
+    subscribeDesktop: (fn) => { emitDesktop = fn; return () => {}; },
     desktopStatus: async () => ({ phase: "idle", latest: null, available: false, error: null, lastChecked: null }),
     checkDesktop: async () => ({ phase: "idle", latest: "1.4.1", available: true, error: null, lastChecked: Date.now() }),
-    installDesktop: async () => { throw new Error("unexpected install"); },
+    downloadDesktop: async (version) => {
+      downloads.push(version);
+      return { phase: "ready", latest: version, available: true, error: null, lastChecked: Date.now() };
+    },
+    installDesktop: async (version) => { restarts.push(version); },
     target: async () => connected,
     subscribeFirmware: (fn) => { emit = fn; return () => {}; },
     firmwareProgress: async () => ({ phase: "idle", error: null }),
@@ -49,7 +56,10 @@ async function mount(render: (state: UpdatesState) => ReactNode, blocked: Update
     [...container.querySelectorAll<HTMLButtonElement>(selector)].find((el) => el.textContent === label)!;
   const progress = (phase: FirmwareProgress["phase"]) => act(async () => emit({ phase, error: null }));
   const unmount = async () => { await act(async () => root.unmount()); container.remove(); };
-  return { container, find, installs, unmount, progress };
+  const desktopProgress = (phase: DesktopUpdate["phase"]) => act(async () => {
+    emitDesktop({ phase, latest: "1.4.1", available: true, error: null, lastChecked: Date.now() });
+  });
+  return { container, find, installs, unmount, progress, desktopProgress, downloads, restarts };
 }
 
 describe("Desktop updates", () => {
@@ -119,7 +129,39 @@ describe("Desktop updates", () => {
     expect(patches).toEqual([{ updateChecks: true, updateIntervalDays: 3 }, { updateChecks: false, autoInstall: false }]);
     await act(async () => view.find("Check for updates").click());
     expect(view.container.textContent).toContain("1.4.1");
-    expect(view.find("Install now").disabled).toBe(false);
+    expect(view.find("Download update").disabled).toBe(false);
+    expect(view.downloads).toEqual([]);
+    expect(view.restarts).toEqual([]);
+    expect(view.container.querySelector("dialog")).toBeNull();
+    await act(async () => view.find("Download update").click());
+    expect(view.downloads).toEqual(["1.4.1"]);
+    expect(view.restarts).toEqual([]);
+    expect(view.container.textContent).toContain("Version 1.4.1 is ready");
+    expect(view.container.querySelector("dialog")).toBeNull();
+    await act(async () => view.find("Restart now").click());
+    expect(view.restarts).toEqual(["1.4.1"]);
+    expect(view.downloads).toHaveLength(1);
+    expect(view.find("Restart now").disabled).toBe(true);
+    expect(view.container.querySelector("dialog")).toBeNull();
+    await view.unmount();
+  });
+
+  test("a background download stays inline and cannot restart over unsaved edits", async () => {
+    const settings = { updateChecks: true, autoInstall: true, updateIntervalDays: 3 } as DesktopSettings;
+    const view = await mount((updates) => (
+      <DesktopUpdates updates={updates} desktop={{ settings, available: true, update: () => {}, previewFlyout: () => {} }} />
+    ), "unsaved");
+    expect(view.container.querySelector("select")!.value).toBe("3");
+    await view.desktopProgress("downloading");
+    expect(view.find("Check for updates").disabled).toBe(true);
+    expect(view.find("Download update").disabled).toBe(true);
+    expect(view.find("Restart now")).toBeUndefined();
+    expect(view.container.querySelector("dialog")).toBeNull();
+    await view.desktopProgress("ready");
+    expect(view.find("Restart now").disabled).toBe(true);
+    await act(async () => view.find("Restart now").click());
+    expect(view.restarts).toEqual([]);
+    await view.desktopProgress("installing");
     expect(view.container.querySelector("dialog")).toBeNull();
     await view.unmount();
   });

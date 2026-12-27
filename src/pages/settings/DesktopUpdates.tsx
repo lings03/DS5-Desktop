@@ -1,10 +1,8 @@
-import { useState } from "react";
 import { Download, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { UpdatesState } from "@/desktop/Updates";
 import { updateErrorKey } from "@/desktop/updatesApi";
 import { Button } from "@/ui/Button";
-import { ConfirmDialog } from "@/ui/Dialog";
 import { Group } from "@/ui/Group";
 import { Notice, Tag } from "@/ui/Notice";
 import { Select } from "@/ui/Select";
@@ -14,12 +12,14 @@ import type { DesktopSettingsState } from "./useDesktopSettings";
 
 export function DesktopUpdates({ updates, desktop }: { updates: UpdatesState; desktop: DesktopSettingsState }) {
   const { t, i18n } = useTranslation();
-  const [confirm, setConfirm] = useState<string | null>(null);
   const { settings, update } = desktop;
   const status = updates.desktop;
   const currentVersion = typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : t("common.unknown");
   const version = status?.available ? status.latest : null;
   const checking = status?.phase === "checking";
+  const downloading = status?.phase === "downloading";
+  const restarting = status?.phase === "installing";
+  const ready = status?.phase === "ready" || restarting;
   const checkedAt = status?.lastChecked && new Date(status.lastChecked).toLocaleString(i18n.resolvedLanguage, {
     dateStyle: "medium", timeStyle: "short",
   });
@@ -32,27 +32,35 @@ export function DesktopUpdates({ updates, desktop }: { updates: UpdatesState; de
         description={checkedAt ? t("updates.desktop.checked", { time: checkedAt }) : t("updates.desktop.manual")}
         tags={status?.latest && status.phase === "idle" && !version && <Tag tone="success">{t("updates.current")}</Tag>}
         control={() => (
-          <Button icon={RefreshCw} loading={checking} onClick={() => void updates.checkDesktop()}>
+          <Button icon={RefreshCw} loading={checking} disabled={downloading || restarting} onClick={() => void updates.checkDesktop()}>
             {t("updates.check")}
           </Button>
         )}
       >
-        {status?.phase === "error" && (
+        {status?.error && (
           <Notice tone="danger" className="row-notice" live>{t(updateErrorKey(status.error))}</Notice>
         )}
         {version && (
           <Notice
             live
             className="row-notice"
-            title={t("updates.desktop.available", { version })}
+            title={t(ready ? "updates.desktop.ready" : "updates.desktop.available", { version })}
             actions={
-              <Button variant="primary" icon={Download} disabled={checking || !!updates.blocked} onClick={() => setConfirm(version)}>
-                {t("updates.desktop.install")}
+              <Button
+                variant="primary"
+                icon={ready ? RefreshCw : Download}
+                loading={downloading || restarting}
+                disabled={checking || (ready && !!updates.blocked)}
+                onClick={() => void (ready ? updates.installDesktop(version) : updates.downloadDesktop(version))}
+              >
+                {t(ready ? "updates.desktop.restart" : "updates.desktop.download")}
               </Button>
             }
           >
-            {updates.blocked ? t(`updates.${updates.blocked}`)
-              : status?.phase === "deferred" && automatic && settings.autoInstall ? t("updates.desktop.deferred") : null}
+            {downloading ? t("updates.progress.downloading")
+              : restarting ? t("updates.progress.installing")
+              : ready && updates.blocked ? t(`updates.${updates.blocked}`)
+              : ready && t(automatic && settings.autoInstall ? "updates.desktop.deferred" : "updates.desktop.restartHelp")}
           </Notice>
         )}
       </SettingRow>
@@ -89,20 +97,6 @@ export function DesktopUpdates({ updates, desktop }: { updates: UpdatesState; de
           />
         )}
       />
-      {confirm && confirm === version && !updates.blocked && (
-        <ConfirmDialog
-          title={t("updates.desktop.installVersion", { version })}
-          confirmLabel={t("updates.desktop.install")}
-          cancelLabel={t("updates.cancel")}
-          onCancel={() => setConfirm(null)}
-          onConfirm={() => {
-            setConfirm(null);
-            void updates.installDesktop(confirm);
-          }}
-        >
-          {t("updates.desktop.restart")}
-        </ConfirmDialog>
-      )}
     </Group>
   );
 }

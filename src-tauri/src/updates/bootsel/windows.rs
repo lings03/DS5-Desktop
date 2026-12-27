@@ -10,7 +10,9 @@ use std::os::windows::io::AsRawHandle;
 use std::ptr::{null, null_mut};
 
 use windows_sys::Win32::Devices::DeviceAndDriverInstallation::{
-    CM_Get_DevNode_PropertyW, CM_Get_Device_IDW, CM_Get_Device_Interface_ListW, CM_Get_Device_Interface_List_SizeW,
+    CM_Get_DevNode_PropertyW, CM_Get_Device_IDW, CM_Get_Device_ID_ListW, CM_Get_Device_ID_List_SizeW,
+    CM_Get_Device_Interface_ListW, CM_Get_Device_Interface_List_SizeW, CM_GETIDLIST_FILTER_ENUMERATOR,
+    CM_GETIDLIST_FILTER_PRESENT,
     CM_Get_Device_Interface_PropertyW, CM_Get_Parent, CM_Locate_DevNodeW, CM_GET_DEVICE_INTERFACE_LIST_PRESENT,
     CR_BUFFER_SMALL, CR_SUCCESS, MAX_DEVICE_ID_LEN,
 };
@@ -25,6 +27,7 @@ use windows_sys::Win32::System::WindowsProgramming::DRIVE_REMOVABLE;
 use windows_sys::Win32::System::IO::DeviceIoControl;
 
 use super::{Chip, Drive};
+use crate::device::protocol::{SONY_VENDOR_ID, SUPPORTED_PRODUCT_IDS};
 
 fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain([0]).collect()
@@ -91,6 +94,27 @@ fn usb_parent(interface: &str) -> Option<(String, String)> {
 
 pub(in crate::updates) fn hid_port(path: &CStr) -> Result<String, String> {
     path.to_str().ok().and_then(usb_parent).map(|(_, port)| port).ok_or_else(|| "unavailable".into())
+}
+
+// Check the USB nodes immediately before an unattended restart. A DS5 may
+// still be opening its HID interface, or a BOOTSEL disk may not be mounted.
+pub(in crate::updates) fn usb_idle() -> bool {
+    let flags = CM_GETIDLIST_FILTER_PRESENT | CM_GETIDLIST_FILTER_ENUMERATOR;
+    let usb = wide("USB");
+    let mut len = 0;
+    if unsafe { CM_Get_Device_ID_List_SizeW(&mut len, usb.as_ptr(), flags) } != CR_SUCCESS || len == 0 {
+        return false;
+    }
+    let mut ids = vec![0u16; len as usize];
+    if unsafe { CM_Get_Device_ID_ListW(usb.as_ptr(), ids.as_mut_ptr(), len, flags) } != CR_SUCCESS {
+        return false;
+    }
+    let controllers = SUPPORTED_PRODUCT_IDS.map(|pid| format!(r"USB\VID_{SONY_VENDOR_ID:04X}&PID_{pid:04X}"));
+    ids.split(|&c| c == 0).filter(|s| !s.is_empty()).all(|raw| {
+        let Ok(id) = String::from_utf16(raw) else { return false };
+        let id = id.to_ascii_uppercase();
+        Chip::from_usb(&id).is_none() && !controllers.iter().any(|prefix| id.starts_with(prefix))
+    })
 }
 
 fn disks() -> Result<Vec<String>, String> {

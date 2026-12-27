@@ -84,8 +84,22 @@ successful build of the default branch.
 Windows x64 builds read the Desktop and fork release names because both tags roll forward under
 `latest`. The upstream version comes from its release tag. Increment the Desktop version for each
 build you want to deliver automatically. Desktop only installs a higher stable version. Installed
-copies use the per-user NSIS update mode and standalone copies update in place. The Rust timer stores
-the last successful check in `desktop-update.json` and runs while the main window is hidden.
+copies use the per-user NSIS installer with `/UPDATE /S /R`. Standalone copies replace the executable
+in place and relaunch after Tauri releases its single-instance lock. The Rust timer stores the last
+successful check in `desktop-update.json` and runs while the main window is hidden.
+
+The check interval and **Off** share a single selector. Changes to the schedule go to the backend
+in one settings patch. A manual check only looks for a release. **Download update** verifies the
+matching executable and keeps it in memory for this session. **Restart now** applies that exact
+version without another network request or confirmation. A check that finds a different release
+discards the pending download.
+
+With automatic installation enabled, the same download can run in the background. Automatic restart
+requires the window to be hidden, all edits saved and the firmware install lock free. The HID worker
+must report successful empty scans across the USB re-enumeration window (10 seconds). A final Windows
+USB check catches controllers whose HID interfaces are still opening and BOOTSEL devices without a
+mounted volume. A manual restart opens the window, while an automatic restart stays in the tray
+independently of the Windows login preference.
 
 `src-tauri/src/updates/github.rs` restricts requests to the three project repositories and GitHub's
 asset hosts. API failures trigger a lookup via `releases/latest` and `releases/expanded_assets`.

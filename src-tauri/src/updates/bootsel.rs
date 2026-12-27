@@ -6,7 +6,7 @@ use super::Board;
 #[cfg(windows)]
 mod windows;
 #[cfg(windows)]
-pub(super) use windows::{detect, hid_port};
+pub(super) use windows::{detect, hid_port, usb_idle};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Chip {
@@ -64,6 +64,11 @@ impl Drive {
     pub(super) fn supports(&self, board: Board) -> bool {
         self.is_rp2040() == (board == Board::PicoW)
     }
+}
+
+#[cfg(not(windows))]
+pub(super) fn usb_idle() -> bool {
+    false
 }
 
 #[cfg(not(windows))]
