@@ -52,6 +52,8 @@ level and 0% mutes the speaker. Try 30% if a game sets the controller volume to 
 dongle, applies across games and needs no USB reconnect. It leaves headphones, haptics, microphone and Windows volume alone.
 
 **Speaker boost** controls the controller's additional amplification. Auto lets the game set the boost.
+Selecting **Games and software** under **Ignore volume changes** may prevent some games from using the controller's
+built-in speaker. If you already selected **Windows volume (UAC)**, you can keep it.
 Older firmware (including `v0.8.1-lings.20`) and haptics-only builds show this volume control as unsupported.
 
 ### Updating the dongle and Desktop

@@ -269,6 +269,7 @@ export const fr = {
         "Désactivé : tous les changements de volume et de sourdine s’appliquent.\nJeux et logiciels : ignore le volume et la sourdine réglés par les jeux via HID ; le volume Windows fonctionne toujours.\nVolume Windows (UAC) : ignore le volume et la sourdine du périphérique Windows ; les jeux peuvent toujours le régler via HID.\nRéglez le volume voulu avant d’ignorer Windows.",
       off: "Désactivé",
       game: "Jeux et logiciels",
+      gameWarning: "Cette option peut empêcher certains jeux d’utiliser le haut-parleur intégré de la manette.",
       system: "Volume Windows (UAC)",
     },
     audioBufferLength: {

@@ -267,6 +267,7 @@ export const en = {
         "Off: every volume and mute change applies.\nGames and software: ignores volume and mute that games set over HID; the Windows volume still works.\nWindows volume (UAC): ignores the Windows device volume and mute; games can still set it over HID.\nSet the volume you want before ignoring Windows changes.",
       off: "Off",
       game: "Games and software",
+      gameWarning: "This setting may prevent some games from using the controller’s built-in speaker.",
       system: "Windows volume (UAC)",
     },
     audioBufferLength: {

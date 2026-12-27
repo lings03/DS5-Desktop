@@ -258,6 +258,7 @@ export const zh = {
         "关闭：所有音量和静音修改都生效。\n游戏和软件：忽略游戏通过 HID 设置的音量与静音，Windows 音量仍然有效。\nWindows 音量（UAC）：忽略 Windows 设备音量与静音，游戏仍可通过 HID 调节。\n忽略 Windows 调节前，请先把音量调到想要的值。",
       off: "关闭",
       game: "游戏和软件",
+      gameWarning: "选择此项可能导致部分游戏无法调用手柄扬声器。",
       system: "Windows 音量（UAC）",
     },
     audioBufferLength: {

@@ -360,7 +360,14 @@ function DongleForm({ draft, changed, disabled, onChange }: DongleFormProps) {
               aria-describedby={ids.descriptionId}
             />
           ),
-          { details: true },
+          {
+            details: true,
+            children: draft.lockVolume === 1 ? (
+              <Notice tone="warning" className="row-notice" live>
+                {t("dongle.lockVolume.gameWarning")}
+              </Notice>
+            ) : null,
+          },
         )}
         {row(
           "audioBufferLength",

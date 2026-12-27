@@ -64,6 +64,27 @@ async function mount(legacy: boolean, preset: Partial<ConfigBody> = {}) {
   return { setting, row, commands, reports, click, unmount: () => act(() => root.unmount()) };
 }
 
+test("warn only when ignoring game volume, including before save", async () => {
+  const page = await mount(false);
+  const select = page.setting("忽略音量调节").querySelector("select")!;
+  const warning = () => select.closest(".setting-row")!.querySelector(".notice-warning");
+  const choose = (value: string) => act(() => {
+    select.value = value;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  expect(warning()).toBeNull();
+  await choose("1");
+  expect(warning()?.textContent).toBe("选择此项可能导致部分游戏无法调用手柄扬声器。");
+  await choose("0");
+  expect(warning()).toBeNull();
+  await choose("1");
+  await page.click("应用并保存");
+  expect(warning()?.textContent).toContain("无法调用手柄扬声器");
+  await choose("2");
+  expect(warning()).toBeNull();
+  await page.unmount();
+});
+
 test("the slider and number box show the saved percentage and restore to full volume", async () => {
   const page = await mount(false);
   const slider = page.row.querySelector<HTMLInputElement>('input[type="range"]')!;
