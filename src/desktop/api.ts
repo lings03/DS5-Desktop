@@ -17,12 +17,16 @@ export const EVENT_FLYOUT_SHOW = "ds5://flyout-show";
 export const EVENT_SETTINGS_CHANGED = "ds5://settings-changed";
 
 export interface DesktopDeviceInfo {
+  session: number;
   productId: number;
   productName: string;
   firmwareVersion: string;
   /** Status read right after verification, when the dongle answered. */
   status: DongleStatus | null;
 }
+
+export type PairingAction = "disconnect" | "remove" | "unpair";
+export type ManagePairing = (action: PairingAction, address: number[]) => Promise<void>;
 
 export interface DeviceDisconnectedPayload {
   /** The disconnect followed a reconnect / identity command we sent. */
@@ -85,6 +89,8 @@ export interface FlyoutPayload extends Partial<ProfileFlyoutFields> {
 export const desktopApi = {
   deviceInfo: () => invoke<DesktopDeviceInfo | null>("device_info"),
   deviceStatus: () => invoke<DongleStatus | null>("device_status"),
+  managePairing: (session: number, action: PairingAction, address: number[]) =>
+    invoke<void>("manage_pairing", { session, action, address }),
   getFeature: (reportId: number) => invoke<number[]>("get_feature", { reportId }),
   setFeature: (reportId: number, data: number[]) => invoke<void>("set_feature", { reportId, data }),
   startInputReports: () => invoke<void>("start_input_reports"),

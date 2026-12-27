@@ -103,6 +103,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::device_info,
             commands::device_status,
+            commands::manage_pairing,
             commands::get_feature,
             commands::set_feature,
             commands::start_input_reports,

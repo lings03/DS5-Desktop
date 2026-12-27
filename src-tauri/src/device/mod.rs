@@ -44,7 +44,6 @@ pub const REENUMERATION_WINDOW: Duration = Duration::from_secs(10);
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DeviceInfo {
-    #[serde(skip)]
     pub session: u64,
     #[serde(skip)]
     pub path: CString,
@@ -74,6 +73,7 @@ type Reply<T> = oneshot::Sender<Result<T, HidError>>;
 
 pub enum Request {
     Bootsel(u64, u8, Reply<()>),
+    Pairing(u64, protocol::PairingAction, protocol::Address, Reply<()>),
     GetFeature(u8, Reply<Vec<u8>>),
     SetFeature(u8, Vec<u8>, Reply<()>),
     StartInput,
@@ -122,6 +122,10 @@ impl DeviceManager {
 
     pub async fn reboot_bootsel(&self, session: u64, board: u8) -> Result<(), String> {
         self.call(|reply| Request::Bootsel(session, board, reply)).await
+    }
+
+    pub async fn manage_pairing(&self, session: u64, action: protocol::PairingAction, address: protocol::Address) -> Result<(), String> {
+        self.call(|reply| Request::Pairing(session, action, address, reply)).await
     }
 
     pub fn start_input(&self) {
@@ -396,6 +400,19 @@ impl Worker {
     /// Serves one request. An `Err` means the device is gone.
     fn handle(&mut self, connection: &mut Connection, request: Request) -> Result<(), HidError> {
         match request {
+            Request::Pairing(session, action, address, reply) => {
+                if session != connection.session || connection.input_until.is_some() {
+                    return answer(reply, Err(HidError::Encode("pairingChanged".into())));
+                }
+                let result = connection.dongle.manage_pairing(action, address);
+                // A deliberate Bluetooth disconnect need not re-enumerate.
+                // Refresh promptly even if the wake configuration keeps USB up.
+                connection.next_status = Instant::now() + Duration::from_millis(500);
+                answer(reply, result.map(|status| {
+                    self.update_status(&status);
+                    (self.emit)(DeviceEvent::Status(status));
+                }))
+            }
             Request::Bootsel(session, board, reply) => {
                 if session != connection.session || connection.input_until.is_some() {
                     return answer(reply, Err(HidError::Encode("changed".into())));
@@ -522,7 +539,8 @@ fn refuse(request: Request) {
         Request::GetFeature(_, reply) => {
             let _ = reply.send(Err(not_connected()));
         }
-        Request::SetFeature(_, _, reply) | Request::Runtime(_, reply) | Request::Bootsel(_, _, reply) => {
+        Request::SetFeature(_, _, reply) | Request::Runtime(_, reply) | Request::Bootsel(_, _, reply)
+        | Request::Pairing(_, _, _, reply) => {
             let _ = reply.send(Err(not_connected()));
         }
         Request::StartInput | Request::StopInput => {}

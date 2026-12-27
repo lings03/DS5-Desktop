@@ -13,6 +13,15 @@ export interface DongleStatus {
   battery: DongleBatteryStatus | null;
   plug: DonglePlugStatus | null;
   runtime: DongleRuntimeStatus | null;
+  /** From the desktop worker's tagged 0xF9 extension. No link keys leave the dongle. */
+  pairings?: DonglePairings | null;
+}
+
+export interface DonglePairings {
+  capacity: number;
+  active: number[] | null;
+  saved: number[][];
+  busy: boolean;
 }
 
 export interface DongleLinkStatus {

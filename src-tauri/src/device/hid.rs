@@ -155,6 +155,20 @@ impl VerifiedDongle {
         self.set_feature(REPORT_SET_COMMAND, &payload)
     }
 
+    /// Validate the address on this handle, then verify the firmware accepted
+    /// the command before it tears down Bluetooth (which can also hide USB).
+    pub fn manage_pairing(&self, action: protocol::PairingAction, address: protocol::Address) -> Result<DongleStatus, HidError> {
+        let changed = || HidError::Encode("pairingChanged".into());
+        let before = self.read_status()?.pairings.ok_or_else(changed)?;
+        let command = before.command(action, address).ok_or_else(changed)?;
+        self.set_feature(REPORT_SET_COMMAND, &command)?;
+        let status = self.read_status()?;
+        if !status.pairings.as_ref().is_some_and(|next| next.accepted(&before, action, address)) {
+            return Err(HidError::Encode("pairingFailed".into()));
+        }
+        Ok(status)
+    }
+
     /// Re-read the capability on this exact handle before sending the tagged command.
     pub fn reboot_bootsel(&self, board: u8) -> Result<(), HidError> {
         let status = get_feature_payload(&self.device, REPORT_STATUS)?;

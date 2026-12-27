@@ -4,7 +4,7 @@
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
-use crate::device::protocol::DongleStatus;
+use crate::device::protocol::{Address, DongleStatus, PairingAction};
 use crate::device::{DeviceInfo, DeviceManager};
 use crate::flyout::{self, FlyoutKind, FlyoutPayload};
 use crate::profiles::engine::EngineState;
@@ -25,6 +25,16 @@ pub fn device_info(manager: State<'_, DeviceManager>) -> Option<DeviceInfo> {
 #[tauri::command]
 pub fn device_status(manager: State<'_, DeviceManager>) -> Option<DongleStatus> {
     manager.current().and_then(|info| info.status)
+}
+
+#[tauri::command]
+pub async fn manage_pairing(
+    manager: State<'_, DeviceManager>,
+    session: u64,
+    action: PairingAction,
+    address: Address,
+) -> Result<(), String> {
+    manager.manage_pairing(session, action, address).await
 }
 
 /// GET_REPORT, allow-listed: 0xF7, 0xF8, 0xF9, 0xFA, 0xFB. Returns the report

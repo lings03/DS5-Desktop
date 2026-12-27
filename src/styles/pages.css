@@ -1,3 +1,35 @@
+/* ---------- Desktop controller pairings ---------- */
+.pairing-actions, .pairing-capacity, .pairing-meter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pairing-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.pairing-capacity {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.pairing-meter {
+  gap: 3px;
+}
+
+.pairing-meter i {
+  width: 18px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--border-strong);
+}
+
+.pairing-meter .filled {
+  background: var(--accent);
+}
+
 /* ---------- Overview ---------- */
 .hero {
   display: grid;

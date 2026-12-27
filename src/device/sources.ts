@@ -8,6 +8,7 @@ import {
   desktopApi,
   onDesktopEvent,
   type DesktopDeviceInfo,
+  type ManagePairing,
   type DeviceDisconnectedPayload,
 } from "@/desktop/api";
 import { DesktopTransport } from "@/desktop/desktopTransport";
@@ -17,6 +18,8 @@ export interface DeviceAttachment {
   transport: Ds5Transport;
   /** Status the source already knows (the desktop backend reads it on connect). */
   status: DongleStatus | null;
+  /** Desktop only. Bound to this particular verified USB attachment. */
+  managePairing?: ManagePairing;
 }
 
 export interface DeviceSourceHandlers {
@@ -54,7 +57,11 @@ export function createDesktopSource(): DeviceSource {
       const attach = (info: DesktopDeviceInfo) => {
         current?.markClosed();
         current = new DesktopTransport(info);
-        handlers.attach({ transport: current, status: info.status });
+        handlers.attach({
+          transport: current,
+          status: info.status,
+          managePairing: (action, address) => desktopApi.managePairing(info.session, action, address),
+        });
       };
 
       const offConnected = onDesktopEvent<DesktopDeviceInfo>(EVENT_DEVICE_CONNECTED, attach);

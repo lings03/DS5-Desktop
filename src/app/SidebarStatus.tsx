@@ -39,7 +39,7 @@ export function SidebarStatus({ onOpen }: { onOpen: () => void }) {
     );
   }
 
-  if (phase === "idle") {
+  if (phase === "idle" || (phase === "ready" && status?.link?.controllerConnected === false)) {
     return (
       <button type="button" className="status-card is-quiet is-button" onClick={onOpen}>
         <span className="status-card-title">

@@ -6,6 +6,7 @@ import type { ShortcutSlot } from "@/protocol/buttons";
 import { Ds5BridgeHidClient, type SignalStrengthReport } from "@/protocol/ds5BridgeHid";
 import { decodePressedButtons, resolvePhysicalButton } from "@/protocol/controllerState";
 import type { DongleStatus } from "@/protocol/status";
+import type { ManagePairing } from "@/desktop/api";
 import type { ControllerButtonListener, ControllerInput } from "@/editors/controllerInput";
 import { configAdapter } from "@/staged/adapters";
 import { errorMessage, isPickerCancel } from "./errors";
@@ -25,7 +26,7 @@ export type SessionPhase =
   /** We asked the dongle to re-enumerate and wait for it to come back. */
   | "reconnecting";
 
-export type BusyOperation = "savingConfig" | "savingRemap" | "savingShortcuts" | "reconnecting" | "reloading";
+export type BusyOperation = "savingConfig" | "savingRemap" | "savingShortcuts" | "reconnecting" | "reloading" | "managingPairing";
 
 export interface SaveConfigResult {
   ok: boolean;
@@ -59,6 +60,7 @@ export interface DeviceSession {
   saveRemap(next: readonly number[]): Promise<boolean>;
   saveShortcuts(next: readonly ShortcutSlot[]): Promise<boolean>;
   reconnectUsb(): Promise<boolean>;
+  managePairing: ManagePairing | null;
 }
 
 const STATUS_POLL_MS = 5_000;
@@ -82,6 +84,7 @@ export function useDeviceSession(source: DeviceSource, overlayRemap: readonly nu
   const [shortcuts, setShortcuts] = useState<ShortcutSlot[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState<BusyOperation | null>(null);
+  const [managePairing, setManagePairing] = useState<ManagePairing | null>(null);
 
   const clientRef = useRef<Ds5BridgeHidClient | null>(null);
   const generation = useRef(0);
@@ -176,6 +179,7 @@ export function useDeviceSession(source: DeviceSource, overlayRemap: readonly nu
       clientRef.current = null;
       setClient(null);
       setStatus(null);
+      setManagePairing(null);
       setFirmwareVersion(null);
       setConfig(null);
       setEnumeratedConfig(null);
@@ -185,7 +189,7 @@ export function useDeviceSession(source: DeviceSource, overlayRemap: readonly nu
     };
 
     const stop = source.start({
-      attach: ({ transport, status: initialStatus }) => {
+      attach: ({ transport, status: initialStatus, managePairing: manage }) => {
         const gen = ++generation.current;
         const target = new Ds5BridgeHidClient(transport, () => generation.current === gen);
         // A pending transfer on the previous connection must not block a new one.
@@ -194,6 +198,26 @@ export function useDeviceSession(source: DeviceSource, overlayRemap: readonly nu
         resetData();
         setBusy(null);
         setStatus(initialStatus);
+        if (manage && source.shell === "desktop") {
+          const run: ManagePairing = async (action, address) => {
+            if (generation.current !== gen) return;
+            setBusy("managingPairing");
+            try {
+              await enqueue(() => {
+                if (generation.current !== gen) return Promise.reject(new Error("deviceClosed"));
+                return manage(action, address);
+              });
+              if (generation.current === gen) toast.success(tRef.current(`pairings.sent.${action}`));
+            } catch (cause) {
+              if (generation.current === gen) {
+                toast.error(tRef.current(String(cause) === "pairingChanged" ? "pairings.changed" : "pairings.failed"));
+              }
+            } finally {
+              if (generation.current === gen) setBusy(null);
+            }
+          };
+          setManagePairing(() => run);
+        }
         setPhase("connecting");
 
         void (async () => {
@@ -452,6 +476,7 @@ export function useDeviceSession(source: DeviceSource, overlayRemap: readonly nu
     saveRemap,
     saveShortcuts,
     reconnectUsb,
+    managePairing,
   };
 }
 

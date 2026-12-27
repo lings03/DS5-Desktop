@@ -32,6 +32,19 @@ successful build of the default branch. The desktop app has its own version numb
 on the About page. With companion firmware `v0.8.1-lings.18` or later, the app checks the flash save result and
 keeps your edits available for retry if the write fails.
 
+### Manage controllers
+
+Connect a controller and open **Controllers** in Desktop. The list shows this dongle’s saved pairing count,
+capacity and Bluetooth addresses. It can remember four controllers and connect to one at a time.
+Desktop prompts for an update if the firmware cannot report pairings.
+
+- **Disconnect** keeps the pairing. Press PS to reconnect.
+- **Unpair** removes the pairing from the dongle, sends an unpair request to the online controller and disconnects it.
+- **Remove pairing** deletes just the selected offline controller’s record and leaves the current connection intact.
+
+Changes take effect on confirmation. The dongle may disappear from the PC after a disconnect. To pair again,
+press BOOTSEL once with no controller connected, then hold Create + PS until the light bar flashes.
+
 ### Updating the dongle and Desktop
 
 - In **Firmware update**, review the connected version, source and board. Choose the fork or upstream and confirm the target. Switching can reset settings. Game profiles require the fork.

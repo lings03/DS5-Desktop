@@ -1,6 +1,6 @@
 import { useRef, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { useDrafts } from "@/device/DeviceContext";
+import { useDevice, useDrafts } from "@/device/DeviceContext";
 import { LINKS } from "@/desktop/links";
 import { useUpdates } from "@/desktop/Updates";
 import { useProfiles } from "@/profiles/ProfilesContext";
@@ -12,6 +12,7 @@ import { SidebarStatus } from "./SidebarStatus";
 export function Sidebar({ route, onNavigate }: { route: Route; onNavigate: (route: Route) => void }) {
   const { t } = useTranslation();
   const drafts = useDrafts();
+  const { shell } = useDevice();
   const updates = useUpdates();
   const profiles = useProfiles();
   const listRef = useRef<HTMLElement>(null);
@@ -39,6 +40,7 @@ export function Sidebar({ route, onNavigate }: { route: Route; onNavigate: (rout
 
   const renderItem = ({ route: target, icon: Icon, label }: NavItem) => {
     if (target === "firmware" && !updates) return null;
+    if (target === "pairings" && shell !== "desktop") return null;
     const count = unsaved[target] ?? 0;
     const active = route === target;
     return (

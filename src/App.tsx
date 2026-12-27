@@ -18,6 +18,7 @@ import { ButtonsPage } from "@/pages/buttons/ButtonsPage";
 import { DonglePage } from "@/pages/dongle/DonglePage";
 import { FirmwarePage } from "@/pages/firmware/FirmwarePage";
 import { OverviewPage } from "@/pages/overview/OverviewPage";
+import { PairingsPage } from "@/pages/pairings/PairingsPage";
 import { GameProfilesPage } from "@/pages/profiles/GameProfilesPage";
 import { SettingsPage } from "@/pages/settings/SettingsPage";
 import { ShortcutsPage } from "@/pages/shortcuts/ShortcutsPage";
@@ -100,6 +101,7 @@ function Shell({ route, navigate, environment }: { route: Route; navigate: (rout
 
 function PageFor({ route }: { route: Route }) {
   const updates = useUpdates();
+  const { shell } = useDevice();
   switch (route) {
     case "overview":
       return <OverviewPage />;
@@ -111,6 +113,8 @@ function PageFor({ route }: { route: Route }) {
       return <ShortcutsPage />;
     case "dongle":
       return <DonglePage />;
+    case "pairings":
+      return shell === "desktop" ? <PairingsPage /> : <OverviewPage />;
     case "firmware":
       return updates ? <FirmwarePage updates={updates} /> : <OverviewPage />;
     case "settings":

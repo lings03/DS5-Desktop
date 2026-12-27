@@ -9,7 +9,7 @@
  * `localStorage.setItem("ds5-mock", "ds-80")` in the dev tools and reload.
  */
 import type { AppEnvironment } from "@/App";
-import type { DesktopSettings } from "@/desktop/api";
+import type { DesktopSettings, ManagePairing } from "@/desktop/api";
 import type { DesktopSettingsBackend } from "@/desktop/settingsBackend";
 import type { UpdatesBackend } from "@/desktop/updatesApi";
 import type { DeviceSource, DeviceSourceHandlers } from "@/device/sources";
@@ -27,6 +27,8 @@ export class MockController {
   readonly state: MockDongleState = createMockDongleState();
   private handlers: DeviceSourceHandlers | null = null;
   private transport: MockTransport | null = null;
+  private readonly active = [0x02, 0x31, 0x55, 0xbc, 0x0d, 0x47];
+  private saved = [[0x02, 0x48, 0x32, 0xad, 0xd3, 0x81], this.active, [0x02, 0xc7, 0xed, 0xb8, 0x25, 0x60]];
   private readonly listeners = new Set<() => void>();
   /** The remap table a profile overlay applies, set by the profile mock. */
   overlayRemap: () => readonly number[] | null = () => null;
@@ -66,6 +68,26 @@ export class MockController {
     };
   }
 
+  private desktopStatus() {
+    const status = this.scenario.status;
+    if (!status?.link) return status;
+    return { ...status, pairings: { capacity: 4, active: this.active, saved: this.saved, busy: false } };
+  }
+
+  private managePairing: ManagePairing = async (action, address) => {
+    if (this.state.failNextWrite) {
+      this.state.failNextWrite = false;
+      throw new Error("pairingFailed");
+    }
+    if (action !== "disconnect") this.saved = this.saved.filter((item) => item !== address);
+    if (action === "remove") {
+      this.handlers?.status(this.desktopStatus()!);
+    } else {
+      const current = this.transport;
+      window.setTimeout(() => { if (current === this.transport) this.detach(false); }, 300);
+    }
+  };
+
   attach() {
     if (!this.handlers || !this.scenario.connected) {
       return;
@@ -74,7 +96,11 @@ export class MockController {
     this.transport = new MockTransport(this.scenario.productId, this.scenario, this.state, {
       onReconnect: () => this.simulateReconnect(),
     });
-    this.handlers.attach({ transport: this.transport, status: this.shell === "desktop" ? this.scenario.status : null });
+    this.handlers.attach({
+      transport: this.transport,
+      status: this.shell === "desktop" ? this.desktopStatus() : null,
+      managePairing: this.shell === "desktop" ? this.managePairing : undefined,
+    });
     this.changed();
   }
 
@@ -99,7 +125,7 @@ export class MockController {
       previous.firmware === this.scenario.firmware;
     if (sameDevice && this.transport && this.scenario.status && this.shell === "desktop") {
       // Same dongle, new status: like the backend's status event.
-      this.handlers?.status(this.scenario.status);
+      this.handlers?.status(this.desktopStatus()!);
     } else {
       const wasConnected = this.connected;
       this.detach(false);

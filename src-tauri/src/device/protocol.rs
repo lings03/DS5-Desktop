@@ -33,6 +33,7 @@ pub const CMD_SAVE_TO_FLASH: u8 = 0x02;
 pub const CMD_RECONNECT_USB: u8 = 0x03;
 pub const CMD_REBOOT_BOOTSEL: u8 = 0x04;
 pub const CMD_SHORTCUT_LEARNING: u8 = 0x05;
+const CMD_PAIRING: u8 = 0x06;
 pub const CMD_RUNTIME_MODE: u8 = 0x40;
 pub const CMD_RUNTIME_REMAP: u8 = 0x41;
 pub const CMD_RUNTIME_SHORTCUTS: u8 = 0x42;
@@ -219,6 +220,7 @@ pub struct DongleStatus {
     // Used only by the dedicated update flow. Never allow raw BOOTSEL via set_feature.
     #[serde(skip)]
     pub update: Option<UpdateInfo>,
+    pub pairings: Option<Pairings>,
     pub status_version: u8,
     pub source: StatusSource,
     pub rssi: Option<i8>,
@@ -227,6 +229,75 @@ pub struct DongleStatus {
     pub battery: Option<BatteryStatus>,
     pub plug: Option<PlugStatus>,
     pub runtime: Option<RuntimeStatus>,
+}
+
+pub type Address = [u8; 6];
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Pairings {
+    pub capacity: u8,
+    pub active: Option<Address>,
+    pub saved: Vec<Address>,
+    pub busy: bool,
+    #[serde(skip)]
+    generation: u8,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum PairingAction {
+    Disconnect,
+    Remove,
+    Unpair,
+}
+
+impl Pairings {
+    fn parse(payload: &[u8], connected: bool) -> Option<Self> {
+        // Firmware without pairing management can be padded to 63 bytes.
+        let ext = payload.get(16..52)?;
+        let [b'P', 1, capacity @ 1..=4, count] = ext[..4] else { return None };
+        if count > capacity || ext[35] > 1 {
+            return None;
+        }
+        let active: Address = ext[4..10].try_into().ok()?;
+        if connected != (active != [0; 6]) {
+            return None;
+        }
+        let mut saved = Vec::new();
+        for bytes in ext[10..34].chunks_exact(6).take(count as usize) {
+            let address: Address = bytes.try_into().ok()?;
+            if address == [0; 6] || saved.contains(&address) {
+                return None;
+            }
+            saved.push(address);
+        }
+        Some(Self { capacity, active: connected.then_some(active), saved, generation: ext[34], busy: ext[35] != 0 })
+    }
+
+    pub fn command(&self, action: PairingAction, address: Address) -> Option<[u8; 13]> {
+        if self.busy {
+            return None;
+        }
+        let active = self.active == Some(address);
+        let saved = self.saved.contains(&address);
+        let op = match action {
+            PairingAction::Disconnect if active => 1,
+            PairingAction::Remove if saved && !active => 2,
+            PairingAction::Unpair if saved && active => 3,
+            _ => return None,
+        };
+        let mut cmd = [0; 13];
+        cmd[..6].copy_from_slice(&[CMD_PAIRING, b'D', b'S', b'5', b'P', op]);
+        cmd[6..12].copy_from_slice(&address);
+        cmd[12] = self.generation;
+        Some(cmd)
+    }
+
+    pub fn accepted(&self, previous: &Self, action: PairingAction, address: Address) -> bool {
+        self.generation == previous.generation.wrapping_add(1)
+            && self.busy == (action != PairingAction::Remove)
+            && self.saved.contains(&address) == (action == PairingAction::Disconnect && previous.saved.contains(&address))
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -349,6 +420,7 @@ pub fn parse_extended_status(payload: &[u8]) -> Option<DongleStatus> {
     let connected = link & 0x01 != 0;
     Some(DongleStatus {
         update: UpdateInfo::parse(payload),
+        pairings: Pairings::parse(payload, connected),
         status_version: payload[2],
         source: StatusSource::Extended,
         rssi: rssi_from(payload[0]).filter(|_| connected),
@@ -377,6 +449,7 @@ pub fn parse_legacy_status(status_payload: &[u8], input_payload: Option<&[u8]>) 
     let power = input_payload.filter(|p| p.len() > STATE_PLUG_OFFSET);
     DongleStatus {
         update: None,
+        pairings: None,
         status_version: 0,
         source: StatusSource::LegacyInput,
         rssi: status_payload.first().and_then(|&b| rssi_from(b)),
@@ -533,7 +606,7 @@ mod tests {
         for id in [0x80, 0x60, 0x61, 0x62, 0xF7, 0xF8, 0xF9, 0x02, 0x05, 0xA0, 0xF0, 0xF1] {
             assert_eq!(check_webview_set(id, &[0x01]), Err(NotAllowed::SetReport(id)));
         }
-        for cmd in [0x00, 0x04, 0x40, 0x41, 0x42, 0x43, 0x44, 0xFF] {
+        for cmd in [0x00, 0x04, 0x06, 0x40, 0x41, 0x42, 0x43, 0x44, 0xFF] {
             assert_eq!(check_webview_set(0xF6, &[cmd]), Err(NotAllowed::Command(cmd)));
         }
         assert_eq!(check_webview_set(0xF6, &[]), Err(NotAllowed::Empty));
@@ -564,6 +637,52 @@ mod tests {
         assert_eq!(verify_dongle(&version("0.8.1"), &[5; 10]), Err(VerifyError::ConfigTooShort(10)));
         assert_eq!(verify_dongle(&version("0.8.1"), &config_body(0)), Err(VerifyError::ConfigVersion(0)));
         assert_eq!(verify_dongle(&version("0.8.1"), &config_body(0xFF)), Err(VerifyError::ConfigVersion(0xFF)));
+    }
+
+    #[test]
+    fn pairing_management_is_addressed_and_requires_current_link_state() {
+        use PairingAction::*;
+        let live = [1, 2, 3, 4, 5, 6];
+        let other = [2, 3, 4, 5, 6, 7];
+        let mut payload = [0; 63];
+        payload[2] = 1;
+        payload[3] = 1;
+        assert!(parse_extended_status(&payload).unwrap().pairings.is_none());
+        payload[16..20].copy_from_slice(&[b'P', 1, 4, 2]);
+        payload[20..26].copy_from_slice(&live);
+        payload[26..32].copy_from_slice(&other);
+        payload[32..38].copy_from_slice(&live);
+        payload[50] = 255;
+        let info = parse_extended_status(&payload).unwrap().pairings.unwrap();
+        assert_eq!(info.saved, [other, live]);
+        assert_eq!(info.active, Some(live));
+        assert_eq!(info.command(Remove, other).unwrap(), [6, 68, 83, 53, 80, 2, 2, 3, 4, 5, 6, 7, 255]);
+        assert_eq!(info.command(Disconnect, live).unwrap()[5], 1);
+        assert_eq!(info.command(Unpair, live).unwrap()[5], 3);
+        assert!(info.command(Remove, live).is_none());
+        assert!(info.command(Disconnect, other).is_none());
+        assert!(info.command(Unpair, other).is_none());
+        assert!(info.command(Remove, [9; 6]).is_none());
+
+        let mut after = info.clone();
+        after.generation = 0;
+        after.busy = true;
+        assert!(after.command(Unpair, live).is_none());
+        assert!(after.accepted(&info, Disconnect, live));
+        assert!(!after.accepted(&info, Unpair, live));
+        after.saved.pop();
+        assert!(after.accepted(&info, Unpair, live));
+        assert!(!after.accepted(&info, Disconnect, live));
+        after.saved = vec![live];
+        after.busy = false;
+        assert!(after.accepted(&info, Remove, other));
+        assert!(Pairings::parse(&payload[..51], true).is_none());
+        assert!(Pairings::parse(&payload, false).is_none());
+        payload[19] = 5;
+        assert!(Pairings::parse(&payload, true).is_none());
+        payload[19] = 2;
+        payload[26..32].copy_from_slice(&live);
+        assert!(Pairings::parse(&payload, true).is_none());
     }
 
     #[test]

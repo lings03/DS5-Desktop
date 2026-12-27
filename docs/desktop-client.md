@@ -17,6 +17,11 @@ UI also runs as a web page over WebHID.
   settings that only take effect after the dongle re-enumerates are marked and offer **Reconnect now**.
 - **Desktop shell** — finds the dongle on its own, tray icon, start with Windows, and small notifications for
   connect / disconnect / low battery / charged / profile switches.
+- **Controllers** — Desktop reads the pairing list in the existing two-second status poll. A tagged extension
+  in bytes 16–51 of `0xF9` distinguishes an empty list from old firmware. The dedicated `manage_pairing`
+  command checks the verified USB session and current Bluetooth address, sends `0xF6` function `0x06`
+  and verifies the generation and saved list. Raw `set_feature` rejects this function. Disconnecting may
+  hide the USB device until a controller connects again. See the firmware's `docs/runtime-profile.md`.
 
 Safety properties of the device backend (`src-tauri/src/device`, `src-tauri/src/profiles`):
 
