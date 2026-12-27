@@ -593,7 +593,12 @@
 }
 
 .setting-row .row-notice {
+  align-items: center;
   margin-top: var(--space-3);
+}
+
+.row-notice .notice-icon {
+  margin-top: 0;
 }
 
 .disclosure {
