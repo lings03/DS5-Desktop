@@ -6,7 +6,8 @@ name: Build desktop client
 # branch.
 #
 # The desktop client uses its own semantic version. The firmware compatibility
-# level is recorded separately in package.json and on the About page.
+# level is recorded separately, in the package metadata of Cargo.toml, and shown
+# on the About page.
 
 on:
   push:
@@ -29,58 +30,50 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
+      - name: Set up Rust
+        run: rustup toolchain install
+
       - name: Resolve version
         id: version
         shell: pwsh
         run: |
-          $package = Get-Content -Raw package.json | ConvertFrom-Json
-          $version = $package.version
-          $tauri = Get-Content -Raw src-tauri/tauri.conf.json | ConvertFrom-Json
-          if ($version -notmatch '^\d+\.\d+\.\d+$' -or $tauri.version -ne $version) { throw "Check the desktop version in package.json and tauri.conf.json" }
-          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-          "firmware=$($package.supportedFirmware)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.4
-
-      - name: Set up Rust
-        uses: dtolnay/rust-toolchain@stable
+          $package = (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).packages[0]
+          $firmware = $package.metadata.ds5.'supported-firmware'
+          if ($package.version -notmatch '^\d+\.\d+\.\d+$' -or -not $firmware) { throw "Check version and supported-firmware in Cargo.toml" }
+          "version=$($package.version)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "firmware=$firmware" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
       - name: Cache Rust build
         uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri
 
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
+      # In release mode, so that the dependencies are compiled and cached once.
+      - name: Test
+        run: cargo test --release --locked
 
-      - name: Build the installer
-        run: bun run tauri build
+      - name: Build
+        run: cargo build --release --locked
 
-      - name: Collect release assets
+      # The Windows Server 2025 image dropped NSIS.
+      - name: Set up NSIS
         shell: pwsh
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          New-Item -ItemType Directory -Force release-assets | Out-Null
-          $installer = Get-ChildItem 'src-tauri/target/release/bundle/nsis' -Filter "*_${env:VERSION}_x64-setup.exe"
-          if (@($installer).Count -ne 1) {
-            Get-ChildItem 'src-tauri/target/release/bundle/nsis' | Out-String | Write-Host
-            throw "expected exactly one installer for version ${env:VERSION}"
-          }
-          Copy-Item $installer.FullName "release-assets/DS5-Dongle_${env:VERSION}_x64-setup.exe"
-          # The app itself, for running without installing (needs WebView2,
-          # which Windows 11 ships with).
-          Copy-Item 'src-tauri/target/release/ds5dongle-desktop.exe' "release-assets/DS5-Dongle_${env:VERSION}_x64-portable.exe"
-          Get-ChildItem release-assets | Format-Table Name, Length | Out-String | Write-Host
+          if ((Get-Command makensis -ErrorAction Ignore) -or (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) { exit 0 }
+          $zip = "$env:RUNNER_TEMP\nsis.zip"
+          Invoke-WebRequest https://github.com/tauri-apps/binary-releases/releases/download/nsis-3.13/nsis-3.13.zip -OutFile $zip
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash
+          if ($hash -ne 'ba63dffc4410ee89193e1cb5a41989991bd77c61068da17e3156d136b7b0b3d8') { throw "Unexpected NSIS archive: $hash" }
+          Expand-Archive $zip $env:RUNNER_TEMP
+          "$env:RUNNER_TEMP\nsis-3.13" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+
+      - name: Package the installer and the portable exe
+        shell: pwsh
+        run: ./installer/build.ps1
 
       - name: Upload build
         uses: actions/upload-artifact@v7
         with:
           name: DS5-Dongle_${{ steps.version.outputs.version }}
-          path: release-assets/*
+          path: dist-installer/*
           if-no-files-found: error
 
   latest:

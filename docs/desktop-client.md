@@ -1,7 +1,7 @@
 # DS5 Dongle desktop client — development notes
 
-The Windows desktop client (Tauri 2) for [lings03/DS5-Dongle](https://github.com/lings03/DS5-Dongle). The same React
-UI also runs as a web page over WebHID.
+The Windows client for [lings03/DS5-Dongle](https://github.com/lings03/DS5-Dongle): one Rust crate, with
+[GPUI](https://github.com/zed-industries/gpui) and [GPUI Kit](https://github.com/longbridge/gpui-kit) for the interface.
 
 ## What it does
 
@@ -16,20 +16,25 @@ UI also runs as a web page over WebHID.
 - **Dongle** — every firmware setting, grouped. Edits are staged: nothing is written until **Apply & save**, and
   settings that only take effect after the dongle re-enumerates are marked and offer **Reconnect now**.
 - **Desktop shell** — finds the dongle on its own, tray icon, start with Windows, and small notifications for
-  connect / disconnect / low battery / charged / profile switches.
+  connect / disconnect / low battery / charged / profile switches / exhausted USB resources.
+- **USB resources** (`src/usb_health.rs`) — the dongle cannot see a failed endpoint allocation: the host reserves
+  first and never sends the request. So Desktop asks Windows, in two ways. It subscribes to the WMI event behind the
+  "Not enough USB controller resources" popup (`GUID_USB_WMI_STD_NOTIFICATION`, through `wmiclnt.dll` like the tray
+  itself, no administrator rights), and every ten seconds it looks for USB devices with problem status `0xC000009A`.
+  Only the host controller the gamepad hangs off matters. A refusal stands until a device there comes or goes.
 - **Controllers** — Desktop reads the pairing list in the existing two-second status poll. A tagged extension
   in bytes 16–51 of `0xF9` distinguishes an empty list from old firmware. The dedicated `manage_pairing`
-  command checks the verified USB session and current Bluetooth address, sends `0xF6` function `0x06`
+  operation checks the verified USB session and current Bluetooth address, sends `0xF6` function `0x06`
   and verifies the generation and saved list. Raw `set_feature` rejects this function. Disconnecting may
   hide the USB device until a controller connects again. See the firmware's `docs/runtime-profile.md`.
   Desktop remembers the physical model, factory finish code, optional nickname and color override
   by Bluetooth address on this PC. The active device is learned even outside the Controllers page.
   The verified native HID worker makes one fixed system-information query per eligible connection
   (`0x80` payload `01 13`, result `0x81`). It checks the address again and keeps only characters 5–6
-  of the serial number. The webview cannot send test commands. Unknown finishes, emulation and
+  of the serial number. The interface cannot send test commands. Unknown finishes, emulation and
   replacement shells can be handled with a manual color or name.
 
-Safety properties of the device backend (`src-tauri/src/device`, `src-tauri/src/profiles`):
+Safety properties of the device backend (`src/device`, `src/profiles`):
 
 - A HID handle can only be written to after the device answered like a DS5Dongle (GET `0xF8` + `0xF7`). A real
   DualSense on the same VID/PID never receives a write.
@@ -61,26 +66,37 @@ Disabling the feature restores the saved manual colour, lock and reset preferenc
 
 ## Building
 
-```sh
-bun install --frozen-lockfile
-bun run dev          # web UI on http://127.0.0.1:5173
-bun test
-bun run build
+Rust with the MSVC toolchain; `rust-toolchain.toml` picks the version.
+
+```powershell
+cargo run
+cargo test
+cargo build --release
+./installer/build.ps1
 ```
 
-Desktop app (needs Rust with MSVC and WebView2):
+`installer/build.ps1` packs the release build with NSIS into `dist-installer/`. A debug build is a separate
+application: its settings, single instance and Run entry have a `-dev` suffix, so it can run next to an installed
+client.
 
-```sh
-bun run tauri dev
-bun run tauri build
-cd src-tauri && cargo test
-```
+The first start after 1.2.2 imports the language, theme and controller names from the storage of the old WebView2
+interface (`src/legacy.rs`).
+
+## Interface
+
+- Worker threads never touch the interface. They send a `backend::Event`; `ui::Desktop` applies it to the one shared
+  `AppState` on the main thread. Device operations go the other way through `AppState`, which runs them on the
+  background executor and drops the result if the dongle was replaced meanwhile.
+- Closing the window to the tray drops the window. Drafts and the device session are in `AppState`.
+- Texts are in `locales/*.json`, read by `rust-i18n`. The component library uses the same crate, so its own texts
+  follow the language. Languages: `zh-CN`, `zh-TW`, `en`, `ru`, `fr`, `ja`. Plural forms are separate keys
+  (`_one`, `_few`, `_many`, `_other`, see `src/i18n.rs`). A test compares the keys and placeholders of all languages.
+- Colours come from `ui::theme::Palette`, which also sets the theme of the component library.
 
 ## Versions and releases
 
-DS5 Desktop is developed on `master` and has its own semantic version. Keep `version` in
-`package.json`, `src-tauri/tauri.conf.json` and the Cargo package in sync. Update
-`supportedFirmware` in `package.json` when adapting the client to a new DS5 Dongle firmware.
+DS5 Desktop is developed on `master` and has its own semantic version, `version` in `Cargo.toml`.
+Update `supported-firmware` there when adapting the client to a new DS5 Dongle firmware.
 The About page and release notes use that value even when no device is connected.
 Run tests locally. CI builds every push and updates the single `latest` release after a
 successful build of the default branch.
@@ -91,7 +107,7 @@ Windows x64 builds read the Desktop and fork release names because both tags rol
 `latest`. The upstream version comes from its release tag. Increment the Desktop version for each
 build you want to deliver automatically. Desktop only installs a higher stable version. Installed
 copies use the per-user NSIS installer with `/UPDATE /S /R`. Standalone copies replace the executable
-in place and relaunch after Tauri releases its single-instance lock. The Rust timer stores the last
+in place and relaunch after releasing the single instance. The Rust timer stores the last
 successful check in `desktop-update.json` and runs while the main window is hidden.
 
 The check interval and **Off** share a single selector. Changes to the schedule go to the backend
@@ -107,16 +123,16 @@ USB check catches controllers whose HID interfaces are still opening and BOOTSEL
 mounted volume. A manual restart opens the window, while an automatic restart stays in the tray
 independently of the Windows login preference.
 
-`src-tauri/src/updates/github.rs` restricts requests to the three project repositories and GitHub's
+`src/updates/github.rs` restricts requests to the three project repositories and GitHub's
 asset hosts. API failures trigger a lookup via `releases/latest` and `releases/expanded_assets`.
 Downloads retain the expected SHA-256 on direct-link retries. Both paths trust GitHub's HTTPS release
 metadata. A missing or incorrect digest prevents installation. For an opt-in, read-only integration
-test of downloads, run `cargo test --lib live_ -- --ignored` in `src-tauri`.
+test of downloads, run `cargo test --lib live_ -- --ignored`.
 
 The firmware path verifies the board-specific UF2 structure, target and embedded version before
 requesting BOOTSEL. Upstream's `other.board.zip` is read in memory. A verified HID session is matched
 to the ROM disk by physical USB location. The ROM USB identity, volume and board family are checked
-again before writing. The 0xF6 reboot command stays outside the webview's raw HID allow-list. See the
+again before writing. The 0xF6 reboot command stays outside the raw HID allow-list. See the
 firmware [update protocol](https://github.com/lings03/DS5-Dongle/blob/master/docs/runtime-profile.md#firmware-update).
 
 ### Release notes
@@ -128,8 +144,8 @@ Group related changes and omit internal work. The release workflow extracts only
 English and Chinese sections, separated by a horizontal rule, with links at the bottom.
 
 Desktop bundles its own Markdown for offline use. The first launch records a baseline in
-`desktop-version.txt`. After an upgrade, closing the summary advances that baseline. The NSIS
-hook can read the installed version when upgrading older clients. If a legacy portable updater
+`desktop-version.txt`. After an upgrade, closing the summary advances that baseline. The
+installer records the installed version when upgrading clients that did not. If a legacy portable updater
 only recorded the destination, Desktop shows that release alone. Use **Settings → Update history**
 to review all five versions. To preview an upgrade in development, open `?mock&updatedFrom=1.1.1`.
 
@@ -139,43 +155,32 @@ language and version range. The original project's highlights are curated separa
 `docs/updates/original.md` and require an exact version match. Missing notes leave the link to
 the release available and never change the flash procedure.
 
-## Mock controller (development only)
+## Demo dongle (debug builds only)
 
-The dev server can feed the UI a fake dongle, so every state can be seen without hardware. It is compiled out of
-production builds (`import.meta.env.DEV`).
+`DS5_DEMO=<scenario>` replaces the dongle with one in memory (`src/device/demo.rs`). It answers at the level of the
+feature reports, so everything above runs the real code, and no HID device is opened. Scenarios: `ds-80`,
+`edge-charging`, `edge-emulated`, `ds-low`, `ds-full-dock`, `legacy` (old firmware), `disconnected`.
+`DS5_DEMO_PAGE=<page>` opens at another page, for example `dongle` or `shortcuts`. `DS5_DEMO_USB=1` pretends the USB
+host controller is exhausted. Each demo has a temporary data folder, or the one in `DS5_DEMO_DATA`;
+`DS5_DEMO_SETTINGS` sets some settings as JSON, for example `{"theme":"dark"}`.
 
-- Open `http://127.0.0.1:5173/?mock` (or `?mock=<scenario>`; add `&shell=web` for the browser flow with a
-  **Connect** button). Scenarios: `ds-80`, `edge-charging`, `edge-emulated`, `ds-low`, `ds-full-dock`, `legacy`
-  (old firmware), `disconnected`.
-- The choice is remembered; `?mock=off` turns it off. In `bun run tauri dev`, run
-  `localStorage.setItem("ds5-mock", "ds-80")` in the dev tools and reload.
-- Game profiles get a mock backend too (desktop shell only; the browser flow has none, like production). Add
-  `&profiles=<scenario>`: `none`, `idle`, `emulating`, `lingering` (exit grace), `mapping`, `paused`, `off`,
-  `suspended` (flap breaker), `unsupported` (old firmware). Each also picks a fitting controller. The profile
-  document lives in memory and is validated like the real store, so its error messages can be seen too.
-- The **MOCK** pill (top right) switches scenarios, unplugs / plugs the dongle, fails the next write and simulates
-  button presses (passed through the active remap, like the firmware). With profiles it also starts / stops the
-  first profile's game, brings it to the front and trips the flap breaker. **Ctrl+Shift+D** hides it.
-- `?flyout-preview` shows every notification card.
-
-The screenshots in the README are taken from this mock (`?mock=edge-emulated&profiles=emulating`, 1120×720 at 2×).
+```powershell
+$env:DS5_DEMO = 'edge-charging'; $env:DS5_DEMO_PAGE = 'dongle'; cargo run
+```
 
 ## Code layout
 
 | Path | What |
 | --- | --- |
-| `src/protocol/` | Byte-level report encoders / decoders (config, remap, shortcuts, status). |
-| `src/device/` | Device session: sources (desktop backend, WebHID), reads, saves, USB reconnect. |
-| `src/staged/` | Staged editing (draft vs. device, rebase, change counting). |
-| `src/editors/` | Pure, controlled `RemapEditor` and `ShortcutsEditor` (no device knowledge). |
-| `src/profiles/` | Game profile editing model and context. |
-| `src/pages/` | Pages; Buttons and Shortcuts bind the editors to the dongle. |
-| `src/ui/`, `src/styles/` | Small UI kit and design tokens (light / dark). |
-| `src/desktop/` | Tauri command / event contract, transport, flyout window. |
-| `src/dev/` | Mock controller and mock profile backend (dev builds only). |
-| `src-tauri/src/device/` | HID worker thread, verified-handle types, protocol. |
-| `src-tauri/src/profiles/` | Profile store, process / foreground watcher, decision engine. |
-| `src-tauri/src/` | Shell: tray, flyout notifications, settings, commands. |
+| `src/backend.rs` | What the threads and the interface share; the events between them. |
+| `src/device/` | HID worker thread, verified-handle types, protocol, demo dongle. |
+| `src/model/` | Config, button and shortcut tables, drafts, profile editing: logic without interface. |
+| `src/profiles/` | Profile store, process / foreground watcher, decision engine. |
+| `src/updates/` | Desktop and firmware updates. |
+| `src/usb_health.rs` | Exhausted USB host controllers. |
+| `src/ui/` | Windows, theme, building blocks (`kit.rs`), shared state (`state.rs`). |
+| `src/ui/pages/`, `src/ui/editors/` | Pages; the button and shortcut editors they and the game profiles share. |
+| `locales/`, `assets/`, `installer/` | Texts, icons and drawings, the NSIS installer. |
 
 ## Licence
 

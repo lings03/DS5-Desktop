@@ -1,0 +1,65 @@
+[package]
+name = "ds5dongle-desktop"
+version = "1.2.2"
+description = "Desktop client for the DS5Dongle DualSense Bluetooth bridge"
+edition = "2021"
+license = "MIT"
+publish = false
+
+# Read by build.rs: the newest firmware this client was adapted to.
+[package.metadata.ds5]
+supported-firmware = "v0.8.1-lings.23"
+
+[dependencies]
+gpui-kit = { version = "1.2", default-features = false, features = ["gpui-pre", "component", "assets"] }
+hidapi = { version = "2.6", features = ["windows-native"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+futures = "0.3"
+reqwest = { version = "0.13", default-features = false, features = ["blocking", "native-tls", "system-proxy"] }
+rust-i18n = "4.2"
+rust-embed = { version = "8", features = ["interpolate-folder-path"] }
+semver = "1"
+sha2 = "0.10"
+tempfile = "3"
+zip = { version = "8", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+log = "0.4"
+env_logger = { version = "0.11", default-features = false, features = ["auto-color", "humantime"] }
+tray-icon = { version = "0.29", default-features = false }
+anyhow = "1"
+
+[target.'cfg(windows)'.dependencies]
+raw-window-handle = "0.6"
+rusty-leveldb = { version = "4", default-features = false, features = ["fs"] }
+self-replace = "1"
+winreg = "0.56"
+windows-sys = { version = "0.61", features = [
+    "Win32_Devices_DeviceAndDriverInstallation",
+    "Win32_Devices_Properties",
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_IO",
+    "Win32_System_Ioctl",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Threading",
+    "Win32_System_Time",
+    "Win32_System_WindowsProgramming",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[build-dependencies]
+winresource = "0.1"
+
+[profile.dev.package."*"]
+opt-level = 1
+
+[profile.release]
+codegen-units = 1
+lto = true
+strip = true

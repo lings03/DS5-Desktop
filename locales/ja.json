@@ -1,0 +1,1022 @@
+{
+  "_version": 1,
+  "app": {
+    "name": "DS5 Dongle"
+  },
+  "window": {
+    "minimize": "最小化",
+    "maximize": "最大化",
+    "restore": "元に戻す"
+  },
+  "nav": {
+    "label": "ナビゲーション",
+    "overview": "概要",
+    "profiles": "ゲームプロファイル",
+    "buttons": "ボタン割り当て",
+    "shortcuts": "ショートカット",
+    "dongle": "ドングル",
+    "settings": "設定",
+    "about": "バージョン情報"
+  },
+  "common": {
+    "auto": "自動",
+    "default": "既定",
+    "close": "閉じる",
+    "dismissWarning": "この警告を閉じる",
+    "learnMore": "詳細を表示",
+    "showLess": "詳細を隠す",
+    "listSeparator": "、",
+    "open": "開く",
+    "retry": "再試行",
+    "unknown": "不明"
+  },
+  "status": {
+    "connected": "接続済み",
+    "connecting": "接続しています…",
+    "reading": "ドングルを読み取っています…",
+    "reconnecting": "USBを再接続しています…",
+    "notConnected": "未接続",
+    "waiting": "コントローラーの接続待ち",
+    "waitingHint": "コントローラーの電源を入れると接続します。",
+    "profile": "ゲームプロファイル：%{name}"
+  },
+  "battery": {
+    "label": "バッテリー",
+    "charging": "充電中",
+    "full": "充電完了",
+    "error": "バッテリーエラー",
+    "low": "残量低下",
+    "critical": "残量わずか",
+    "onBattery": "バッテリー駆動",
+    "unknown": "バッテリー残量不明"
+  },
+  "signal": {
+    "label": "電波強度",
+    "excellent": "非常に良好",
+    "good": "良好",
+    "fair": "普通",
+    "weak": "弱い",
+    "unknown": "不明"
+  },
+  "chips": {
+    "label": "コントローラーの状態",
+    "docked": "充電スタンドに設置",
+    "usbPower": "電源接続中",
+    "headphones": "ヘッドセット",
+    "micActive": "マイク使用中",
+    "speakerActive": "スピーカー使用中"
+  },
+  "identity": {
+    "presentedAs": "PCでの認識：%{model}",
+    "emulatedShort": "エミュレート中"
+  },
+  "device": {
+    "modelDualSense": "DualSense",
+    "modelDualSenseEdge": "DualSense Edge"
+  },
+  "overview": {
+    "connectedController": "接続中のコントローラー",
+    "connectingHint": "ドングルの設定を読み込んでいます。",
+    "reconnectingHint": "USBでドングルを再認識しています。1～2秒かかります。",
+    "oldFirmwareTitle": "ファームウェアが古いため、ゲームプロファイルを使用できません",
+    "oldFirmwareBody": "このファームウェアは拡張ステータスに対応していないため、ゲームプロファイルは使用できず、コントローラーの実際のモデルも確認できません。ドングルを最新のDS5Dongleファームウェアに更新してください。",
+    "connection": "接続",
+    "firmware": "ファームウェア",
+    "profileSupport": "ゲームプロファイル",
+    "profileSupported": "このファームウェアで使用可能",
+    "profileUnsupported": "ファームウェアの更新が必要",
+    "identity": "認識モデル",
+    "realModel": "コントローラー",
+    "presentedModel": "PCでの認識",
+    "gameProfile": "ゲームプロファイル",
+    "gameProfileActive": "適用中",
+    "gameProfileButtons": "%{name} · 専用ボタン割り当て",
+    "gameProfileLingering": "%{name} · まもなく解除",
+    "gameProfilePaused": "一時停止中",
+    "presentedFor": "PCでの認識：%{model}（%{name}用）",
+    "gameProfileNone": "なし",
+    "gameProfileUnsupported": "ファームウェアの更新が必要",
+    "quickActions": "クイックアクション",
+    "profilesTitle": "ゲームプロファイル",
+    "profilesDescription": "ゲームの実行中だけ、別のモデルをエミュレートしたり、ボタンの割り当てを変えたりできます。"
+  },
+  "connect": {
+    "title": "コントローラーの接続待ち",
+    "lead": "ドングルは、コントローラーが接続されるとPCに表示されます。コントローラーの電源を入れると、このアプリが自動的に検出します。",
+    "stepsTitle": "コントローラーの接続",
+    "step1Title": "ドングルを接続",
+    "step1": "データ通信対応のUSBポートに接続してください。ドングルは、コントローラーが接続されている間だけPCに表示されます。",
+    "step2Title": "ペアリング済みコントローラーを再接続",
+    "step2": "PSボタンを押すと、最後に接続したデバイスに再接続します。ペアリング済みの別のスロットに切り替えるには、そのスロットに対応するボタン（△、○、×、□のいずれか）とPSボタンを同時に約3秒長押しします。",
+    "step3Title": "新しいコントローラーをペアリング",
+    "step3": "コントローラーの電源を切り、ドングルの<key>BOOTSEL</key>を1回押すと、30秒間スキャンします。スロットを自動で選択するには、ライトバーが点滅するまで<key>クリエイトボタン</key> + <key>PSボタン</key>を長押しします。",
+    "slotPairing": "複数デバイスのペアリングに対応したコントローラーでは、スロットを指定することもできます。△、○、×、□（順にスロット1、2、3、4）のいずれかを押したまま、ライトバーとプレイヤーランプが点滅するまで<key>PSボタン</key>を5秒以上長押しします。",
+    "gesturesTitle": "ドングルのボタン",
+    "gesturesLead": "ファームウェアの動作中は、PicoのBOOTSELボタンで次の操作ができます。",
+    "gesture": {
+      "click": "1回押す",
+      "clickEffect": "接続中のコントローラーを切断します（ペアリングは維持されます）。未接続の場合は、30秒間のペアリングスキャンを開始します。",
+      "double": "2回押す",
+      "doubleEffect": "ドングルを再起動します。",
+      "triple": "3回押す",
+      "tripleEffect": "BOOTSELモードで再起動します。新しいファームウェアのインストールに使用します。",
+      "long": "1.5秒長押し",
+      "longEffect": "すべてのコントローラーのペアリングを削除します。LEDが6回点滅します。"
+    }
+  },
+  "usb": {
+    "reconnect": "USBを再接続",
+    "reconnectDescription": "ドングルをUSBで再認識させます。コントローラーのペアリングは維持されます。",
+    "reconnectNow": "今すぐ再接続",
+    "later": "後で",
+    "tag": "要USB再接続",
+    "tagHint": "ドングルのUSB再接続後に反映されます。",
+    "pendingTitle": "USBを再接続すると完了します",
+    "pendingBody": "保存済みですが、USBを再接続するまで次の項目には以前の値が使用されます：%{fields}",
+    "savedNeedsReconnect": "保存しました。一部の変更にはUSBの再接続が必要です。",
+    "fieldsWaiting": "反映待ち：%{fields}",
+    "barLabel": "USBの再接続"
+  },
+  "staged": {
+    "barLabel": "未保存の変更",
+    "unsavedCount_other": "%{count}件の未保存の変更",
+    "discard": "破棄",
+    "save": "適用して保存",
+    "saveHint": "変更をドングルに書き込み、再起動後も保持します（Ctrl+S）",
+    "saved": "ドングルに保存しました",
+    "changedField": "変更済み（未適用）",
+    "blockedDisconnected": "適用するには、コントローラーを再接続してください。"
+  },
+  "gate": {
+    "noControllerTitle": "コントローラーが接続されていません",
+    "noControllerBody": "コントローラーの電源を入れてください。ドングルに接続されると、設定が読み込まれます。",
+    "howToConnect": "接続方法",
+    "disconnectedTitle": "コントローラーが切断されました",
+    "keptEdits_other": "未保存の変更（%{count}件）は保持されています。コントローラーを再接続すると適用できます。",
+    "readOnly": "ドングルから最後に読み取った値を表示しています。コントローラーを再接続すると編集できます。"
+  },
+  "pairings": {
+    "edit": "%{name}の名前と色を編集",
+    "editTitle": "コントローラーの編集",
+    "nickname": "カスタム名",
+    "color": "本体カラー",
+    "detected": "自動（%{color}）",
+    "noColor": "色を表示しない",
+    "localHelp": "このPCにのみ保存されます。名前を空欄にすると、モデルと色が表示されます。「自動」では工場出荷時の色が使用されます。外装を交換した場合は、色を選択してください。",
+    "reset": "リセット",
+    "save": "保存",
+    "nameFailed": "保存できませんでした。ローカルストレージを使用できるか確認してください。",
+    "colors": {
+      "white": "ホワイト",
+      "black": "ブラック",
+      "green": "グリーン",
+      "blue": "ブルー",
+      "red": "レッド",
+      "pink": "ピンク",
+      "purple": "パープル",
+      "silver": "シルバー",
+      "camo": "グレー カモフラージュ",
+      "teal": "ティール",
+      "indigo": "インディゴ",
+      "pearl": "パール",
+      "gold": "ゴールド",
+      "yellow": "イエロー",
+      "orange": "オレンジ",
+      "grey": "グレー",
+      "volcanicRed": "ヴォルカニック レッド",
+      "cobaltBlue": "コバルト ブルー",
+      "technoRed": "テクノ レッド",
+      "rhythmBlue": "リズム ブルー",
+      "anniversary": "30周年記念モデル"
+    },
+    "title": "コントローラー",
+    "description": "このドングルに保存されているBluetoothペアリングです。同時に接続できるコントローラーは1台だけです。",
+    "saved": "ペアリング済みコントローラー",
+    "controller": "ワイヤレスコントローラー",
+    "empty": "このドングルに保存されているペアリングはありません。",
+    "unsaved": "ペアリング未保存",
+    "unsupported": "このファームウェアはコントローラーの管理に対応していません。対応するファームウェアに更新してください。",
+    "hint": "切断後は、PSボタンを押すと再接続します。削除後にもう一度ペアリングするには、ドングルのBOOTSELを1回押してから、コントローラーのクリエイトボタンとPSボタンを同時に長押しします。",
+    "closing": "コントローラーを切断しています。ドングルが一時的にPCに表示されなくなることがあります。",
+    "disconnect": "切断",
+    "remove": "ペアリングを削除",
+    "unpair": "ペアリングを解除",
+    "confirm": {
+      "disconnect": "%{address}を切断しますか？",
+      "remove": "%{address}のペアリングを削除しますか？",
+      "unpair": "%{address}のペアリングを解除しますか？"
+    },
+    "effect": {
+      "disconnect": "コントローラーはすぐに切断されます。保存済みのペアリングは維持されます。",
+      "remove": "このコントローラーはオフラインです。ドングルに保存されているペアリングだけを削除します。現在の接続は維持されます。",
+      "unpair": "ドングルからこのペアリングを削除し、コントローラーに解除要求を送信して切断します。再接続するには、もう一度ペアリングする必要があります。"
+    },
+    "sent": {
+      "disconnect": "切断を要求しました",
+      "remove": "ドングルからペアリングを削除しました",
+      "unpair": "ペアリングを削除しました。コントローラーに解除要求を送信しています。"
+    },
+    "changed": "接続状態が変わりました。コントローラーを確認して、もう一度お試しください。",
+    "failed": "結果を確認できませんでした。ドングルのペアリング一覧を確認してください。"
+  },
+  "dongle": {
+    "title": "ドングル",
+    "description": "ドングル本体に保存される設定です。どのPCに接続しても適用されます。",
+    "reload": "ドングルから再読み込み",
+    "restoreDefaults": "既定値に戻す",
+    "restoreDefaultsHint": "ファームウェアの既定値を編集中の設定に反映します。適用するまで書き込まれません。",
+    "rejected": "次の設定はファームウェアに保存されませんでした：%{fields}。ファームウェアが古く、対応していない可能性があります。ファームウェアを更新してください。",
+    "groups": {
+      "usb": "コントローラーとUSB",
+      "audio": "オーディオ",
+      "haptics": "ハプティックとトリガー",
+      "power": "電源とスリープ",
+      "keyboard": "キーボードインターフェイス",
+      "lights": "コントローラーのライト",
+      "touchpad": "タッチパッドマウス",
+      "hardware": "インジケーターとハードウェア"
+    },
+    "controllerMode": {
+      "label": "コントローラーの認識モデル",
+      "description": "PCに認識させるコントローラーのモデルです。通常は「自動」のままにしてください。",
+      "details": "「自動」では、お使いのコントローラーがそのまま認識されます。モデルを指定すると、ドングルの起動時から常に、すべてのプログラムがそのモデルとして認識します。コントローラーの更新や調整を行うツールも例外ではありません。\n標準のDualSenseにしか対応していないゲームがある場合は、ゲームプロファイルを使用してください。そのゲームの実行中だけ別のモデルをエミュレートし、終了すると自動的に元に戻ります。",
+      "auto": "自動（推奨）",
+      "forcedWarning": "ドングルの起動時から常に、すべてのプログラムが%{model}として認識します。ゲームの実行中だけエミュレートするには、ゲームプロファイルを使用してください。"
+    },
+    "pollingRateMode": {
+      "label": "ポーリングレート",
+      "description": "PCがコントローラーの状態を受信する頻度です。500 Hzを推奨します。",
+      "details": "1000 HzではUSBのレポート間隔が1 msに保たれます。「リアルタイム」では、コントローラーのレポートを受信後すぐに転送するため、ジャイロの動きが細かく揺れることがあります。",
+      "realTime": "リアルタイム"
+    },
+    "enableUsbSn": {
+      "label": "USBシリアル番号",
+      "description": "PCにシリアル番号を通知します。",
+      "details": "ドングルのUSB記述子にシリアル番号を設定します。Windowsで複数のドングルを区別し、設定を個別に保存できるようになります。既定ではオフです。"
+    },
+    "speakerSelect": {
+      "label": "音声出力",
+      "description": "PCの音声の出力先です。"
+    },
+    "micSelect": {
+      "label": "マイク",
+      "description": "PCへの音声入力に使用するマイクです。"
+    },
+    "audioDevice": {
+      "auto": "自動",
+      "builtin": "コントローラー内蔵",
+      "headphone": "ヘッドセット端子",
+      "disabled": "オフ"
+    },
+    "speakerScale": {
+      "label": "内蔵スピーカーの音量",
+      "description": "コントローラーのスピーカー音量を下げます。100%で元の音量のまま、0%でミュートになります。",
+      "details": "すべてのゲームで、内蔵スピーカーに送る音声の音量をドングルが調整します。ヘッドホン、マイク、ハプティック、Windowsの音量には影響しません。",
+      "unsupported": "このファームウェアでは非対応"
+    },
+    "speakerGain": {
+      "label": "スピーカーブースト",
+      "description": "コントローラー側で音声をさらに増幅します。「自動」ではゲームの設定に従います。"
+    },
+    "lockVolume": {
+      "label": "音量の変更を無視",
+      "description": "ゲームやWindowsがコントローラーの音量を変更しないようにします。",
+      "details": "オフ：音量とミュートの変更をすべて適用します。\nゲームとソフトウェア：ゲームがHID経由で設定する音量とミュートを無視します。Windowsの音量は引き続き有効です。\nWindowsの音量（UAC）：Windowsのデバイスの音量とミュートを無視します。ゲームは引き続きHID経由で設定できます。\nWindowsの変更を無視する前に、音量を調整しておいてください。",
+      "off": "オフ",
+      "game": "ゲームとソフトウェア",
+      "gameWarning": "この設定では、一部のゲームがコントローラーの内蔵スピーカーを使用できなくなることがあります。",
+      "system": "Windowsの音量（UAC）"
+    },
+    "audioBufferLength": {
+      "label": "オーディオバッファー",
+      "description": "小さいほど遅延が少なく、大きいほど音声が安定します。",
+      "details": "HDハプティック、スピーカー、ヘッドセット端子に使用されます。小さすぎると音が途切れることがあります。",
+      "unit": "フレーム"
+    },
+    "packetMode": {
+      "label": "シングルパケットオーディオ",
+      "description": "Bluetoothパケットごとに、2つではなく1つのオーディオフレームを送信します。",
+      "details": "オーディオバッファーが32フレーム未満の場合に推奨します。",
+      "suggestion": "バッファーが32フレーム未満の場合、ダブルパケットオーディオでは音が途切れやすくなります。",
+      "enable": "シングルパケットをオンにする"
+    },
+    "hapticsGain": {
+      "label": "ハプティックの強さ",
+      "description": "振動の強さを倍率で調整します。1.00で元の強さのままです。"
+    },
+    "triggerReduce": {
+      "label": "トリガー抵抗の軽減",
+      "description": "アダプティブトリガーの抵抗を弱めます。0で自動になります。",
+      "details": "値を大きくするほど、アダプティブトリガーの力が弱くなります。テストでは、主にオートマチックライフル系のエフェクトに影響が見られました。"
+    },
+    "inactiveTime": {
+      "label": "無操作時に切断",
+      "description": "無操作の状態が指定した時間（分）続くと、コントローラーの電源を切ります。",
+      "unit": "分",
+      "never": "なし"
+    },
+    "disconnectOnDock": {
+      "label": "充電スタンドに置くと切断",
+      "description": "コントローラーを充電器または充電スタンドに2秒間置くと、Bluetooth接続を切断します。"
+    },
+    "sleepOnDock": {
+      "label": "充電スタンドに置くとPCをスリープ",
+      "description": "コントローラーを充電スタンドに2秒間置くと、PCをスリープ状態にします。",
+      "details": "ドングルが一時的にキーボードとして動作し、システムのスリープコマンドを送信した後、元に戻ります。"
+    },
+    "enableWake": {
+      "label": "PSボタンでPCのスリープを解除",
+      "description": "コントローラーのボタンを押すと、PCのスリープを解除します。",
+      "details": "キーボードインターフェイスとUSBリモートウェイクアップを追加します。PCのスリープ中にボタンを押すと、F15が送信されます。S3スリープでのみ動作します（powercfg /a で確認できます）。デバイス マネージャーで、新しい「HID キーボード デバイス」によるスタンバイ状態の解除を許可してください。この設定がオンの間は、USB接続が維持されます。"
+    },
+    "enableKeyboard": {
+      "label": "キーボードとメディアのインターフェイス",
+      "description": "ショートカットのキーボードアクションとメディアアクションに必要です。",
+      "details": "USBキーボードとメディアコントロールのインターフェイスを追加します。「Bluetoothを切断」などのドングルアクションには必要ありません。",
+      "implied": "スリープ解除の設定によりキーボードは追加済みですが、メディアアクションにはこの設定も必要です。"
+    },
+    "lightbarBattery": {
+      "label": "ゲーム外でライトバーにバッテリー残量を表示",
+      "description": "ライトバーの色はゲームによって変更されることがあります。色の選択、復元、固定を行うには、この設定をオフにしてください。",
+      "details": "ゲームがライトをリセットしたとき、または有効なゲームプロファイルがなく、コントローラーへの出力コマンドが30秒間ないときに、バッテリー残量の色に戻ります。充電中も残量に応じて色が変わり、満充電になると緑になります。5つの白いプレイヤーランプは、この設定とは別に動作します。",
+      "unsupported": "このファームウェアでは非対応",
+      "red": "赤",
+      "yellow": "黄",
+      "blue": "青",
+      "green": "緑"
+    },
+    "lightbarColor": {
+      "label": "ライトバーの色",
+      "description": "コントローラーの接続時に使用するRGBカラーを選択します。"
+    },
+    "resetLightOnExit": {
+      "label": "終了時に色を復元",
+      "description": "ゲームがライトのリセットを送信したときに、設定した色に戻します。"
+    },
+    "lockLight": {
+      "label": "ライトバーの色を固定",
+      "description": "ゲームからの色の変更要求を無視します。"
+    },
+    "playerLightBattery": {
+      "label": "プレイヤーランプにバッテリー残量を表示",
+      "description": "プレイヤー番号の代わりにバッテリー残量を表示します。白いライト1つが約20%を表し、満充電では5つすべてが点灯します。"
+    },
+    "touchpadMouseToggleButton": {
+      "label": "マウス切り替えボタン",
+      "description": "このボタンを押したままタッチパッドを押し込むと、マウスのオン/オフが切り替わります。「無効」にすると、マウスは常にオンになります。"
+    },
+    "touchpadMouse": {
+      "label": "タッチパッドをマウスとして使用",
+      "description": "タッチパッドでPCのカーソルを動かします。",
+      "details": "1本指：カーソルの移動\n2本指：スクロール\n押し込みまたはタップ：左クリック（2本指では右クリック）\nドラッグ：タッチパッドを押し込んだまま指をスライド\n\nマウスとコントローラー：タッチパッドの入力はゲームにも送信されます。\nマウスのみ：マウスがオンの間、ゲームではタッチパッドに触れていない状態として扱われます。",
+      "off": "オフ",
+      "shared": "マウスとコントローラー",
+      "exclusive": "マウスのみ"
+    },
+    "touchpadMouseSpeed": {
+      "label": "カーソル速度",
+      "description": "指の動きに対するカーソルの移動量です。"
+    },
+    "touchpadMouseAccel": {
+      "label": "カーソル加速",
+      "description": "指をすばやく動かしたときに、カーソルの移動量をどれだけ増やすかを設定します。0でオフになります。"
+    },
+    "touchpadMouseScrollSpeed": {
+      "label": "スクロール速度",
+      "description": "2本指でスクロールする速さです。"
+    },
+    "touchpadMouseScrollInvert": {
+      "label": "従来のスクロール方向",
+      "description": "指でコンテンツを動かす方式ではなく、マウスホイールと同じ向きでスクロールします。"
+    },
+    "touchpadMouseTap": {
+      "label": "タップでクリック",
+      "description": "タッチパッドを押し込まずに、軽く触れるだけでクリックできます。"
+    },
+    "disablePicoLed": {
+      "label": "ドングルのLED",
+      "description": "Picoの基板上のLEDです。オフにしても、コントローラーのバッテリー残量が少なくなると点滅します。"
+    },
+    "statusGpioPin": {
+      "label": "ステータス出力ピン",
+      "description": "GPIOで外部のLEDや回路を駆動します。",
+      "details": "Pico 2 Wでは、GPIO 2～22と26～28を使用できます。GPIO 0/1はUART、23/24/25/29はワイヤレスチップとVSYSが使用します。",
+      "off": "オフ"
+    },
+    "statusGpioMode": {
+      "label": "ステータス出力モード",
+      "description": "コントローラーが接続されたときのピンの動作です。",
+      "connected": "接続中はHigh",
+      "pulse": "接続時に200 msのパルス"
+    },
+    "speakerVolume": {
+      "label": "スピーカーの音量"
+    },
+    "headsetVolume": {
+      "label": "ヘッドセットの音量"
+    }
+  },
+  "buttonsPage": {
+    "title": "ボタン割り当て",
+    "description": "各ボタンからPCに送信する内容を選択します。ゲームプロファイルで置き換えない限り、常に適用されます。",
+    "overrideTitle": "現在、%{name}専用のボタン割り当てを使用中です",
+    "overrideBody": "このプロファイルのゲームが前面にあるため、コントローラーは専用の割り当てで動作しています。このページで編集できるのは、それ以外の場面で適用される共通の割り当てです。",
+    "openProfile": "プロファイルを開く"
+  },
+  "remap": {
+    "sourceType": "入力の種類",
+    "zones": "タッチパッドの領域",
+    "sticks": "スティックの方向",
+    "touch": "タッチ",
+    "click": "押し込み",
+    "topLeft": "左上",
+    "bottomLeft": "左下",
+    "topRight": "右上",
+    "bottomRight": "右下",
+    "touchHint": "領域に触れている間、割り当てたボタンが押された状態になります。指を別の領域にスライドすると、ボタンが切り替わります。",
+    "clickHint": "押し込みを割り当てた領域では、その領域のタッチとタッチパッド全体の押し込みの代わりに、割り当てたボタンが送信されます。",
+    "mouseHint": "「マウスのみ」モードでは、マウスがオンの間、領域の割り当ては一時停止します。",
+    "leftStick": "左スティック",
+    "rightStick": "右スティック",
+    "stickHint": "方向と出力ボタンを選択します。スティックのアナログ入力は、引き続きゲームにも送信されます。",
+    "threshold": "反応しきい値",
+    "outputMode": "出力モード",
+    "pulse": "短押し（60 ms）",
+    "hold": "押し続ける",
+    "model": "コントローラーのモデル",
+    "capture": "コントローラーで押して選択",
+    "captureCancel": "停止",
+    "captureHint": "コントローラーのいずれかのボタンを押してください…",
+    "selectHint": "図のコントローラーでボタンを選択し、送信する内容を選んでください。",
+    "diagramLabel": "コントローラーのボタン",
+    "selected": "ボタン",
+    "sends": "%{button}を送信",
+    "sendsItself": "そのまま送信（既定）",
+    "sendsNothing": "送信しない（無効）",
+    "sendsLabel": "%{button}で送信する内容",
+    "default": "既定",
+    "resetButton": "このボタンをリセット",
+    "changedTitle": "変更したボタン",
+    "resetAll": "すべてリセット",
+    "noChanges": "すべてのボタンが既定のままです。",
+    "nothing": "なし",
+    "resetOne": "%{button}をリセット",
+    "groups": {
+      "dpad": "方向キー",
+      "face": "△○×□ボタン",
+      "shoulders": "ショルダーボタンとトリガー",
+      "sticks": "スティックの押し込み",
+      "system": "システム",
+      "edge": "DualSense Edge",
+      "none": "無効化"
+    }
+  },
+  "buttons": {
+    "dPadNorth": "方向キー上",
+    "dPadNorthEast": "方向キー右上",
+    "dPadEast": "方向キー右",
+    "dPadSouthEast": "方向キー右下",
+    "dPadSouth": "方向キー下",
+    "dPadSouthWest": "方向キー左下",
+    "dPadWest": "方向キー左",
+    "dPadNorthWest": "方向キー左上",
+    "square": "□ボタン",
+    "cross": "×ボタン",
+    "circle": "○ボタン",
+    "triangle": "△ボタン",
+    "l1": "L1",
+    "r1": "R1",
+    "l2": "L2",
+    "r2": "R2",
+    "create": "クリエイトボタン",
+    "options": "オプションボタン",
+    "l3": "L3",
+    "r3": "R3",
+    "home": "PSボタン",
+    "pad": "タッチパッド",
+    "mute": "ミュートボタン",
+    "leftFunction": "左Fnボタン",
+    "rightFunction": "右Fnボタン",
+    "leftPaddle": "左背面ボタン",
+    "rightPaddle": "右背面ボタン",
+    "leftStickUp": "左スティック上",
+    "leftStickDown": "左スティック下",
+    "leftStickLeft": "左スティック左",
+    "leftStickRight": "左スティック右",
+    "rightStickUp": "右スティック上",
+    "rightStickDown": "右スティック下",
+    "rightStickLeft": "右スティック左",
+    "rightStickRight": "右スティック右",
+    "disable": "無効"
+  },
+  "shortcuts": {
+    "title": "ショートカット",
+    "description": "コントローラーのボタンや同時押しに、キーボードショートカット、メディアキー、ドングルアクションを割り当てます。",
+    "slotsLabel": "ショートカットスロット",
+    "slotNumber": "スロット%{slot}",
+    "emptySlot": "空き",
+    "emptySlotHint": "未使用",
+    "remove": "削除",
+    "emptyTitle": "このスロットは空いています",
+    "emptyBody": "まず「PSボタン → Win + G」を追加し、その後で入力とアクションを変更します。",
+    "add": "ショートカットを追加",
+    "trigger": "入力",
+    "gesture": "押し方",
+    "gestures": {
+      "tap": "1回押し",
+      "doubleTap": "2回押し",
+      "chord": "同時押し",
+      "doubleChord": "同時押し2回",
+      "hold": "押している間",
+      "holdChord": "同時に押している間"
+    },
+    "gestureHints": {
+      "tap": "1回押すと、アクションを実行します。",
+      "doubleTap": "すばやく2回押すと、アクションを実行します。",
+      "chord": "2つのボタンを同時に押すと、アクションを1回実行します。",
+      "doubleChord": "同時押しを2回行うと、アクションを実行します。",
+      "hold": "ボタンを押している間、キーが押されたままになります。",
+      "holdChord": "両方のボタンを押している間、キーが押されたままになります。どちらかを離すと、キーも離されます。",
+      "modifierHold": "両方のボタンを押すと開始します。押す順序は問いません。開始後は、Aで修飾キーを押したまま、Bでキーを押したり離したりします。Aを離すと終了します。片方のボタンだけでは動作しません。"
+    },
+    "modifierHold": "修飾キーを押したままにする",
+    "modifierHoldHint": "Aで修飾キーを押したまま、Bでキーを押します（例：Altを押したままTabを押す）。",
+    "modifierHoldSummary": "%{first}（修飾キー） · %{second}（キー）",
+    "button": "ボタン",
+    "firstButton": "1つ目のボタン",
+    "secondButton": "2つ目のボタン",
+    "triggerGroups": {
+      "buttons": "ボタン",
+      "sticks": "スティック"
+    },
+    "modifierHoldA": "A · 修飾キーを押したままにする",
+    "modifierHoldB": "B · キーを押す",
+    "capture": {
+      "start": "コントローラーで記録",
+      "stop": "停止",
+      "idle": "コントローラーのボタンを実際に押して記録することもできます。",
+      "waiting": "入力待ち… ボタンを押すか同時押しをしてから、離してください。",
+      "got": "%{buttons}：離すと記録されます。",
+      "modifierHoldStart": "A（修飾キー）、B（キー）の順に押してから、両方を離してください。",
+      "modifierHoldNext": "A：%{first}。続けてBを押してから、両方を離してください。",
+      "modifierHoldGot": "A：%{first} · B：%{second}。両方を離すと記録されます。",
+      "needsPair": "このモードには2つのボタンが必要です。設定は変更されていません。もう一度記録を開始し、AとBを押してください。"
+    },
+    "action": "アクション",
+    "actions": {
+      "keyboard": "キーボード",
+      "consumer": "メディア",
+      "disconnect": "Bluetoothを切断"
+    },
+    "modifiers": "修飾キー",
+    "key": "キー",
+    "mediaKey": "メディアキー",
+    "disconnectHint": "コントローラーをドングルから切断します。ペアリングは維持され、PSボタンを押すと再接続します。",
+    "holdNeedsKeyboard": "「押している間」と「同時に押している間」は、キーボードアクションでのみ使用できます。",
+    "holdGamepadNote": "コントローラーのボタン入力はゲームにも送信されます。キーだけを送信するには、「ボタン割り当て」ページでそのボタンを無効にしてください。",
+    "problem": {
+      "incomplete": "修飾キーまたはキーを1つ以上選択してください。",
+      "incompleteShort": "未完了",
+      "modifierHoldBoth": "1つ以上の修飾キーと、通常のキーを1つ選択してください（例：Alt + Tab）。",
+      "modifierHoldModifier": "Aで押したままにする修飾キーを1つ以上選択してください。",
+      "modifierHoldKey": "Bで押す通常のキーを選択してください。"
+    },
+    "blockedInvalid": "設定が完了していないスロットがあります。",
+    "overrideTitle": "現在、%{name}専用のショートカットを使用中です",
+    "overrideBody": "このプロファイルのゲームが前面にあるため、ドングルは専用のショートカットで動作しています。このページで編集できるのは、それ以外の場面で適用される共通のショートカットです。",
+    "keyboardOffTitle": "キーボードインターフェイスがオフです",
+    "keyboardOffBody": "キーボードアクションとメディアアクションには、ドングルのキーボードインターフェイスが必要です。「ドングル」の設定でオンにしてから、USBを再接続してください。"
+  },
+  "profiles": {
+    "title": "ゲームプロファイル",
+    "description": "必要なゲームの中でだけ、別のコントローラーモデルをエミュレートしたり、ボタンの割り当てを変えたりできます。それ以外では、コントローラーは元のままです。",
+    "loading": "プロファイルを読み込んでいます…",
+    "loadFailed": "プロファイルを読み込めませんでした",
+    "common": {
+      "cancel": "キャンセル"
+    },
+    "switching": {
+      "title": "ゲームごとの切り替え",
+      "enabledLabel": "ゲームごとに切り替える",
+      "enabledDescription": "対象のゲームの実行中に、上のプロファイルを適用します。",
+      "pausedLabel": "一時停止",
+      "pausedDescription": "この設定をオフに戻すまで、切り替えを停止します。通知領域のメニューからも操作できます。",
+      "exitGraceLabel": "ゲーム終了後の待ち時間",
+      "exitGraceDescription": "エミュレートしたモデルをしばらく維持し、ゲームの再起動時やランチャーに戻るときに、コントローラーが2回再接続されるのを防ぎます。",
+      "exitGraceNone": "待ち時間なし",
+      "seconds_other": "%{count}秒",
+      "notifyLabel": "プロファイルの切り替えを通知",
+      "notifyDescription": "画面の隅に小さな通知を表示します。ゲームのフォーカスは奪いません。"
+    },
+    "state": {
+      "unsupportedTitle": "ドングルのファームウェアが古いため、ゲームプロファイルを使用できません",
+      "unsupportedBody": "プロファイルの作成と編集は引き続き可能で、このPCに保存されます。ドングルを新しいDS5Dongleファームウェアに更新すると適用されます。",
+      "unsupportedShort": "このPCに保存されますが、ドングルのファームウェアを更新するまで適用されません。",
+      "noDeviceTitle": "コントローラーが接続されていません",
+      "noDeviceBody": "プロファイルはこのPCに保存されるため、今すぐ編集できます。コントローラーが接続されると適用されます。",
+      "pausedTitle": "ゲームごとの切り替えは一時停止中です",
+      "pausedBody": "プロファイルは適用されません。コントローラーは実際のモデルのまま、共通のボタン割り当てとショートカットで動作します。",
+      "resume": "再開",
+      "offTitle": "ゲームごとの切り替えはオフです",
+      "offBody": "プロファイルは保持されますが、適用されません。",
+      "turnOn": "オンにする",
+      "suspendedTitle": "モデルの切り替えを停止しました",
+      "suspendedBody": "ゲームの実行中に、モデルのエミュレートが繰り返し解除されました。コントローラーが何度も再接続されるのを避けるため、切り替えを停止しています。専用のボタン割り当てとショートカットは引き続き使用できます。再発する場合は、別のUSBポートまたはケーブルをお試しください。",
+      "resumeSwitching": "モデルの切り替えを再開"
+    },
+    "list": {
+      "title": "プロファイル",
+      "priority": "上から順に確認し、複数のプロファイルが一致する場合は最初のものを適用します。",
+      "add": "プロファイルを追加",
+      "emptyTitle": "ゲームプロファイルはまだありません",
+      "emptyBody": "プロファイルは、選択したゲームの実行中だけコントローラーの動作を変更します。別のモデルとして認識させたり、専用のボタン割り当てやショートカットを使用したりできます。そのゲーム以外では何も変わりません。",
+      "noPrograms": "プログラム未選択",
+      "moreExecutables": "他%{count}件",
+      "effects": "変更内容",
+      "doesNothing": "変更内容なし",
+      "emulates": "%{model}として認識",
+      "customButtons_other": "専用ボタン割り当て（%{count}件変更）",
+      "customButtonsNone": "専用ボタン割り当て（変更なし）",
+      "customShortcuts_other": "専用ショートカット（%{count}件）",
+      "disabledTag": "オフ",
+      "enable": "%{name}を使用",
+      "moveUp": "%{name}を上へ移動",
+      "moveDown": "%{name}を下へ移動",
+      "duplicate": "%{name}を複製",
+      "delete": "%{name}を削除",
+      "copyName": "%{name}（コピー）",
+      "moved": "%{name}を%{count}件中%{position}番目に移動しました。",
+      "deleteTitle": "「%{name}」を削除しますか？",
+      "deleteBody": "このPCからプロファイルが削除されます。この操作は元に戻せません。",
+      "deleteConfirm": "削除",
+      "saveFailed": "プロファイルを保存できませんでした：%{message}",
+      "saveFailedTitle": "プロファイルは保存されませんでした",
+      "saveFailedRows": "印の付いたプロファイルは受け付けられませんでした。開いて問題を修正してください。"
+    },
+    "live": {
+      "emulating": "実行中 · %{model}として認識",
+      "running": "実行中",
+      "lingering": "ゲーム終了 · まもなく解除",
+      "mapping": "ボタン割り当て適用中"
+    },
+    "editor": {
+      "back": "すべてのプロファイル",
+      "newTitle": "新しいプロファイル",
+      "description": "ドングルではなく、このPCに保存されます。コントローラーがなくても編集できます。",
+      "save": "プロファイルを保存",
+      "saveHint": "このPCに保存（Ctrl+S）",
+      "saveAndLeave": "保存",
+      "saved": "プロファイルを保存しました",
+      "unsavedNew": "新しいプロファイル（未保存）",
+      "changedSection": "変更済み（未保存）",
+      "general": "全般",
+      "name": "名前",
+      "namePlaceholder": "例：ELDEN RING",
+      "enabled": "このプロファイルを使用",
+      "enabledHint": "オフにすると、プロファイルは残りますが適用されません。",
+      "programs": "プログラム",
+      "programsDescription": "次のいずれかのプログラムの実行中に、プロファイルを適用します。",
+      "programsHelp": "eldenring.exeのようなファイル名を指定すると、インストール場所に関係なくそのプログラムに一致します。フルパスを指定すると、そのファイルだけに一致します。どちらの場合も、拡張子（.exe）を含めてください。",
+      "addRunning": "実行中のアプリを追加",
+      "browse": "参照…",
+      "browseTitle": "ゲームのプログラムを選択",
+      "browseFilter": "プログラム",
+      "typeLabel": "プログラムのファイル名",
+      "typePlaceholder": "またはファイル名を入力（例：game.exe）",
+      "add": "追加",
+      "remove": "%{entry}を削除",
+      "byName": "ファイル名",
+      "byNameHint": "どのフォルダーにあっても、このファイル名に一致します。",
+      "byPath": "特定のファイル",
+      "byPathHint": "このパスにあるファイルだけに一致します。",
+      "alreadyListed": "%{entry}はすでに一覧にあります。",
+      "identity": "コントローラーの認識モデル",
+      "identityDescription": "ゲームの実行中に、PCに認識させるコントローラーのモデルです。",
+      "identityNative": "そのまま",
+      "identityNativeHint": "お使いのコントローラーがそのまま認識されます。",
+      "identityDualSenseHint": "標準のDualSenseにのみ対応しているゲーム向けです。",
+      "identityEdgeHint": "DualSense Edgeが必要なゲーム向けです。",
+      "noChange": "このコントローラーでは変化なし",
+      "identityNote_other": "モデルを切り替えるため、ゲームの開始時と終了時にコントローラーが1～2秒間再接続されます。モデルは前面のウィンドウではなく、ゲームが実行中かどうかに連動し、ゲームを閉じた後も%{count}秒間維持されます。",
+      "identityNoteNative": "コントローラーのモデルは変わらないため、ゲームの開始時や終了時に再接続は発生しません。",
+      "buttons": "ボタン割り当て",
+      "shortcuts": "ショートカット",
+      "mappingDescription": "ゲームのウィンドウが前面にある間に適用されます。",
+      "useGlobal": "共通の割り当てを使用",
+      "useGlobalShortcuts": "共通のショートカットを使用",
+      "custom": "このゲーム専用に設定",
+      "globalButtonsHint": "このゲームでは、「ボタン割り当て」ページの設定を使用します。",
+      "globalShortcutsHint": "このゲームでは、「ショートカット」ページの設定を使用します。",
+      "customHint": "共通の設定をコピーした状態から編集を始めます。",
+      "customHintOffline": "コントローラーが接続されておらず、共通の設定をコピーできないため、既定値から始めます。",
+      "copyFromGlobal": "共通の設定をコピー",
+      "copyFromGlobalHint": "この設定を、ドングルに保存されている共通の設定で置き換えます",
+      "copyNeedsDongle": "共通の設定をコピーするには、コントローラーを接続してください。",
+      "discardTitle": "「%{name}」の変更を破棄しますか？",
+      "discardTitleNew": "この新しいプロファイルを破棄しますか？",
+      "discardBody": "変更は保存されていません。",
+      "discardConfirm": "破棄",
+      "keepEditing": "編集を続ける",
+      "rejected": "プロファイルは保存されませんでした",
+      "rejectedBody": "印の付いた項目を修正して、もう一度保存してください。"
+    },
+    "picker": {
+      "title": "実行中のアプリを追加",
+      "description": "ウィンドウを開いているプログラムの一覧です。ゲームが表示されない場合は、先にゲームを起動してください。",
+      "search": "検索",
+      "searchPlaceholder": "ウィンドウのタイトルとファイル名を検索",
+      "usePath": "特定のファイルに一致（フルパス）",
+      "usePathHint": "オフの場合は、ゲームのインストール場所に関係なくファイル名で一致します。",
+      "loading": "実行中のアプリを検索しています…",
+      "empty": "ウィンドウを開いている実行中のアプリは見つかりませんでした。",
+      "noMatch": "「%{query}」に一致する項目はありません。",
+      "failed": "実行中のアプリの一覧を取得できませんでした：%{message}",
+      "noPath": "パスを読み取れないため（保護されているか、管理者として実行中）、ファイル名だけを使用します。",
+      "add": "追加",
+      "added": "追加済み",
+      "refresh": "再読み込み",
+      "done": "完了"
+    },
+    "issues": {
+      "nameEmpty": "プロファイルの名前を入力してください。",
+      "nameTooLong": "名前は%{max}文字以内で入力してください。",
+      "exeExtension": "「%{entry}」の末尾が.exeではありません。game.exeのように拡張子を付けてください。",
+      "tooManyExecutables": "1つのプロファイルに登録できるプログラムは%{max}個までです。",
+      "noExecutables": "プログラムを1つ以上追加してください。追加しないと、このプロファイルは適用されません。",
+      "shortcutsIncomplete": "設定が完了していないショートカットスロットがあります。",
+      "doesNothing": "このプロファイルにはまだ変更内容がありません。コントローラーの認識モデルを選択するか、専用のボタン割り当てまたはショートカットを設定してください。",
+      "backend": "受け付けられませんでした：%{message}"
+    }
+  },
+  "settings": {
+    "title": "設定",
+    "description": "このPCでのアプリの動作を設定します。",
+    "groups": {
+      "appearance": "外観",
+      "startup": "起動とウィンドウ",
+      "notifications": "通知"
+    },
+    "theme": {
+      "label": "テーマ",
+      "description": "選択しない場合は、Windowsの設定に従います。",
+      "system": "システム",
+      "light": "ライト",
+      "dark": "ダーク"
+    },
+    "language": {
+      "label": "言語",
+      "description": "通知領域のメニューと通知にも使用されます。"
+    },
+    "autostart": {
+      "label": "Windowsの起動時に開始",
+      "description": "サインイン後、バックグラウンドで実行します。"
+    },
+    "startMinimized": {
+      "label": "通知領域で起動",
+      "description": "Windowsの起動時にアプリが開始されたとき、このウィンドウを開きません。"
+    },
+    "closeToTray": {
+      "label": "閉じるときに通知領域に格納",
+      "description": "ウィンドウを閉じても、アプリは動作し続けます。終了するには、通知領域のメニューを使用してください。"
+    },
+    "notificationsDescription": "画面の隅に小さな通知を表示します。ゲームのフォーカスは奪いません。",
+    "notifyConnected": {
+      "label": "コントローラーの接続",
+      "description": "バッテリー残量も表示します。"
+    },
+    "notifyDisconnected": {
+      "label": "コントローラーの切断",
+      "description": "接続が切れてから少し経った時点で通知します。"
+    },
+    "notifyLowBattery": {
+      "label": "バッテリー残量低下",
+      "description": "20%になったときと、10%になったときに通知します。"
+    },
+    "notifyChargeComplete": {
+      "label": "充電完了",
+      "description": "コントローラーが満充電になったときに通知します。"
+    },
+    "notifyProfileSwitch": {
+      "label": "ゲームプロファイルの切り替え",
+      "description": "プロファイルの開始時と終了時、またはモデルの切り替えが停止されたときに通知します。"
+    },
+    "preview": "プレビュー",
+    "saveFailed": "設定を保存できませんでした：%{message}",
+    "notifyUsbResources": {
+      "label": "USBリソース不足",
+      "description": "コントローラーや、同じホストコントローラー上のデバイスに必要なUSBリソースを、Windowsが割り当てられないときに通知します。"
+    },
+    "notifyCorner": {
+      "label": "表示位置",
+      "description": "通知がスライド表示される画面の隅です。",
+      "topLeft": "左上",
+      "topRight": "右上",
+      "bottomLeft": "左下",
+      "bottomRight": "右下"
+    }
+  },
+  "updates": {
+    "check": "更新を確認",
+    "current": "最新の状態",
+    "cancel": "キャンセル",
+    "unsaved": "更新する前に、変更を保存または破棄してください。",
+    "busy": "現在の処理が完了してから更新してください。",
+    "notes": {
+      "desktop": "デスクトップアプリの更新内容",
+      "history": "更新履歴",
+      "upgraded": "v%{from}からv%{to}に更新しました",
+      "current": "v%{to}に更新しました",
+      "done": "OK",
+      "full": "すべての履歴",
+      "firmware": "ファームウェアの変更点",
+      "details": "詳細",
+      "loading": "リリースノートを読み込んでいます…",
+      "unavailable": "このリリースの概要はありません。「詳細」からリリースページをご覧ください。"
+    },
+    "desktop": {
+      "title": "デスクトップアプリの更新",
+      "current": "現在のバージョン：%{version}",
+      "manual": "GitHubに新しいリリースがあるか、いつでも確認できます。",
+      "checked": "最終確認：%{time}",
+      "newVersion": "更新あり",
+      "available": "バージョン%{version}が利用可能です",
+      "download": "更新をダウンロード",
+      "ready": "バージョン%{version}の準備ができました",
+      "deferred": "今すぐ再起動するか、通知領域での待機中に自動で更新できます。",
+      "schedule": "更新を自動的に確認",
+      "scheduleHelp": "アプリの実行中に確認します。確認できなかった場合は、次回の起動時に確認します。",
+      "off": "オフ",
+      "days_other": "%{count}日ごと",
+      "autoInstall": "デスクトップアプリの更新を自動的にインストール",
+      "autoHelp": "バックグラウンドでダウンロードし、コントローラーやドングルが検出されず、すべての変更が保存されているときに、通知領域で自動的に再起動します。ファームウェアの更新は、引き続き手動で行います。",
+      "restart": "今すぐ再起動",
+      "restartHelp": "デスクトップアプリを再起動すると、新しいバージョンに切り替わります。その間、ゲームプロファイルは一時的に停止します。"
+    },
+    "firmware": {
+      "title": "ファームウェアの更新",
+      "description": "ドングルの種類を確認し、ファームウェアの更新や、修正版とオリジナル版の切り替えを行います。",
+      "refresh": "再スキャン",
+      "none": "ドングルが検出されません",
+      "connect": "ドングルを接続し、コントローラーの電源を入れてください。BOOTSELを押しながら接続し、再スキャンすることもできます。",
+      "device": "現在のドングル",
+      "board": "ボードのモデル",
+      "choose": "ボードを選択",
+      "sharedChip": "どちらのボードもRP2350を搭載しています。ボードに印字されているモデル名を確認してください。",
+      "identify": "このファームウェアではボードのモデルを確認できません。ボードの印字を確認するか、BOOTSELモードにして再スキャンしてください。",
+      "manual": "手動でBOOTSELモードにする必要があります。ダウンロード後に案内が表示されるまでお待ちください。",
+      "target": "インストールするファームウェア",
+      "channel": "ファームウェアの提供元",
+      "fixed": "修正版",
+      "original": "オリジナル版",
+      "fixedHelp": "ゲームごとのコントローラーモデル、ボタン割り当て、ショートカットに対応しています。",
+      "originalHelp": "オリジナル版はゲームプロファイルに対応していません。修正版に戻すときに、手動でBOOTSELモードにする必要が生じることがあります。",
+      "latest": "最新バージョン",
+      "noBuild": "このリリースには、選択したボード用のファームウェアがありません。モデルを確認するか、提供元を変更してください。",
+      "install": "ファームウェアを更新",
+      "switch": "ファームウェアを切り替え",
+      "rollback": "ファームウェアをダウングレード",
+      "confirm": "%{board}に%{channel} %{version}をインストールしますか？",
+      "warning": "コントローラーは切断されます。更新により、ドングルの設定がリセットされることがあります。重要な設定を控えておき、書き込み中はドングルを取り外さないでください。",
+      "waitingHelp": "BOOTSELを押しながら、ドングルを同じUSBポートに接続し直してください。対応しているファームウェアでは、代わりにBOOTSELを3回押すこともできます。デバイスが検出されると、書き込みが始まります。",
+      "doNotDisconnect": "ドングルを取り外したり、アプリを閉じたりしないでください。",
+      "written": "ファームウェアを書き込みました。コントローラーを再接続し、表示されるバージョンを確認してください。"
+    },
+    "progress": {
+      "downloading": "更新をダウンロードして検証しています…",
+      "installing": "デスクトップアプリを再起動しています…",
+      "rebooting": "ドングルを再起動しています…",
+      "waiting": "BOOTSELモードになるのを待っています…",
+      "writing": "ファームウェアを書き込んでいます…"
+    },
+    "errors": {
+      "network": "GitHubに接続できません。ネットワーク接続を確認して、もう一度お試しください。",
+      "release": "使用できるリリースファイルが見つかりません。後でもう一度確認してください。",
+      "integrity": "ファイルの検証に失敗したため、更新を中止しました。もう一度ダウンロードしてください。",
+      "busy": "別の処理を実行中です。後でもう一度お試しください。",
+      "changed": "対象のデバイスまたはリリースが変わりました。続行する前に、もう一度確認してください。",
+      "incompatible": "ファームウェアがボードに対応していないため、更新を中止しました。",
+      "ambiguous": "更新対象を1つに特定できませんでした。更新するドングルだけを接続して、再スキャンしてください。",
+      "timeout": "BOOTSELモードの待機がタイムアウトしました。BOOTSELを押しながら同じUSBポートに接続し直して、再スキャンしてください。",
+      "write": "書き込みの完了を確認できませんでした。インストールされているバージョンを確認し、必要に応じてもう一度BOOTSELモードにしてください。",
+      "install": "デスクトップアプリの更新をインストールできませんでした。ファイルのアクセス許可を確認して、もう一度お試しください。",
+      "cancelled": "更新をキャンセルしました。",
+      "unavailable": "この環境では更新を利用できません。",
+      "unknown": "更新が完了しませんでした。もう一度確認してから、再試行してください。"
+    }
+  },
+  "about": {
+    "title": "バージョン情報",
+    "description": "バージョン、ソースコード、クレジットを確認できます。",
+    "tagline": "DualSense用Bluetoothアダプター「DS5Dongle」のデスクトップクライアントです。",
+    "appVersion": "アプリ",
+    "supportedFirmware": "対応ファームウェア（上限）",
+    "firmwareVersion": "接続中のファームウェア",
+    "firmwareNotConnected": "未接続",
+    "thisProject": "このプロジェクト",
+    "thisProjectBody": "ゲームプロファイルやデスクトップアプリを含め、ファームウェアとこのクライアントをここで開発しています。",
+    "firmware": "ファームウェア",
+    "client": "クライアント",
+    "original": "awalol氏によるオリジナルプロジェクト",
+    "originalBody": "このファームウェアは、awalol氏のDS5Dongleをベースにしています。このデスクトップクライアントは、オリジナルの設定ページから発展したもので、現在は独立して開発しています。Pico 2 WをDualSense用ワイヤレスアダプターとして動作させる中核部分を開発したawalol氏に感謝します。",
+    "acknowledgements": "謝辞",
+    "artwork": "コントローラーのイラスト",
+    "artworkNote": "daidr氏のdualsense-tester（MIT）を基に作成。",
+    "community": "コミュニティ",
+    "discord": "Discord",
+    "discordNote": "DS5Dongleコミュニティサーバー",
+    "issues": "問題の報告",
+    "issuesNote": "このクライアントの不具合を報告",
+    "basedOn": "ベース"
+  },
+  "tray": {
+    "open": "DS5 Dongleを開く",
+    "quit": "終了",
+    "autostart": "Windowsの起動時に開始",
+    "noController": "コントローラー未接続",
+    "pauseProfiles": "ゲームごとの切り替えを一時停止",
+    "profileNone": "適用中のゲームプロファイルなし",
+    "profileActive": "プロファイル：%{name}",
+    "profileEmulating": "プロファイル：%{name}（%{model}として認識）",
+    "profilePaused": "ゲームごとの切り替え：一時停止中",
+    "profileDisabled": "ゲームごとの切り替え：オフ",
+    "profileSuspended": "モデルの切り替えを停止（繰り返し解除されたため）",
+    "profileUnsupported": "ゲームプロファイルにはドングルのファームウェア更新が必要"
+  },
+  "flyout": {
+    "connectedTitle": "%{model}が接続されました",
+    "disconnectedTitle": "コントローラーが切断されました",
+    "disconnectedDetail": "ドングルはコントローラーの接続を待っています。",
+    "batteryLowTitle": "コントローラーのバッテリー残量低下",
+    "batteryCriticalTitle": "コントローラーのバッテリー残量わずか",
+    "batteryRemaining": "残り%{percent}%",
+    "chargeCompleteTitle": "コントローラーの充電が完了しました",
+    "chargeCompleteDetail": "充電ケーブルを取り外せます。",
+    "batteryLevel": "バッテリー残量：%{percent}%",
+    "batteryCharging": "バッテリー残量：%{percent}%（充電中）",
+    "presentedAs": "PCでの認識：%{model}",
+    "controller": "コントローラー",
+    "profileActivatedTitle": "%{name}：プロファイルを適用しました",
+    "profileEmulating": "PCでの認識：%{model}",
+    "profileMapping": "専用のボタン割り当てとショートカットを使用中です。",
+    "profileDeactivatedTitle": "%{name}：プロファイルを解除しました",
+    "profileDeactivatedDetail": "PCでの認識が%{model}に戻りました。",
+    "profileDeactivatedDetailUnknown": "コントローラーは元のモデルに戻りました。",
+    "profileSuspendedTitle": "モデルの切り替えを停止しました",
+    "profileSuspendedDetail": "モデルのエミュレートが繰り返し解除されました。「ゲームプロファイル」から再開できます。",
+    "usbResourcesTitle": "USBリソースが不足しています",
+    "usbResourcesDetail": "コントローラーの音声や他のUSBデバイスが動作しなくなることがあります。対処方法は「概要」をご覧ください。"
+  },
+  "quit": {
+    "title": "変更を保存せずに終了しますか？",
+    "body": "適用または保存していない変更は、アプリを終了すると失われます。",
+    "confirm": "終了する",
+    "cancel": "終了しない"
+  },
+  "errors": {
+    "invalidConfig": "ドングルから無効な設定が返されました：%{issues}",
+    "invalidBytes": "ドングルから返されたデータは%{count}バイトでした（%{expected}バイト以上が必要です）。\nファームウェアのバージョンを確認してください。",
+    "configVersionMismatch": "設定のバージョンが一致しません。このアプリの対応バージョンは%{expected}ですが、ドングルから返されたバージョンは%{actual}です。\nファームウェアを更新してください。",
+    "noDeviceSelected": "ドングルが選択されていません。",
+    "unexpected": "ドングルとの通信中に問題が発生しました。",
+    "disconnected": "ドングルが切断されました。",
+    "readFailed": "ドングルを読み取れませんでした",
+    "invalidRemap": "ドングルから無効なボタン割り当て値が返されました（インデックス%{index}）：%{value}",
+    "invalidRemapLength": "ボタン割り当ての項目数が%{count}件です（正しくは%{expected}件）。",
+    "invalidShortcut": "ショートカットスロット%{slot}が無効です。",
+    "invalidShortcutLength": "ショートカットデータのスロット数が%{count}個です（正しくは%{expected}個）。",
+    "flashSaveFailed": "設定は反映されましたが、ドングルのフラッシュメモリに保存できませんでした。もう一度保存してください。",
+    "remapVerificationFailed": "ボタン割り当ての読み戻し確認に失敗しました。もう一度お試しください。",
+    "shortcutVerificationFailed": "ショートカットの読み戻し確認に失敗しました。もう一度お試しください。",
+    "modifierHoldVerificationFailed": "「修飾キーを押したままにする」ショートカットの読み戻し確認に失敗しました。ファームウェアがこのモードに対応していない可能性があります。更新してから、もう一度お試しください。"
+  },
+  "validation": {
+    "hapticsGain": "ハプティックの強さは1.00～2.00の範囲で指定してください。",
+    "speakerVolume": "スピーカーの音量は0～127の範囲で指定してください。",
+    "headsetVolume": "ヘッドセットの音量は0～127の範囲で指定してください。",
+    "speakerScale": "内蔵スピーカーの音量は0～100の整数で指定してください。",
+    "speakerGain": "スピーカーブーストは0～7の範囲で指定してください。",
+    "triggerReduce": "トリガー抵抗の軽減は0～10の範囲で指定してください。",
+    "inactiveTime": "無操作時間は0～60分の範囲で指定してください。",
+    "pollingRateMode": "ポーリングレートを選択してください。",
+    "packetMode": "シングルパケットまたはダブルパケットのオーディオを選択してください。",
+    "audioBufferLength": "オーディオバッファーは16～128フレームの範囲で指定してください。",
+    "controllerMode": "コントローラーの認識モデルを選択してください。",
+    "micSelect": "マイクを選択してください。",
+    "speakerSelect": "音声出力を選択してください。",
+    "statusGpioPin": "Pico 2 Wの使用可能なピン、または「オフ」を選択してください。",
+    "statusGpioMode": "ステータス出力モードを選択してください。",
+    "touchpadMouse": "タッチパッドマウスのモードを選択してください。",
+    "touchpadMouseSpeed": "カーソル速度は1～20の範囲で指定してください。",
+    "touchpadMouseScrollSpeed": "スクロール速度は1～20の範囲で指定してください。",
+    "touchpadMouseAccel": "カーソル加速は0～10の範囲で指定してください。",
+    "lightbarColor": "有効なRGBカラーを選択してください。",
+    "touchpadMouseToggleButton": "タッチパッド以外のボタンを選択するか、切り替えを無効にしてください。",
+    "lockVolume": "無視する音量変更を選択してください。"
+  },
+  "usbResources": {
+    "title": "USBリソースが不足しています",
+    "body": "次のデバイスは、リソースの空きがない1つのUSBホストコントローラーを共有しています。ボタンは動作しても、コントローラーのスピーカー、マイク、ハプティックが動作しないことがあります。いずれかのデバイスを別のホストコントローラーのポートに移してから、コントローラーを再接続してください。USBハブを使用しても解決しません。",
+    "devices": "このホストコントローラー上のデバイス：%{names}",
+    "failed": "%{name}（開始されていません）"
+  }
+}

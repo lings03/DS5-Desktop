@@ -1,0 +1,1022 @@
+{
+  "_version": 1,
+  "app": {
+    "name": "DS5 Dongle"
+  },
+  "window": {
+    "minimize": "最小化",
+    "maximize": "最大化",
+    "restore": "還原"
+  },
+  "nav": {
+    "label": "導覽",
+    "overview": "總覽",
+    "profiles": "遊戲設定檔",
+    "buttons": "按鈕對應",
+    "shortcuts": "快速鍵",
+    "dongle": "轉接器",
+    "settings": "設定",
+    "about": "關於"
+  },
+  "common": {
+    "auto": "自動",
+    "default": "預設",
+    "close": "關閉",
+    "dismissWarning": "關閉此提示",
+    "learnMore": "深入了解",
+    "showLess": "收合",
+    "listSeparator": "、",
+    "open": "開啟",
+    "retry": "重試",
+    "unknown": "未知"
+  },
+  "status": {
+    "connected": "已連線",
+    "connecting": "正在連線…",
+    "reading": "正在讀取轉接器…",
+    "reconnecting": "正在重新連線 USB…",
+    "notConnected": "未連線",
+    "waiting": "等待控制器連線",
+    "waitingHint": "開啟控制器即可連線。",
+    "profile": "遊戲設定檔：%{name}"
+  },
+  "battery": {
+    "label": "電量",
+    "charging": "充電中",
+    "full": "已充飽",
+    "error": "電池異常",
+    "low": "電量低",
+    "critical": "電量嚴重不足",
+    "onBattery": "使用電池",
+    "unknown": "電量未知"
+  },
+  "signal": {
+    "label": "訊號",
+    "excellent": "極佳",
+    "good": "良好",
+    "fair": "普通",
+    "weak": "偏弱",
+    "unknown": "未知"
+  },
+  "chips": {
+    "label": "控制器狀態",
+    "docked": "在充電座上",
+    "usbPower": "已接上電源",
+    "headphones": "耳機",
+    "micActive": "麥克風使用中",
+    "speakerActive": "喇叭使用中"
+  },
+  "identity": {
+    "presentedAs": "電腦辨識為 %{model}",
+    "emulatedShort": "模擬"
+  },
+  "device": {
+    "modelDualSense": "DualSense",
+    "modelDualSenseEdge": "DualSense Edge"
+  },
+  "overview": {
+    "connectedController": "已連線的控制器",
+    "connectingHint": "正在讀取轉接器的設定。",
+    "reconnectingHint": "轉接器正在重新列舉 USB，通常只需一兩秒。",
+    "oldFirmwareTitle": "韌體版本過舊，無法使用遊戲設定檔",
+    "oldFirmwareBody": "目前的韌體不提供擴充狀態，因此無法使用遊戲設定檔，也無法得知控制器的實際型號。請將轉接器更新到最新的 DS5Dongle 韌體。",
+    "connection": "連線",
+    "firmware": "韌體",
+    "profileSupport": "遊戲設定檔支援",
+    "profileSupported": "此韌體支援",
+    "profileUnsupported": "需要更新韌體",
+    "identity": "身分",
+    "realModel": "控制器",
+    "presentedModel": "電腦辨識為",
+    "gameProfile": "遊戲設定檔",
+    "gameProfileActive": "生效中",
+    "gameProfileButtons": "%{name} · 專用按鈕",
+    "gameProfileLingering": "%{name} · 即將結束",
+    "gameProfilePaused": "已暫停",
+    "presentedFor": "針對 %{name}，電腦辨識為 %{model}",
+    "gameProfileNone": "無",
+    "gameProfileUnsupported": "需要更新韌體",
+    "quickActions": "快速操作",
+    "profilesTitle": "遊戲設定檔",
+    "profilesDescription": "只在遊戲執行時模擬另一種型號，或使用不同的按鈕。"
+  },
+  "connect": {
+    "title": "等待控制器連線",
+    "lead": "控制器連上轉接器後，轉接器才會出現在電腦上。開啟控制器，此應用程式會自動找到它。",
+    "stepsTitle": "控制器連線步驟",
+    "step1Title": "插入轉接器",
+    "step1": "請插入支援資料傳輸的 USB 連接埠。控制器連線後，轉接器才會出現在電腦上。",
+    "step2Title": "重新連線已配對的控制器",
+    "step2": "按 PS 按鈕可重新連線到上次使用的裝置。要切換到其他已配對的插槽，請按住對應的動作按鈕和 PS 按鈕約 3 秒。",
+    "step3Title": "配對新控制器",
+    "step3": "關閉控制器，按一下轉接器上的 <key>BOOTSEL</key> 開始 30 秒掃描。按住 <key>創建</key> + <key>PS</key> 直到光條閃爍，即可自動分配插槽。",
+    "slotPairing": "支援多裝置配對的控制器也可以指定插槽。先按住 △、○、×、□ 其中一個（依序對應插槽 1–4），再同時按住 <key>PS</key> 超過 5 秒，直到光條和玩家指示燈閃爍。",
+    "gesturesTitle": "轉接器按鈕",
+    "gesturesLead": "韌體執行時，Pico 上的 BOOTSEL 按鈕可以這樣用：",
+    "gesture": {
+      "click": "按一下",
+      "clickEffect": "中斷目前控制器的連線（保留配對）。沒有控制器連線時，開始 30 秒配對掃描。",
+      "double": "按兩下",
+      "doubleEffect": "重新啟動轉接器。",
+      "triple": "按三下",
+      "tripleEffect": "重新啟動並進入 BOOTSEL 模式，用於寫入新韌體。",
+      "long": "長按 1.5 秒",
+      "longEffect": "清除所有已配對的控制器，LED 閃爍六次。"
+    }
+  },
+  "usb": {
+    "reconnect": "重新連線 USB",
+    "reconnectDescription": "轉接器重新列舉 USB，控制器保持配對。",
+    "reconnectNow": "立即重新連線",
+    "later": "稍後",
+    "tag": "需重新連線 USB",
+    "tagHint": "轉接器重新連線 USB 後生效。",
+    "pendingTitle": "重新連線 USB 以完成設定",
+    "pendingBody": "已儲存，但轉接器重新連線前仍會使用舊值：%{fields}。",
+    "savedNeedsReconnect": "已儲存。部分變更需要重新連線 USB。",
+    "fieldsWaiting": "待生效：%{fields}",
+    "barLabel": "重新連線 USB"
+  },
+  "staged": {
+    "barLabel": "未儲存的變更",
+    "unsavedCount_other": "%{count} 項變更未儲存",
+    "discard": "捨棄",
+    "save": "套用並儲存",
+    "saveHint": "寫入轉接器，重新啟動後仍會保留（Ctrl+S）",
+    "saved": "已儲存到轉接器",
+    "changedField": "已變更，尚未套用",
+    "blockedDisconnected": "請在控制器重新連線後再套用。"
+  },
+  "gate": {
+    "noControllerTitle": "控制器未連線",
+    "noControllerBody": "開啟控制器，轉接器連線後會自動讀取設定。",
+    "howToConnect": "如何連線",
+    "disconnectedTitle": "控制器已中斷連線",
+    "keptEdits_other": "你的 %{count} 項未儲存變更已保留，控制器重新連線後即可套用。",
+    "readOnly": "目前顯示的是最後一次讀取的值，控制器重新連線後可繼續編輯。"
+  },
+  "pairings": {
+    "edit": "編輯「%{name}」的名稱和顏色",
+    "editTitle": "編輯控制器",
+    "nickname": "自訂名稱",
+    "color": "外殼顏色",
+    "detected": "自動（%{color}）",
+    "noColor": "不顯示顏色",
+    "localHelp": "名稱和顏色只儲存在這台電腦上。名稱留空時會顯示型號和配色。自動辨識的是原廠配色，換殼後可手動選擇。",
+    "reset": "還原預設值",
+    "save": "儲存",
+    "nameFailed": "無法儲存，請檢查本機儲存空間是否可用。",
+    "colors": {
+      "white": "白色",
+      "black": "黑色",
+      "green": "綠色",
+      "blue": "藍色",
+      "red": "紅色",
+      "pink": "粉紅色",
+      "purple": "紫色",
+      "silver": "銀色",
+      "camo": "深灰迷彩",
+      "teal": "青綠色",
+      "indigo": "靛紫色",
+      "pearl": "珍珠白",
+      "gold": "金色",
+      "yellow": "黃色",
+      "orange": "橘色",
+      "grey": "灰色",
+      "volcanicRed": "火山紅",
+      "cobaltBlue": "鈷藍色",
+      "technoRed": "電音紅",
+      "rhythmBlue": "韻律藍",
+      "anniversary": "30 週年紀念版"
+    },
+    "title": "控制器管理",
+    "description": "查看目前轉接器儲存的藍牙配對。一次只能連線一個控制器。",
+    "saved": "已配對的控制器",
+    "controller": "無線控制器",
+    "empty": "此轉接器尚未儲存任何控制器。",
+    "unsaved": "配對未儲存",
+    "unsupported": "目前的韌體不支援控制器管理。請更新到支援此功能的韌體。",
+    "hint": "中斷連線後可按 PS 按鈕重新連線。刪除配對後，需先按一下轉接器的 BOOTSEL 按鈕，再按住控制器的創建按鈕和 PS 按鈕重新配對。",
+    "closing": "正在中斷控制器連線，轉接器可能會暫時從電腦上消失。",
+    "disconnect": "中斷連線",
+    "remove": "刪除配對",
+    "unpair": "解除配對",
+    "confirm": {
+      "disconnect": "要中斷 %{address} 的連線嗎？",
+      "remove": "要刪除 %{address} 的配對嗎？",
+      "unpair": "要解除 %{address} 的配對嗎？"
+    },
+    "effect": {
+      "disconnect": "控制器會立即中斷連線，已儲存的配對會保留。",
+      "remove": "這個控制器目前離線，只會刪除轉接器上的記錄。目前的連線不受影響。",
+      "unpair": "轉接器會刪除這個控制器的配對，向控制器傳送解除配對要求並中斷連線。下次使用需重新配對。"
+    },
+    "sent": {
+      "disconnect": "已要求中斷連線",
+      "remove": "已從轉接器刪除配對",
+      "unpair": "已刪除配對，正在通知控制器解除配對"
+    },
+    "changed": "連線狀態已改變，請確認控制器後再試一次。",
+    "failed": "無法確認操作結果，請檢查轉接器的配對清單。"
+  },
+  "dongle": {
+    "title": "轉接器",
+    "description": "儲存在轉接器上的設定，插到哪台電腦都有效。",
+    "reload": "重新從轉接器讀取",
+    "restoreDefaults": "還原預設值",
+    "restoreDefaultsHint": "將韌體預設值放入草稿，套用前不會寫入。",
+    "rejected": "韌體未保留以下設定：%{fields}。韌體可能過舊，請更新韌體。",
+    "groups": {
+      "usb": "控制器與 USB",
+      "audio": "音訊",
+      "haptics": "震動與扳機",
+      "power": "電源與睡眠",
+      "keyboard": "鍵盤介面",
+      "lights": "控制器燈光",
+      "touchpad": "觸控板滑鼠",
+      "hardware": "指示燈與硬體"
+    },
+    "controllerMode": {
+      "label": "控制器身分",
+      "description": "告訴電腦這是哪種控制器。建議維持「自動」。",
+      "details": "「自動」會如實回報你手上的控制器。選擇固定型號後，每個程式在每次開機時都會看到這個型號，包括那些會更新或校正「它以為的控制器」的工具。\n如果某個遊戲只認一般的 DualSense，請改用遊戲設定檔：只在該遊戲執行時模擬另一種型號，結束後自動恢復。",
+      "auto": "自動（建議）",
+      "forcedWarning": "每個程式在每次開機時都會將它辨識為 %{model}。若只想在遊戲執行時模擬，請使用遊戲設定檔。"
+    },
+    "pollingRateMode": {
+      "label": "輪詢率",
+      "description": "電腦接收控制器狀態的頻率。建議使用 500 Hz。",
+      "details": "1000 Hz 會將 USB 回報間隔固定為 1 ms；即時模式會在收到控制器資料時立即轉送，可能導致陀螺儀抖動。",
+      "realTime": "即時"
+    },
+    "enableUsbSn": {
+      "label": "USB 序號",
+      "description": "向電腦回報序號。",
+      "details": "在 USB 描述元中為轉接器提供序號，讓 Windows 可以區分多個轉接器並分別儲存它們的設定。預設關閉。"
+    },
+    "speakerSelect": {
+      "label": "音訊輸出",
+      "description": "電腦聲音從哪裡播放。"
+    },
+    "micSelect": {
+      "label": "麥克風",
+      "description": "電腦使用哪個麥克風。"
+    },
+    "audioDevice": {
+      "auto": "自動",
+      "builtin": "控制器內建",
+      "headphone": "耳機孔",
+      "disabled": "關閉"
+    },
+    "speakerScale": {
+      "label": "內建喇叭音量",
+      "description": "只調低控制器喇叭的聲音。100% 維持原音量，0% 靜音。",
+      "details": "轉接器會依此比例調低所有遊戲傳送到內建喇叭的聲音。耳機、麥克風、觸覺回饋和 Windows 音量不受影響。",
+      "unsupported": "目前的韌體不支援"
+    },
+    "speakerGain": {
+      "label": "喇叭增強",
+      "description": "控制器額外放大聲音的程度。「自動」會交由遊戲控制。"
+    },
+    "lockVolume": {
+      "label": "忽略音量調整",
+      "description": "防止遊戲或 Windows 變更控制器音量。",
+      "details": "關閉：所有音量和靜音變更都會生效。\n遊戲和軟體：忽略遊戲透過 HID 設定的音量與靜音，Windows 音量仍然有效。\nWindows 音量（UAC）：忽略 Windows 裝置音量與靜音，遊戲仍可透過 HID 調整。\n忽略 Windows 調整前，請先將音量調到想要的值。",
+      "off": "關閉",
+      "game": "遊戲和軟體",
+      "gameWarning": "選擇此項可能導致部分遊戲無法使用控制器喇叭。",
+      "system": "Windows 音量（UAC）"
+    },
+    "audioBufferLength": {
+      "label": "音訊緩衝",
+      "description": "越小延遲越低，越大聲音越穩定。",
+      "details": "用於 HD 震動、喇叭和耳機孔。緩衝過小可能導致聲音斷斷續續。",
+      "unit": "音框"
+    },
+    "packetMode": {
+      "label": "單封包音訊",
+      "description": "每個藍牙封包只傳送一個音框（預設兩個）。",
+      "details": "音訊緩衝低於 32 個音框時建議開啟。",
+      "suggestion": "緩衝低於 32 個音框時，雙封包音訊容易斷斷續續。",
+      "enable": "開啟單封包"
+    },
+    "hapticsGain": {
+      "label": "震動強度",
+      "description": "依比例調整震動，1.00 為原始強度。"
+    },
+    "triggerReduce": {
+      "label": "扳機阻力減弱",
+      "description": "減弱自適應扳機的阻力，0 為自動。",
+      "details": "數值越大，自適應扳機的力道減弱越多。測試中主要影響自動步槍類效果。"
+    },
+    "inactiveTime": {
+      "label": "閒置時自動中斷連線",
+      "description": "控制器閒置達到設定的分鐘數後自動關閉。",
+      "unit": "分鐘",
+      "never": "永不"
+    },
+    "disconnectOnDock": {
+      "label": "放上充電座時中斷連線",
+      "description": "控制器放上充電座 2 秒後中斷藍牙連線。"
+    },
+    "sleepOnDock": {
+      "label": "放上充電座時讓電腦睡眠",
+      "description": "控制器放上充電座 2 秒後讓電腦進入睡眠。",
+      "details": "轉接器會短暫切換為鍵盤並傳送系統「睡眠」指令，之後恢復原狀。"
+    },
+    "enableWake": {
+      "label": "按 PS 喚醒電腦",
+      "description": "按下控制器按鈕即可將電腦從睡眠中喚醒。",
+      "details": "會新增鍵盤介面並啟用 USB 遠端喚醒；電腦睡眠時按下按鈕會傳送 F15。僅支援 S3 睡眠（可用 powercfg /a 查看）。請在裝置管理員中允許新的「HID Keyboard Device」喚醒電腦。開啟後 USB 會一直保持連線。"
+    },
+    "enableKeyboard": {
+      "label": "鍵盤與多媒體介面",
+      "description": "快速鍵的鍵盤和多媒體動作需要它。",
+      "details": "新增 USB 鍵盤與多媒體控制介面。「中斷藍牙連線」等轉接器動作不需要它。",
+      "implied": "「喚醒電腦」已新增鍵盤介面；多媒體動作仍需開啟此項。"
+    },
+    "lightbarBattery": {
+      "label": "非遊戲時用光條顯示電量",
+      "description": "遊戲可以接管光條顏色。關閉此項可手動選色、設定結束遊戲時的顏色或鎖定顏色。",
+      "details": "遊戲重設燈光時，光條會恢復電量顏色。若遊戲未重設燈光，轉接器連續 30 秒未收到控制器輸出指令且沒有生效的遊戲設定檔時，也會恢復電量顏色。充電時照常顯示，充飽後亮綠燈。下方的五顆白燈可另外設定。",
+      "unsupported": "目前的韌體不支援",
+      "red": "紅色",
+      "yellow": "黃色",
+      "blue": "藍色",
+      "green": "綠色"
+    },
+    "lightbarColor": {
+      "label": "光條顏色",
+      "description": "控制器連線時使用的顏色。選擇色塊可調整 RGB 值。"
+    },
+    "resetLightOnExit": {
+      "label": "結束遊戲時還原顏色",
+      "description": "遊戲傳送燈光重設指令時，還原上面選定的顏色。"
+    },
+    "lockLight": {
+      "label": "鎖定光條顏色",
+      "description": "忽略遊戲傳來的光條顏色變更。"
+    },
+    "playerLightBattery": {
+      "label": "用玩家指示燈顯示電量",
+      "description": "用觸控板下方的白燈代替玩家編號。每顆燈約代表 20% 電量，充飽時五顆全亮。"
+    },
+    "touchpadMouseToggleButton": {
+      "label": "滑鼠切換按鈕",
+      "description": "按住此按鈕再按下觸控板，可開關滑鼠。選「停用」時，滑鼠會保持開啟。"
+    },
+    "touchpadMouse": {
+      "label": "將觸控板當作滑鼠",
+      "description": "用觸控板移動電腦游標。",
+      "details": "單指：移動游標\n雙指：捲動\n按下或輕觸：左鍵；雙指為右鍵\n拖曳：按住觸控板不放並滑動手指\n\n滑鼠和控制器：遊戲仍會收到觸控板輸入。\n僅滑鼠：滑鼠開啟時，遊戲會認為觸控板沒有被觸碰。",
+      "off": "關閉",
+      "shared": "滑鼠和控制器",
+      "exclusive": "僅滑鼠"
+    },
+    "touchpadMouseSpeed": {
+      "label": "游標速度",
+      "description": "游標隨手指移動的快慢。"
+    },
+    "touchpadMouseAccel": {
+      "label": "游標加速度",
+      "description": "快速滑動時游標額外移動的程度，0 為關閉。"
+    },
+    "touchpadMouseScrollSpeed": {
+      "label": "捲動速度",
+      "description": "雙指捲動的快慢。"
+    },
+    "touchpadMouseScrollInvert": {
+      "label": "傳統捲動方向",
+      "description": "像滑鼠滾輪一樣捲動，而不是讓內容跟著手指移動。"
+    },
+    "touchpadMouseTap": {
+      "label": "輕觸點選",
+      "description": "輕觸即可點選，無需按下觸控板。"
+    },
+    "disablePicoLed": {
+      "label": "轉接器指示燈",
+      "description": "Pico 板載 LED。關閉後，控制器電量低時仍會閃爍。"
+    },
+    "statusGpioPin": {
+      "label": "狀態輸出腳位",
+      "description": "用 GPIO 驅動外接 LED 或電路。",
+      "details": "Pico 2 W 可用 GPIO 2–22、26–28。GPIO 0/1 用於序列埠，23/24/25/29 由無線晶片和 VSYS 佔用。",
+      "off": "關閉"
+    },
+    "statusGpioMode": {
+      "label": "狀態輸出模式",
+      "description": "控制器連線時腳位的行為。",
+      "connected": "連線期間維持高電位",
+      "pulse": "連線時輸出 200 ms 脈衝"
+    },
+    "speakerVolume": {
+      "label": "喇叭音量"
+    },
+    "headsetVolume": {
+      "label": "耳機音量"
+    }
+  },
+  "buttonsPage": {
+    "title": "按鈕對應",
+    "description": "設定每個按鈕傳送給電腦的內容。全域生效，遊戲設定檔可以覆寫。",
+    "overrideTitle": "%{name} 正在使用自己的按鈕",
+    "overrideBody": "它的遊戲視窗在最前面，所以控制器傳送的是該設定檔的對應。此頁面編輯的是全域對應，在其他地方生效。",
+    "openProfile": "開啟設定檔"
+  },
+  "remap": {
+    "sourceType": "輸入類型",
+    "zones": "觸控板分區",
+    "sticks": "搖桿方向",
+    "touch": "觸碰",
+    "click": "按下",
+    "topLeft": "左上",
+    "bottomLeft": "左下",
+    "topRight": "右上",
+    "bottomRight": "右下",
+    "touchHint": "手指停在分區內時會持續按住目標按鈕，滑到另一分區即可切換。",
+    "clickHint": "實際按下觸控板時，已設定對應的分區會取代該區的觸碰對應和觸控板按鈕。",
+    "mouseHint": "在「僅滑鼠」模式下，滑鼠開啟時會暫停分區對應。",
+    "leftStick": "左搖桿",
+    "rightStick": "右搖桿",
+    "stickHint": "選擇方向和輸出按鈕。搖桿原有的類比輸入仍會傳給遊戲。",
+    "threshold": "觸發門檻",
+    "outputMode": "輸出方式",
+    "pulse": "短按 60 毫秒",
+    "hold": "持續按住",
+    "model": "控制器型號",
+    "capture": "用控制器選取",
+    "captureCancel": "停止",
+    "captureHint": "請按下控制器上的任一按鈕…",
+    "selectHint": "先在圖上選擇一個按鈕，再選擇它要傳送什麼。",
+    "diagramLabel": "控制器按鈕",
+    "selected": "按鈕",
+    "sends": "傳送 %{button}",
+    "sendsItself": "傳送原本的按鈕（預設）",
+    "sendsNothing": "不傳送（已停用）",
+    "sendsLabel": "%{button} 傳送的按鈕",
+    "default": "預設",
+    "resetButton": "還原此按鈕",
+    "changedTitle": "已變更的按鈕",
+    "resetAll": "全部還原",
+    "noChanges": "所有按鈕都傳送原本的按鈕。",
+    "nothing": "無",
+    "resetOne": "還原 %{button}",
+    "groups": {
+      "dpad": "方向按鈕",
+      "face": "動作按鈕",
+      "shoulders": "肩鍵與扳機",
+      "sticks": "按下搖桿",
+      "system": "系統按鈕",
+      "edge": "DualSense Edge",
+      "none": "停用"
+    }
+  },
+  "buttons": {
+    "dPadNorth": "方向按鈕 上",
+    "dPadNorthEast": "方向按鈕 右上",
+    "dPadEast": "方向按鈕 右",
+    "dPadSouthEast": "方向按鈕 右下",
+    "dPadSouth": "方向按鈕 下",
+    "dPadSouthWest": "方向按鈕 左下",
+    "dPadWest": "方向按鈕 左",
+    "dPadNorthWest": "方向按鈕 左上",
+    "square": "正方",
+    "cross": "交叉",
+    "circle": "圓圈",
+    "triangle": "三角",
+    "l1": "L1",
+    "r1": "R1",
+    "l2": "L2",
+    "r2": "R2",
+    "create": "創建按鈕",
+    "options": "選項按鈕",
+    "l3": "L3",
+    "r3": "R3",
+    "home": "PS",
+    "pad": "觸控板",
+    "mute": "靜音按鈕",
+    "leftFunction": "左 Fn",
+    "rightFunction": "右 Fn",
+    "leftPaddle": "左背面按鈕",
+    "rightPaddle": "右背面按鈕",
+    "leftStickUp": "左搖桿 上",
+    "leftStickDown": "左搖桿 下",
+    "leftStickLeft": "左搖桿 左",
+    "leftStickRight": "左搖桿 右",
+    "rightStickUp": "右搖桿 上",
+    "rightStickDown": "右搖桿 下",
+    "rightStickLeft": "右搖桿 左",
+    "rightStickRight": "右搖桿 右",
+    "disable": "停用"
+  },
+  "shortcuts": {
+    "title": "快速鍵",
+    "description": "將控制器按鈕或組合鍵變成鍵盤快速鍵、多媒體鍵或轉接器動作。",
+    "slotsLabel": "快速鍵插槽",
+    "slotNumber": "插槽 %{slot}",
+    "emptySlot": "空",
+    "emptySlotHint": "未使用",
+    "remove": "移除",
+    "emptyTitle": "此插槽是空的",
+    "emptyBody": "先從 PS → Win + G 開始，再修改觸發方式和動作。",
+    "add": "新增快速鍵",
+    "trigger": "觸發",
+    "gesture": "手勢",
+    "gestures": {
+      "tap": "按一下",
+      "doubleTap": "按兩下",
+      "chord": "組合鍵",
+      "doubleChord": "按兩下組合鍵",
+      "hold": "按住",
+      "holdChord": "按住組合鍵"
+    },
+    "gestureHints": {
+      "tap": "按一下即觸發動作。",
+      "doubleTap": "快速按兩下即觸發動作。",
+      "chord": "同時按下兩個按鈕，觸發一次動作。",
+      "doubleChord": "連續按兩下組合鍵即觸發動作。",
+      "hold": "按住按鈕時，鍵盤按鍵會保持按下。",
+      "holdChord": "同時按住兩個按鈕時，鍵盤按鍵會保持按下，放開任一按鈕即結束。",
+      "modifierHold": "兩個按鈕同時按住即開始，先後不拘。之後 A 維持修飾鍵，B 控制一般按鍵的按下與放開；放開 A 即結束。單獨按任一按鈕不會觸發。"
+    },
+    "modifierHold": "維持修飾鍵",
+    "modifierHoldHint": "A 按住修飾鍵，B 按一般按鍵，例如按住 Alt 再按 Tab。",
+    "modifierHoldSummary": "%{first}（修飾鍵）· %{second}（一般按鍵）",
+    "button": "按鈕",
+    "firstButton": "第一個按鈕",
+    "secondButton": "第二個按鈕",
+    "triggerGroups": {
+      "buttons": "按鈕",
+      "sticks": "搖桿"
+    },
+    "modifierHoldA": "A · 維持修飾鍵",
+    "modifierHoldB": "B · 按下一般按鍵",
+    "capture": {
+      "start": "從控制器錄製",
+      "stop": "停止",
+      "idle": "也可以直接在控制器上按下觸發按鈕來錄製。",
+      "waiting": "偵測中…按下一個按鈕或按住組合鍵，然後放開。",
+      "got": "%{buttons}，放開即完成錄製。",
+      "modifierHoldStart": "先按 A（修飾鍵），再按 B（一般按鍵），然後全部放開。",
+      "modifierHoldNext": "A：%{first}。請再按 B，然後全部放開。",
+      "modifierHoldGot": "A：%{first} · B：%{second}，全部放開即完成錄製。",
+      "needsPair": "此模式需要兩個按鈕，原本的設定未變更。請重新錄製並按下 A 和 B。"
+    },
+    "action": "動作",
+    "actions": {
+      "keyboard": "鍵盤",
+      "consumer": "多媒體",
+      "disconnect": "中斷藍牙連線"
+    },
+    "modifiers": "修飾鍵",
+    "key": "按鍵",
+    "mediaKey": "多媒體鍵",
+    "disconnectHint": "中斷控制器與轉接器的連線。配對會保留，按 PS 按鈕即可重新連線。",
+    "holdNeedsKeyboard": "「按住」類的手勢只能搭配鍵盤動作。",
+    "holdGamepadNote": "控制器原本的按鈕仍會傳送給遊戲。如果只要傳送鍵盤按鍵，請在「按鈕對應」中停用該按鈕。",
+    "problem": {
+      "incomplete": "請至少選擇一個修飾鍵或按鍵。",
+      "incompleteShort": "未完成",
+      "modifierHoldBoth": "請至少選擇一個修飾鍵和一個一般按鍵，例如 Alt + Tab。",
+      "modifierHoldModifier": "請至少選擇一個由 A 維持的修飾鍵。",
+      "modifierHoldKey": "請選擇一個由 B 按下的一般按鍵。"
+    },
+    "blockedInvalid": "部分插槽尚未設定完成。",
+    "overrideTitle": "%{name} 正在使用自己的快速鍵",
+    "overrideBody": "它的遊戲視窗在最前面，所以轉接器使用的是該設定檔的快速鍵。此頁面編輯的是全域快速鍵，在其他地方生效。",
+    "keyboardOffTitle": "鍵盤介面未開啟",
+    "keyboardOffBody": "鍵盤和多媒體動作需要轉接器的鍵盤介面。請在「轉接器」設定中開啟，然後重新連線 USB。"
+  },
+  "profiles": {
+    "title": "遊戲設定檔",
+    "description": "只在需要的遊戲中模擬另一種控制器型號，或使用不同的按鈕，其他時候控制器維持原樣。",
+    "loading": "正在載入遊戲設定檔…",
+    "loadFailed": "無法載入遊戲設定檔",
+    "common": {
+      "cancel": "取消"
+    },
+    "switching": {
+      "title": "依遊戲切換",
+      "enabledLabel": "啟用依遊戲切換",
+      "enabledDescription": "執行對應的遊戲時，套用上方的設定檔。",
+      "pausedLabel": "暫時停止切換",
+      "pausedDescription": "在你關閉此項之前停止切換。系統匣選單中也可以操作。",
+      "exitGraceLabel": "遊戲關閉後的延遲",
+      "exitGraceDescription": "讓模擬的型號多維持一會兒，避免遊戲重新啟動或交還給啟動器時，控制器重新連線兩次。",
+      "exitGraceNone": "無延遲",
+      "seconds_other": "%{count} 秒",
+      "notifyLabel": "設定檔切換時通知",
+      "notifyDescription": "在螢幕角落顯示小型通知，不會搶走遊戲的焦點。"
+    },
+    "state": {
+      "unsupportedTitle": "轉接器韌體過舊，無法使用遊戲設定檔",
+      "unsupportedBody": "你仍然可以建立和編輯設定檔，它們會儲存在這台電腦上。轉接器更新到較新的 DS5Dongle 韌體後才會套用。",
+      "unsupportedShort": "已儲存在這台電腦上，但要等轉接器更新韌體後才會套用。",
+      "noDeviceTitle": "控制器未連線",
+      "noDeviceBody": "設定檔儲存在這台電腦上，現在就可以編輯。控制器連線後即會套用。",
+      "pausedTitle": "依遊戲切換已暫停",
+      "pausedBody": "不會套用任何設定檔：控制器維持實際型號，並使用全域按鈕對應和快速鍵。",
+      "resume": "繼續",
+      "offTitle": "依遊戲切換已關閉",
+      "offBody": "設定檔都會保留，但不會套用。",
+      "turnOn": "開啟",
+      "suspendedTitle": "已停止切換型號",
+      "suspendedBody": "遊戲執行期間，模擬的型號多次失效。為避免控制器一再重新連線，應用程式已停止切換型號。自訂按鈕和快速鍵仍然有效。如果再次發生，請換一個 USB 連接埠或傳輸線。",
+      "resumeSwitching": "恢復型號切換"
+    },
+    "list": {
+      "title": "設定檔清單",
+      "priority": "由上到下依序檢查：多個設定檔同時符合時，排在最前面的生效。",
+      "add": "新增設定檔",
+      "emptyTitle": "還沒有遊戲設定檔",
+      "emptyBody": "設定檔只在指定遊戲執行時改變控制器：可以讓它顯示為另一種型號，或使用不同的按鈕和快速鍵。離開這款遊戲後，一切照舊。",
+      "noPrograms": "尚未選擇程式",
+      "moreExecutables": "另有 %{count} 個",
+      "effects": "變更的內容",
+      "doesNothing": "尚未變更任何內容",
+      "emulates": "顯示為 %{model}",
+      "customButtons_other": "專用按鈕（已變更 %{count} 個）",
+      "customButtonsNone": "專用按鈕（未變更）",
+      "customShortcuts_other": "專用快速鍵（%{count} 個）",
+      "disabledTag": "已關閉",
+      "enable": "使用 %{name}",
+      "moveUp": "上移 %{name}",
+      "moveDown": "下移 %{name}",
+      "duplicate": "複製 %{name}",
+      "delete": "刪除 %{name}",
+      "copyName": "%{name}（複本）",
+      "moved": "%{name} 現在排在第 %{position} 位，共 %{count} 個。",
+      "deleteTitle": "要刪除「%{name}」嗎？",
+      "deleteBody": "此設定檔將從這台電腦上刪除，且無法復原。",
+      "deleteConfirm": "刪除",
+      "saveFailed": "無法儲存設定檔：%{message}",
+      "saveFailedTitle": "設定檔未儲存",
+      "saveFailedRows": "標示的設定檔未被接受，請開啟它們並修正問題。"
+    },
+    "live": {
+      "emulating": "執行中 · 顯示為 %{model}",
+      "running": "執行中",
+      "lingering": "遊戲已關閉 · 即將結束",
+      "mapping": "按鈕生效中"
+    },
+    "editor": {
+      "back": "所有設定檔",
+      "newTitle": "新設定檔",
+      "description": "儲存在這台電腦上，而不是轉接器上。沒有控制器也可以編輯。",
+      "save": "儲存設定檔",
+      "saveHint": "儲存在這台電腦上（Ctrl+S）",
+      "saveAndLeave": "儲存",
+      "saved": "設定檔已儲存",
+      "unsavedNew": "新設定檔，尚未儲存",
+      "changedSection": "已變更，尚未儲存",
+      "general": "一般",
+      "name": "名稱",
+      "namePlaceholder": "例如：艾爾登法環",
+      "enabled": "使用此設定檔",
+      "enabledHint": "關閉後會保留設定檔，但不會套用。",
+      "programs": "程式",
+      "programsDescription": "其中任一程式執行時，此設定檔就會生效。",
+      "programsHelp": "填寫檔名（如 eldenring.exe）時，無論程式安裝在哪裡都適用；填寫完整路徑時，只適用於該檔案。兩種方式都需要包含 .exe 副檔名。",
+      "addRunning": "從執行中的應用程式新增",
+      "browse": "瀏覽…",
+      "browseTitle": "選擇遊戲程式",
+      "browseFilter": "程式",
+      "typeLabel": "程式檔名",
+      "typePlaceholder": "或輸入檔名，例如 game.exe",
+      "add": "新增",
+      "remove": "移除 %{entry}",
+      "byName": "檔名",
+      "byNameHint": "適用於任何資料夾中的同名檔案。",
+      "byPath": "指定檔案",
+      "byPathHint": "只適用於此路徑下的這個檔案。",
+      "alreadyListed": "%{entry} 已在清單中。",
+      "identity": "控制器身分",
+      "identityDescription": "遊戲執行時電腦看到的控制器型號。",
+      "identityNative": "維持原樣",
+      "identityNativeHint": "電腦看到的就是你手上的控制器。",
+      "identityDualSenseHint": "用於只支援標準版 DualSense 的遊戲。",
+      "identityEdgeHint": "用於需要 DualSense Edge 的遊戲。",
+      "noChange": "對這個控制器沒有變化",
+      "identityNote_other": "遊戲啟動和結束時，切換會讓控制器重新連線一兩秒。型號取決於遊戲是否正在執行（而不是哪個視窗在最前面），遊戲關閉後還會維持 %{count} 秒。",
+      "identityNoteNative": "控制器維持原型號，遊戲啟動或結束時不會重新連線。",
+      "buttons": "按鈕",
+      "shortcuts": "快速鍵",
+      "mappingDescription": "遊戲視窗在最前面時生效。",
+      "useGlobal": "使用全域按鈕對應",
+      "useGlobalShortcuts": "使用全域快速鍵",
+      "custom": "為此遊戲自訂",
+      "globalButtonsHint": "此遊戲使用「按鈕對應」頁面中的設定。",
+      "globalShortcutsHint": "此遊戲使用「快速鍵」頁面中的設定。",
+      "customHint": "自訂內容會從全域設定的複本開始。",
+      "customHintOffline": "控制器未連線，無法複製全域設定，因此從預設值開始。",
+      "copyFromGlobal": "從全域複製",
+      "copyFromGlobalHint": "用轉接器上儲存的全域設定取代目前內容",
+      "copyNeedsDongle": "控制器連線後才能複製全域設定。",
+      "discardTitle": "要捨棄對「%{name}」的變更嗎？",
+      "discardTitleNew": "要捨棄這個新設定檔嗎？",
+      "discardBody": "變更尚未儲存。",
+      "discardConfirm": "捨棄",
+      "keepEditing": "繼續編輯",
+      "rejected": "設定檔未儲存",
+      "rejectedBody": "請修正標示的內容後再儲存。"
+    },
+    "picker": {
+      "title": "從執行中的應用程式新增",
+      "description": "已開啟視窗的程式。如果遊戲不在清單中，請先啟動遊戲。",
+      "search": "搜尋",
+      "searchPlaceholder": "搜尋視窗標題或檔名",
+      "usePath": "只比對指定檔案（完整路徑）",
+      "usePathHint": "不勾選時依檔名比對，與安裝位置無關。",
+      "loading": "正在尋找執行中的應用程式…",
+      "empty": "找不到有視窗的執行中應用程式。",
+      "noMatch": "沒有符合「%{query}」的結果。",
+      "failed": "無法列出執行中的應用程式：%{message}",
+      "noPath": "無法讀取它的路徑（受保護或以系統管理員身分執行），只能使用檔名。",
+      "add": "新增",
+      "added": "已新增",
+      "refresh": "重新整理",
+      "done": "完成"
+    },
+    "issues": {
+      "nameEmpty": "請為設定檔命名。",
+      "nameTooLong": "名稱最多 %{max} 個字元。",
+      "exeExtension": "「%{entry}」的結尾不是 .exe。請加上副檔名，例如 game.exe。",
+      "tooManyExecutables": "每個設定檔最多只能有 %{max} 個程式。",
+      "noExecutables": "請至少新增一個程式，否則此設定檔永遠不會生效。",
+      "shortcutsIncomplete": "部分快速鍵插槽尚未設定完成。",
+      "doesNothing": "此設定檔尚未變更任何內容。請選擇控制器身分，或自訂按鈕、快速鍵。",
+      "backend": "未被接受：%{message}"
+    }
+  },
+  "settings": {
+    "title": "設定",
+    "description": "此應用程式在這台電腦上的行為。",
+    "groups": {
+      "appearance": "外觀",
+      "startup": "啟動與視窗",
+      "notifications": "通知"
+    },
+    "theme": {
+      "label": "佈景主題",
+      "description": "預設跟隨 Windows。",
+      "system": "跟隨系統",
+      "light": "淺色",
+      "dark": "深色"
+    },
+    "language": {
+      "label": "語言",
+      "description": "系統匣選單和通知也會使用此語言。"
+    },
+    "autostart": {
+      "label": "開機時自動啟動",
+      "description": "登入 Windows 後在背景執行。"
+    },
+    "startMinimized": {
+      "label": "啟動時最小化到系統匣",
+      "description": "隨 Windows 啟動時不開啟此視窗。"
+    },
+    "closeToTray": {
+      "label": "關閉時最小化到系統匣",
+      "description": "關閉視窗後應用程式會繼續執行，可從系統匣選單結束。"
+    },
+    "notificationsDescription": "在螢幕角落顯示小型通知，不會搶走遊戲的焦點。",
+    "notifyConnected": {
+      "label": "控制器已連線",
+      "description": "同時顯示電量。"
+    },
+    "notifyDisconnected": {
+      "label": "控制器已中斷連線",
+      "description": "連線中斷片刻後通知。"
+    },
+    "notifyLowBattery": {
+      "label": "電量低",
+      "description": "在 20% 和 10% 時各通知一次。"
+    },
+    "notifyChargeComplete": {
+      "label": "充電完成",
+      "description": "控制器充飽時通知。"
+    },
+    "notifyProfileSwitch": {
+      "label": "遊戲設定檔切換",
+      "description": "設定檔開始、結束，或必須停止切換型號時通知。"
+    },
+    "preview": "預覽",
+    "saveFailed": "無法儲存設定：%{message}",
+    "notifyUsbResources": {
+      "label": "USB 資源不足",
+      "description": "Windows 無法為控制器或同一 USB 主機控制器上的裝置分配所需的 USB 資源時通知。"
+    },
+    "notifyCorner": {
+      "label": "彈出位置",
+      "description": "通知從哪個螢幕角落的側邊滑出。",
+      "topLeft": "左上角",
+      "topRight": "右上角",
+      "bottomLeft": "左下角",
+      "bottomRight": "右下角"
+    }
+  },
+  "updates": {
+    "check": "檢查更新",
+    "current": "已是最新版本",
+    "cancel": "取消",
+    "unsaved": "請先儲存或捨棄未儲存的變更。",
+    "busy": "請等目前的操作完成後再更新。",
+    "notes": {
+      "desktop": "Desktop 更新摘要",
+      "history": "更新記錄",
+      "upgraded": "已從 v%{from} 更新至 v%{to}",
+      "current": "已更新至 v%{to}",
+      "done": "知道了",
+      "full": "完整記錄",
+      "firmware": "韌體更新摘要",
+      "details": "詳情",
+      "loading": "正在讀取更新摘要…",
+      "unavailable": "暫時沒有這版韌體的摘要，可按一下「詳情」查看發行頁面。"
+    },
+    "desktop": {
+      "title": "桌面用戶端更新",
+      "current": "目前版本 %{version}",
+      "manual": "可隨時手動檢查 GitHub 上的新版本。",
+      "checked": "上次檢查於 %{time}",
+      "newVersion": "有更新",
+      "available": "有新版本 %{version}",
+      "download": "下載更新",
+      "ready": "%{version} 已準備就緒",
+      "deferred": "可立即重新啟動，也可等用戶端閒置時在系統匣中自動更新。",
+      "schedule": "定期檢查更新",
+      "scheduleHelp": "用戶端執行時依設定的間隔檢查，錯過的檢查會在下次啟動時補上。",
+      "off": "關閉",
+      "days_other": "每 %{count} 天",
+      "autoInstall": "自動安裝用戶端更新",
+      "autoHelp": "在背景下載更新。用戶端收進系統匣、未偵測到控制器或轉接器，且所有變更都已儲存時，會在背景自動重新啟動。韌體仍需手動更新。",
+      "restart": "立即重新啟動",
+      "restartHelp": "重新啟動用戶端即可使用新版本，期間遊戲設定檔會短暫停用。"
+    },
+    "firmware": {
+      "title": "韌體更新",
+      "description": "查看轉接器型號和韌體版本，更新到最新版本，或在修正版和原版之間切換。",
+      "refresh": "重新偵測",
+      "none": "未偵測到轉接器",
+      "connect": "接上轉接器並開啟控制器。也可以按住 BOOTSEL 插入轉接器，再按一下「重新偵測」。",
+      "device": "目前的轉接器",
+      "board": "開發板型號",
+      "choose": "請選擇型號",
+      "sharedChip": "這兩款開發板都使用 RP2350，請核對板上的型號。",
+      "identify": "此韌體未回報型號。請核對板上的標示，或進入 BOOTSEL 再重新偵測。",
+      "manual": "此韌體需手動進入 BOOTSEL。請等下載完成後再依提示操作。",
+      "target": "要安裝的韌體",
+      "channel": "韌體來源",
+      "fixed": "修正版",
+      "original": "原版",
+      "fixedHelp": "支援依遊戲切換控制器型號、按鈕對應和快速鍵。",
+      "originalHelp": "原版不支援遊戲設定檔。切回修正版時可能需要手動進入 BOOTSEL。",
+      "latest": "最新版本",
+      "noBuild": "此版本沒有適用於該型號的韌體，請核對型號或切換來源。",
+      "install": "更新韌體",
+      "switch": "切換韌體",
+      "rollback": "降級到舊版",
+      "confirm": "要為 %{board} 安裝%{channel} %{version} 嗎？",
+      "warning": "更新會中斷控制器連線，並可能重設轉接器設定。請先記下重要設定，寫入期間請勿拔除轉接器。",
+      "waitingHelp": "按住 BOOTSEL，將轉接器重新插入同一個 USB 連接埠。支援按三下的韌體也可以連按三下 BOOTSEL。偵測到裝置後會自動寫入。",
+      "doNotDisconnect": "請勿拔除轉接器或關閉用戶端。",
+      "written": "韌體已寫入。控制器重新連線後，請核對目前版本。"
+    },
+    "progress": {
+      "downloading": "正在下載並驗證更新…",
+      "installing": "正在重新啟動用戶端…",
+      "rebooting": "正在重新啟動轉接器…",
+      "waiting": "等待轉接器進入 BOOTSEL 模式…",
+      "writing": "正在寫入韌體…"
+    },
+    "errors": {
+      "network": "無法存取 GitHub，請檢查網路連線後重試。",
+      "release": "找不到可用的發行檔案，請稍後再檢查。",
+      "integrity": "檔案驗證失敗，已停止更新。請重新下載。",
+      "busy": "有其他操作正在進行，請稍後重試。",
+      "changed": "裝置或發行版本已變更，請重新偵測並確認。",
+      "incompatible": "韌體與開發板不符，已停止更新。",
+      "ambiguous": "無法確定更新目標。請只接上要更新的轉接器，再重新偵測。",
+      "timeout": "等待 BOOTSEL 逾時。請按住 BOOTSEL 將轉接器插回原來的 USB 連接埠，再重新偵測。",
+      "write": "無法確認寫入完成。請檢查目前版本，必要時重新進入 BOOTSEL 再試一次。",
+      "install": "無法安裝用戶端更新。請檢查檔案權限後重試。",
+      "cancelled": "已取消更新。",
+      "unavailable": "此環境暫不支援更新。",
+      "unknown": "更新未完成，請重新檢查後再試一次。"
+    }
+  },
+  "about": {
+    "title": "關於",
+    "description": "版本、原始碼與致謝。",
+    "tagline": "DS5Dongle DualSense 藍牙轉接器的桌面用戶端。",
+    "appVersion": "應用程式",
+    "supportedFirmware": "最高支援韌體",
+    "firmwareVersion": "目前韌體",
+    "firmwareNotConnected": "未連線",
+    "thisProject": "本專案",
+    "thisProjectBody": "韌體和本用戶端在這裡開發，包括遊戲設定檔和桌面版。",
+    "firmware": "韌體",
+    "client": "用戶端",
+    "original": "原專案作者 awalol",
+    "originalBody": "本韌體以 awalol 的 DS5Dongle 為基礎。桌面用戶端源自原專案的設定網頁，現已獨立開發。將 Pico 2 W 變成 DualSense 無線轉接器的核心工作由 awalol 完成，感謝原作者的貢獻。",
+    "acknowledgements": "致謝",
+    "artwork": "控制器線稿",
+    "artworkNote": "改編自 daidr 的 dualsense-tester（MIT）。",
+    "community": "社群",
+    "discord": "Discord",
+    "discordNote": "DS5Dongle 社群伺服器",
+    "issues": "問題回報",
+    "issuesNote": "回報本用戶端的問題",
+    "basedOn": "衍生自"
+  },
+  "tray": {
+    "open": "開啟 DS5 Dongle",
+    "quit": "結束",
+    "autostart": "開機時自動啟動",
+    "noController": "控制器未連線",
+    "pauseProfiles": "暫停依遊戲切換",
+    "profileNone": "沒有生效的遊戲設定檔",
+    "profileActive": "設定檔：%{name}",
+    "profileEmulating": "設定檔：%{name}（顯示為 %{model}）",
+    "profilePaused": "依遊戲切換已暫停",
+    "profileDisabled": "依遊戲切換已關閉",
+    "profileSuspended": "已停止切換型號（型號多次失效）",
+    "profileUnsupported": "使用遊戲設定檔需更新轉接器韌體"
+  },
+  "flyout": {
+    "connectedTitle": "%{model} 已連線",
+    "disconnectedTitle": "控制器已中斷連線",
+    "disconnectedDetail": "轉接器正在等待控制器重新連線。",
+    "batteryLowTitle": "控制器電量低",
+    "batteryCriticalTitle": "控制器電量嚴重不足",
+    "batteryRemaining": "剩餘 %{percent}%",
+    "chargeCompleteTitle": "控制器已充飽",
+    "chargeCompleteDetail": "可以拔下充電線了。",
+    "batteryLevel": "電量 %{percent}%",
+    "batteryCharging": "電量 %{percent}%，充電中",
+    "presentedAs": "電腦辨識為 %{model}",
+    "controller": "控制器",
+    "profileActivatedTitle": "%{name}：設定檔已啟用",
+    "profileEmulating": "電腦辨識為 %{model}",
+    "profileMapping": "正在使用它自己的按鈕和快速鍵。",
+    "profileDeactivatedTitle": "%{name}：設定檔已結束",
+    "profileDeactivatedDetail": "電腦重新辨識為 %{model}。",
+    "profileDeactivatedDetailUnknown": "控制器已恢復原本的型號。",
+    "profileSuspendedTitle": "已停止切換型號",
+    "profileSuspendedDetail": "模擬的型號多次失效。可在「遊戲設定檔」中恢復。",
+    "usbResourcesTitle": "USB 資源不足",
+    "usbResourcesDetail": "控制器的聲音或其他 USB 裝置可能失效。可在「總覽」中查看處理方法。"
+  },
+  "quit": {
+    "title": "有未儲存的變更，仍要結束嗎？",
+    "body": "結束後，尚未套用或儲存的變更將會遺失。",
+    "confirm": "仍要結束",
+    "cancel": "不要結束"
+  },
+  "errors": {
+    "invalidConfig": "轉接器傳回了無效的設定：%{issues}",
+    "invalidBytes": "轉接器傳回了 %{count} 個位元組，至少應為 %{expected} 個位元組。\n請檢查韌體版本。",
+    "configVersionMismatch": "設定版本不符：此應用程式支援版本 %{expected}，轉接器傳回版本 %{actual}。\n請更新韌體。",
+    "noDeviceSelected": "未選擇轉接器。",
+    "unexpected": "與轉接器通訊時發生錯誤。",
+    "disconnected": "轉接器已中斷連線。",
+    "readFailed": "無法讀取轉接器",
+    "invalidRemap": "轉接器在索引 %{index} 傳回了無效的對應值：%{value}",
+    "invalidRemapLength": "按鈕對應有 %{count} 項，應為 %{expected} 項。",
+    "invalidShortcut": "快速鍵插槽 %{slot} 無效。",
+    "invalidShortcutLength": "快速鍵資料有 %{count} 個插槽，應為 %{expected} 個。",
+    "flashSaveFailed": "設定已生效，但未能寫入轉接器的快閃記憶體。請重新儲存。",
+    "remapVerificationFailed": "按鈕對應讀回驗證失敗，請重試。",
+    "shortcutVerificationFailed": "快速鍵讀回驗證失敗，請重試。",
+    "modifierHoldVerificationFailed": "「維持修飾鍵」快速鍵讀回驗證失敗。韌體可能不支援此模式，請更新後重試。"
+  },
+  "validation": {
+    "hapticsGain": "震動強度必須介於 1.00 到 2.00 之間。",
+    "speakerVolume": "喇叭音量必須介於 0 到 127 之間。",
+    "headsetVolume": "耳機音量必須介於 0 到 127 之間。",
+    "speakerScale": "內建喇叭音量必須是 0 到 100 之間的整數。",
+    "speakerGain": "喇叭增強必須介於 0 到 7 之間。",
+    "triggerReduce": "扳機阻力減弱必須介於 0 到 10 之間。",
+    "inactiveTime": "閒置時間必須介於 0 到 60 分鐘之間。",
+    "pollingRateMode": "請選擇輪詢率。",
+    "packetMode": "請選擇單封包或雙封包音訊。",
+    "audioBufferLength": "音訊緩衝必須介於 16 到 128 個音框之間。",
+    "controllerMode": "請選擇控制器身分。",
+    "micSelect": "請選擇麥克風。",
+    "speakerSelect": "請選擇音訊輸出。",
+    "statusGpioPin": "請選擇 Pico 2 W 可用的腳位，或選擇關閉。",
+    "statusGpioMode": "請選擇狀態輸出模式。",
+    "touchpadMouse": "請選擇觸控板滑鼠模式。",
+    "touchpadMouseSpeed": "游標速度必須介於 1 到 20 之間。",
+    "touchpadMouseScrollSpeed": "捲動速度必須介於 1 到 20 之間。",
+    "touchpadMouseAccel": "游標加速度必須介於 0 到 10 之間。",
+    "lightbarColor": "請選擇有效的 RGB 顏色。",
+    "touchpadMouseToggleButton": "請選擇觸控板以外的按鈕，或停用組合鍵。",
+    "lockVolume": "請選擇要忽略哪些音量調整。"
+  },
+  "usbResources": {
+    "title": "USB 資源不足",
+    "body": "以下裝置共用一個 USB 主機控制器，它的資源已經用完。按鈕可能仍然正常，但遊戲控制器的喇叭、麥克風或觸覺回饋會失效。請把其中一個裝置換到另一個主機控制器的連接埠，再讓遊戲控制器重新連線。接 USB 集線器沒有幫助。",
+    "devices": "此主機控制器上的裝置：%{names}",
+    "failed": "%{name}（未能啟動）"
+  }
+}

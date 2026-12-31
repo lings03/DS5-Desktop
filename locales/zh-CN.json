@@ -1,0 +1,1022 @@
+{
+  "_version": 1,
+  "app": {
+    "name": "DS5 Dongle"
+  },
+  "window": {
+    "minimize": "最小化",
+    "maximize": "最大化",
+    "restore": "还原"
+  },
+  "nav": {
+    "label": "导航",
+    "overview": "概览",
+    "profiles": "游戏配置",
+    "buttons": "按键映射",
+    "shortcuts": "快捷键",
+    "dongle": "适配器",
+    "settings": "设置",
+    "about": "关于"
+  },
+  "common": {
+    "auto": "自动",
+    "default": "默认",
+    "close": "关闭",
+    "dismissWarning": "关闭此提示",
+    "learnMore": "了解详情",
+    "showLess": "收起",
+    "listSeparator": "、",
+    "open": "打开",
+    "retry": "重试",
+    "unknown": "未知"
+  },
+  "status": {
+    "connected": "已连接",
+    "connecting": "正在连接…",
+    "reading": "正在读取适配器…",
+    "reconnecting": "正在重连 USB…",
+    "notConnected": "未连接",
+    "waiting": "等待手柄连接",
+    "waitingHint": "打开手柄即可连接。",
+    "profile": "游戏配置：%{name}"
+  },
+  "battery": {
+    "label": "电量",
+    "charging": "充电中",
+    "full": "已充满",
+    "error": "电池异常",
+    "low": "电量低",
+    "critical": "电量严重不足",
+    "onBattery": "使用电池",
+    "unknown": "电量未知"
+  },
+  "signal": {
+    "label": "信号",
+    "excellent": "极佳",
+    "good": "良好",
+    "fair": "一般",
+    "weak": "较弱",
+    "unknown": "未知"
+  },
+  "chips": {
+    "label": "手柄状态",
+    "docked": "在底座上",
+    "usbPower": "已接电源",
+    "headphones": "耳机",
+    "micActive": "麦克风使用中",
+    "speakerActive": "扬声器使用中"
+  },
+  "identity": {
+    "presentedAs": "电脑识别为 %{model}",
+    "emulatedShort": "模拟"
+  },
+  "device": {
+    "modelDualSense": "DualSense",
+    "modelDualSenseEdge": "DualSense Edge"
+  },
+  "overview": {
+    "connectedController": "已连接的手柄",
+    "connectingHint": "正在读取适配器的设置。",
+    "reconnectingHint": "适配器正在重新枚举 USB，通常只需一两秒。",
+    "oldFirmwareTitle": "固件版本过旧，无法使用游戏配置",
+    "oldFirmwareBody": "当前固件不提供扩展状态，因此无法使用游戏配置，也无法得知手柄的真实型号。请将适配器更新到最新的 DS5Dongle 固件。",
+    "connection": "连接",
+    "firmware": "固件",
+    "profileSupport": "游戏配置支持",
+    "profileSupported": "此固件支持",
+    "profileUnsupported": "需要更新固件",
+    "identity": "身份",
+    "realModel": "手柄",
+    "presentedModel": "电脑识别为",
+    "gameProfile": "游戏配置",
+    "gameProfileActive": "生效中",
+    "gameProfileButtons": "%{name} · 独立按键",
+    "gameProfileLingering": "%{name} · 即将结束",
+    "gameProfilePaused": "已暂停",
+    "presentedFor": "为 %{name} 以 %{model} 身份提供给电脑",
+    "gameProfileNone": "无",
+    "gameProfileUnsupported": "需要更新固件",
+    "quickActions": "快捷操作",
+    "profilesTitle": "游戏配置",
+    "profilesDescription": "仅在游戏运行时模拟另一种型号或使用不同的按键。"
+  },
+  "connect": {
+    "title": "等待手柄连接",
+    "lead": "手柄连上适配器后，适配器才会出现在电脑上。打开手柄，本应用会自动找到它。",
+    "stepsTitle": "连接手柄",
+    "step1Title": "插入适配器",
+    "step1": "请插入支持数据传输的 USB 接口。只有手柄连上后，适配器才会在电脑上出现。",
+    "step2Title": "重连已配对的手柄",
+    "step2": "按 PS 键重连上次使用的设备。要切换到其他已配对的槽位，按住对应的面键和 PS 键约 3 秒。",
+    "step3Title": "配对新手柄",
+    "step3": "关闭手柄，单击适配器上的 <key>BOOTSEL</key> 开始 30 秒扫描。按住 <key>Create</key> + <key>PS</key> 直到灯条闪烁，即可自动分配槽位。",
+    "slotPairing": "支持多设备配对的手柄也可指定槽位。先按住 △、○、×、□ 中的一个（依次对应槽位 1–4），再同时按住 <key>PS</key> 超过 5 秒，直到灯条和玩家指示灯闪烁。",
+    "gesturesTitle": "适配器按键",
+    "gesturesLead": "固件运行时，Pico 上的 BOOTSEL 键可以这样用：",
+    "gesture": {
+      "click": "单击",
+      "clickEffect": "断开当前手柄（保留配对）。没有手柄连接时，开始 30 秒配对扫描。",
+      "double": "双击",
+      "doubleEffect": "重启适配器。",
+      "triple": "三击",
+      "tripleEffect": "重启进入 BOOTSEL 模式，用于刷写新固件。",
+      "long": "长按 1.5 秒",
+      "longEffect": "清除所有已配对的手柄，LED 闪烁六次。"
+    }
+  },
+  "usb": {
+    "reconnect": "重连 USB",
+    "reconnectDescription": "适配器重新枚举 USB，手柄保持配对。",
+    "reconnectNow": "立即重连",
+    "later": "稍后",
+    "tag": "需重连 USB",
+    "tagHint": "适配器重连 USB 后生效。",
+    "pendingTitle": "重连 USB 以完成设置",
+    "pendingBody": "已保存，但适配器重连前仍在使用旧值：%{fields}。",
+    "savedNeedsReconnect": "已保存。部分修改需要重连 USB。",
+    "fieldsWaiting": "待生效：%{fields}",
+    "barLabel": "重连 USB"
+  },
+  "staged": {
+    "barLabel": "未保存的修改",
+    "unsavedCount_other": "%{count} 项修改未保存",
+    "discard": "放弃",
+    "save": "应用并保存",
+    "saveHint": "写入适配器，重启后依然保留（Ctrl+S）",
+    "saved": "已保存到适配器",
+    "changedField": "已修改，尚未应用",
+    "blockedDisconnected": "请重新连接手柄后再应用。"
+  },
+  "gate": {
+    "noControllerTitle": "未连接手柄",
+    "noControllerBody": "打开手柄，适配器连接后会自动读取设置。",
+    "howToConnect": "如何连接",
+    "disconnectedTitle": "手柄已断开",
+    "keptEdits_other": "你的 %{count} 项未保存修改已保留，手柄重新连接后即可应用。",
+    "readOnly": "当前显示的是最后一次读取的值，手柄重新连接后可继续编辑。"
+  },
+  "pairings": {
+    "edit": "编辑「%{name}」的名称和颜色",
+    "editTitle": "编辑手柄",
+    "nickname": "自定义名称",
+    "color": "外壳颜色",
+    "detected": "自动（%{color}）",
+    "noColor": "不显示颜色",
+    "localHelp": "名称和颜色仅保存在本机。留空名称会显示型号和配色。自动识别的是出厂配色，换壳后可手动选择。",
+    "reset": "恢复默认",
+    "save": "保存",
+    "nameFailed": "无法保存，请检查本地存储是否可用。",
+    "colors": {
+      "white": "白色",
+      "black": "黑色",
+      "green": "绿色",
+      "blue": "蓝色",
+      "red": "红色",
+      "pink": "粉色",
+      "purple": "紫色",
+      "silver": "银色",
+      "camo": "灰色迷彩",
+      "teal": "青绿色",
+      "indigo": "靛蓝色",
+      "pearl": "珍珠白",
+      "gold": "金色",
+      "yellow": "黄色",
+      "orange": "橙色",
+      "grey": "灰色",
+      "volcanicRed": "火山红",
+      "cobaltBlue": "钴蓝色",
+      "technoRed": "电音红",
+      "rhythmBlue": "节奏蓝",
+      "anniversary": "30 周年纪念版"
+    },
+    "title": "手柄管理",
+    "description": "查看当前适配器保存的蓝牙配对。一次只能连接一只手柄。",
+    "saved": "已绑定手柄",
+    "controller": "无线手柄",
+    "empty": "此适配器尚未保存任何手柄。",
+    "unsaved": "未保存配对",
+    "unsupported": "当前固件不支持手柄管理。请更新到支持此功能的配套固件。",
+    "hint": "断开后可按 PS 键重连。删除配对后，需单击适配器的 BOOTSEL 键，再按住手柄的 Create + PS 重新配对。",
+    "closing": "正在断开手柄，适配器可能会暂时从电脑上消失。",
+    "disconnect": "断开连接",
+    "remove": "删除配对",
+    "unpair": "取消绑定",
+    "confirm": {
+      "disconnect": "断开 %{address} 的连接？",
+      "remove": "删除 %{address} 的配对？",
+      "unpair": "取消绑定 %{address}？"
+    },
+    "effect": {
+      "disconnect": "手柄会立即断开，已保存的配对会保留。",
+      "remove": "这只手柄当前离线，只会删除适配器上的记录。当前连接不受影响。",
+      "unpair": "适配器会删除这只手柄的配对，向手柄发送解绑请求并断开连接。下次使用需重新配对。"
+    },
+    "sent": {
+      "disconnect": "已请求断开连接",
+      "remove": "已从适配器删除配对",
+      "unpair": "已删除配对，正在通知手柄解绑"
+    },
+    "changed": "连接状态已改变，请核对手柄后再试。",
+    "failed": "无法确认操作结果，请检查适配器的配对列表。"
+  },
+  "dongle": {
+    "title": "适配器",
+    "description": "保存在适配器上的设置，插到哪台电脑都生效。",
+    "reload": "重新从适配器读取",
+    "restoreDefaults": "恢复默认值",
+    "restoreDefaultsHint": "把固件默认值放入草稿，点击应用前不会写入。",
+    "rejected": "固件未保留以下设置：%{fields}。固件可能过旧，请更新固件。",
+    "groups": {
+      "usb": "手柄与 USB",
+      "audio": "音频",
+      "haptics": "震动与扳机",
+      "power": "电源与睡眠",
+      "keyboard": "键盘接口",
+      "lights": "手柄灯光",
+      "touchpad": "触摸板鼠标",
+      "hardware": "指示灯与硬件"
+    },
+    "controllerMode": {
+      "label": "手柄身份",
+      "description": "告诉电脑这是哪种手柄。建议保持“自动”。",
+      "details": "“自动”会如实报告你手上的手柄。选择固定型号后，每个程序在每次开机时都会看到这个型号，包括那些会更新或校准“它以为的手柄”的工具。\n如果某个游戏只认普通 DualSense，请改用游戏配置：只在该游戏运行时模拟另一种型号，结束后自动恢复。",
+      "auto": "自动（推荐）",
+      "forcedWarning": "每个程序在每次开机时都会把它识别为 %{model}。若只想在游戏运行时模拟，请使用游戏配置。"
+    },
+    "pollingRateMode": {
+      "label": "轮询率",
+      "description": "电脑接收手柄状态的频率。推荐 500 Hz。",
+      "details": "1000 Hz 会把 USB 上报间隔固定为 1 ms；实时模式在收到手柄数据时立即转发，可能导致陀螺仪抖动。",
+      "realTime": "实时"
+    },
+    "enableUsbSn": {
+      "label": "USB 序列号",
+      "description": "向电脑报告序列号。",
+      "details": "在 USB 描述符中为适配器提供序列号，Windows 因此可以区分多个适配器并分别保存它们的设置。默认关闭。"
+    },
+    "speakerSelect": {
+      "label": "音频输出",
+      "description": "电脑声音从哪里播放。"
+    },
+    "micSelect": {
+      "label": "麦克风",
+      "description": "电脑使用哪个麦克风。"
+    },
+    "audioDevice": {
+      "auto": "自动",
+      "builtin": "手柄内置",
+      "headphone": "耳机孔",
+      "disabled": "关闭"
+    },
+    "speakerScale": {
+      "label": "内置扬声器音量",
+      "description": "只调低手柄喇叭的声音。100% 保持原音量，0% 静音。",
+      "details": "适配器按此比例调低所有游戏发到内置扬声器的声音。耳机、麦克风、触觉和 Windows 音量不受影响。",
+      "unsupported": "当前固件不支持"
+    },
+    "speakerGain": {
+      "label": "扬声器增强",
+      "description": "手柄额外放大声音的程度。“自动”由游戏控制。"
+    },
+    "lockVolume": {
+      "label": "忽略音量调节",
+      "description": "防止游戏或 Windows 修改手柄音量。",
+      "details": "关闭：所有音量和静音修改都生效。\n游戏和软件：忽略游戏通过 HID 设置的音量与静音，Windows 音量仍然有效。\nWindows 音量（UAC）：忽略 Windows 设备音量与静音，游戏仍可通过 HID 调节。\n忽略 Windows 调节前，请先把音量调到想要的值。",
+      "off": "关闭",
+      "game": "游戏和软件",
+      "gameWarning": "选择此项可能导致部分游戏无法调用手柄扬声器。",
+      "system": "Windows 音量（UAC）"
+    },
+    "audioBufferLength": {
+      "label": "音频缓冲",
+      "description": "越小延迟越低，越大声音越稳定。",
+      "details": "用于 HD 震动、扬声器和耳机孔。缓冲过小可能导致声音卡顿。",
+      "unit": "帧"
+    },
+    "packetMode": {
+      "label": "单包音频",
+      "description": "每个蓝牙包只发送一帧音频（默认两帧）。",
+      "details": "音频缓冲低于 32 帧时建议开启。",
+      "suggestion": "缓冲低于 32 帧时，双包音频容易卡顿。",
+      "enable": "开启单包"
+    },
+    "hapticsGain": {
+      "label": "震动强度",
+      "description": "按比例调整震动，1.00 为原始强度。"
+    },
+    "triggerReduce": {
+      "label": "扳机阻力削减",
+      "description": "减弱自适应扳机的阻力，0 为自动。",
+      "details": "数值越大，自适应扳机的力度削减越多。测试中主要对自动步枪类效果有影响。"
+    },
+    "inactiveTime": {
+      "label": "闲置自动断开",
+      "description": "手柄闲置这么多分钟后自动关闭。",
+      "unit": "分钟",
+      "never": "从不"
+    },
+    "disconnectOnDock": {
+      "label": "放上底座时断开",
+      "description": "手柄在充电底座上放置 2 秒后断开蓝牙。"
+    },
+    "sleepOnDock": {
+      "label": "放上底座时电脑睡眠",
+      "description": "手柄在底座上放置 2 秒后让电脑进入睡眠。",
+      "details": "适配器会短暂切换为键盘并发送系统“睡眠”指令，之后恢复原状。"
+    },
+    "enableWake": {
+      "label": "按 PS 唤醒电脑",
+      "description": "按下手柄按键即可把电脑从睡眠中唤醒。",
+      "details": "会添加键盘接口并启用 USB 远程唤醒；电脑睡眠时按键会发送 F15。仅支持 S3 睡眠（可用 powercfg /a 查看）。请在设备管理器中允许新的“HID Keyboard Device”唤醒计算机。开启后 USB 会一直保持连接。"
+    },
+    "enableKeyboard": {
+      "label": "键盘与多媒体接口",
+      "description": "快捷键的键盘和多媒体操作需要它。",
+      "details": "添加 USB 键盘与多媒体控制接口。“断开蓝牙”等适配器操作不需要它。",
+      "implied": "“唤醒电脑”已添加键盘接口；多媒体操作仍需开启此项。"
+    },
+    "lightbarBattery": {
+      "label": "游戏外用灯条显示电量",
+      "description": "游戏可以接管灯条颜色。关闭此项可手动选色、设置退出时的颜色或锁定颜色。",
+      "details": "游戏重置灯光时，灯条会恢复电量色。若游戏未重置灯光，适配器连续 30 秒未收到手柄输出指令且没有生效的游戏配置时，也会恢复电量色。充电时照常显示，充满后亮绿灯。下方的五颗白灯可单独设置。",
+      "unsupported": "当前固件不支持",
+      "red": "红色",
+      "yellow": "黄色",
+      "blue": "蓝色",
+      "green": "绿色"
+    },
+    "lightbarColor": {
+      "label": "灯条颜色",
+      "description": "手柄连接时使用的颜色。选择色块可调整 RGB 值。"
+    },
+    "resetLightOnExit": {
+      "label": "退出游戏时恢复颜色",
+      "description": "游戏发送灯光重置指令时，恢复上面选定的颜色。"
+    },
+    "lockLight": {
+      "label": "锁定灯条颜色",
+      "description": "忽略游戏发来的灯条颜色更改。"
+    },
+    "playerLightBattery": {
+      "label": "用玩家指示灯显示电量",
+      "description": "用触摸板下方的白灯代替玩家编号。每盏灯约代表 20% 电量，充满时五灯全亮。"
+    },
+    "touchpadMouseToggleButton": {
+      "label": "鼠标切换键",
+      "description": "按住此键再按下触摸板，可开关鼠标。选“禁用”后，鼠标会保持开启。"
+    },
+    "touchpadMouse": {
+      "label": "把触摸板用作鼠标",
+      "description": "用触摸板移动电脑光标。",
+      "details": "单指：移动光标\n双指：滚动\n按下或轻触：左键；双指为右键\n拖动：按住触摸板不放并滑动手指\n\n鼠标和手柄：游戏仍会收到触摸板输入。\n仅鼠标：鼠标开启时，游戏看到的触摸板没有被触摸。",
+      "off": "关闭",
+      "shared": "鼠标和手柄",
+      "exclusive": "仅鼠标"
+    },
+    "touchpadMouseSpeed": {
+      "label": "光标速度",
+      "description": "光标随手指移动的快慢。"
+    },
+    "touchpadMouseAccel": {
+      "label": "光标加速度",
+      "description": "快速滑动时光标额外移动的程度，0 为关闭。"
+    },
+    "touchpadMouseScrollSpeed": {
+      "label": "滚动速度",
+      "description": "双指滚动的快慢。"
+    },
+    "touchpadMouseScrollInvert": {
+      "label": "传统滚动方向",
+      "description": "像鼠标滚轮一样滚动，而不是让内容跟随手指。"
+    },
+    "touchpadMouseTap": {
+      "label": "轻触点击",
+      "description": "轻触即可点击，无需按下触摸板。"
+    },
+    "disablePicoLed": {
+      "label": "适配器指示灯",
+      "description": "Pico 板载 LED。关闭后，手柄电量低时仍会闪烁。"
+    },
+    "statusGpioPin": {
+      "label": "状态输出引脚",
+      "description": "用 GPIO 驱动外接 LED 或电路。",
+      "details": "Pico 2 W 可用 GPIO 2–22、26–28。GPIO 0/1 用于串口，23/24/25/29 被无线芯片和 VSYS 占用。",
+      "off": "关闭"
+    },
+    "statusGpioMode": {
+      "label": "状态输出模式",
+      "description": "手柄连接时引脚的行为。",
+      "connected": "连接期间保持高电平",
+      "pulse": "连接时输出 200 ms 脉冲"
+    },
+    "speakerVolume": {
+      "label": "扬声器音量"
+    },
+    "headsetVolume": {
+      "label": "耳机音量"
+    }
+  },
+  "buttonsPage": {
+    "title": "按键映射",
+    "description": "设置每个按键发送给电脑的内容。全局生效，游戏配置可以覆盖。",
+    "overrideTitle": "%{name} 正在使用自己的按键",
+    "overrideBody": "它的游戏窗口在前台，所以手柄发送的是该配置的映射。此页面编辑的是全局映射，在其他地方生效。",
+    "openProfile": "打开配置"
+  },
+  "remap": {
+    "sourceType": "输入类型",
+    "zones": "触摸板分区",
+    "sticks": "摇杆方向",
+    "touch": "触摸",
+    "click": "按下",
+    "topLeft": "左上",
+    "bottomLeft": "左下",
+    "topRight": "右上",
+    "bottomRight": "右下",
+    "touchHint": "手指停在分区内时持续按住目标键，滑到另一区域即可换键。",
+    "clickHint": "实际按下触摸板时，已映射的分区会取代该区触摸和整板按键。",
+    "mouseHint": "在“仅鼠标”模式下，鼠标开启时分区映射暂停。",
+    "leftStick": "左摇杆",
+    "rightStick": "右摇杆",
+    "stickHint": "选择方向和输出按键。摇杆原有的模拟输入仍会传给游戏。",
+    "threshold": "触发阈值",
+    "outputMode": "输出方式",
+    "pulse": "点按 60 毫秒",
+    "hold": "持续按住",
+    "model": "手柄型号",
+    "capture": "在手柄上按键",
+    "captureCancel": "停止",
+    "captureHint": "请按下手柄上的任意按键…",
+    "selectHint": "先在图上选择一个按键，再选择它发送什么。",
+    "diagramLabel": "手柄按键",
+    "selected": "按键",
+    "sends": "发送 %{button}",
+    "sendsItself": "发送自身（默认）",
+    "sendsNothing": "不发送（已禁用）",
+    "sendsLabel": "%{button} 发送的按键",
+    "default": "默认",
+    "resetButton": "恢复此按键",
+    "changedTitle": "已修改的按键",
+    "resetAll": "全部恢复",
+    "noChanges": "所有按键都发送自身。",
+    "nothing": "无",
+    "resetOne": "恢复 %{button}",
+    "groups": {
+      "dpad": "方向键",
+      "face": "功能键",
+      "shoulders": "肩键与扳机",
+      "sticks": "摇杆按下",
+      "system": "系统键",
+      "edge": "DualSense Edge",
+      "none": "禁用"
+    }
+  },
+  "buttons": {
+    "dPadNorth": "方向键 上",
+    "dPadNorthEast": "方向键 右上",
+    "dPadEast": "方向键 右",
+    "dPadSouthEast": "方向键 右下",
+    "dPadSouth": "方向键 下",
+    "dPadSouthWest": "方向键 左下",
+    "dPadWest": "方向键 左",
+    "dPadNorthWest": "方向键 左上",
+    "square": "方块",
+    "cross": "叉",
+    "circle": "圆圈",
+    "triangle": "三角",
+    "l1": "L1",
+    "r1": "R1",
+    "l2": "L2",
+    "r2": "R2",
+    "create": "Create",
+    "options": "Options",
+    "l3": "L3",
+    "r3": "R3",
+    "home": "PS",
+    "pad": "触摸板",
+    "mute": "静音键",
+    "leftFunction": "左 Fn",
+    "rightFunction": "右 Fn",
+    "leftPaddle": "左背键",
+    "rightPaddle": "右背键",
+    "leftStickUp": "左摇杆上",
+    "leftStickDown": "左摇杆下",
+    "leftStickLeft": "左摇杆左",
+    "leftStickRight": "左摇杆右",
+    "rightStickUp": "右摇杆上",
+    "rightStickDown": "右摇杆下",
+    "rightStickLeft": "右摇杆左",
+    "rightStickRight": "右摇杆右",
+    "disable": "禁用"
+  },
+  "shortcuts": {
+    "title": "快捷键",
+    "description": "把手柄按键或组合键变成键盘快捷键、多媒体键或适配器操作。",
+    "slotsLabel": "快捷键槽位",
+    "slotNumber": "槽位 %{slot}",
+    "emptySlot": "空",
+    "emptySlotHint": "未使用",
+    "remove": "移除",
+    "emptyTitle": "此槽位为空",
+    "emptyBody": "先从 PS → Win + G 开始，再修改触发方式和操作。",
+    "add": "添加快捷键",
+    "trigger": "触发",
+    "gesture": "手势",
+    "gestures": {
+      "tap": "单击",
+      "doubleTap": "双击",
+      "chord": "组合键",
+      "doubleChord": "双击组合键",
+      "hold": "按住跟随",
+      "holdChord": "组合键跟随"
+    },
+    "gestureHints": {
+      "tap": "按一次触发操作。",
+      "doubleTap": "快速按两次触发操作。",
+      "chord": "同时按下两个按键，触发一次操作。",
+      "doubleChord": "连续按两次组合键触发操作。",
+      "hold": "按住按键时，键盘按键保持按下。",
+      "holdChord": "同时按住两个按键时保持键盘按下，松开任意一个即释放。",
+      "modifierHold": "两键同时按住即开始，先后不限。之后 A 保持修饰键，B 控制普通键的按下与松开；松开 A 结束。单独按任一按键不会触发。"
+    },
+    "modifierHold": "保持修饰键",
+    "modifierHoldHint": "A 按住修饰键，B 点按普通键，例如按住 Alt、点按 Tab。",
+    "modifierHoldSummary": "%{first}（修饰键）· %{second}（普通键）",
+    "button": "按键",
+    "firstButton": "第一个按键",
+    "secondButton": "第二个按键",
+    "triggerGroups": {
+      "buttons": "按键",
+      "sticks": "摇杆"
+    },
+    "modifierHoldA": "A · 保持修饰键",
+    "modifierHoldB": "B · 按下普通键",
+    "capture": {
+      "start": "从手柄录入",
+      "stop": "停止",
+      "idle": "也可以直接在手柄上按下触发键来录入。",
+      "waiting": "监听中…按下一个按键或按住组合键，然后松开。",
+      "got": "%{buttons} —— 松开即录入。",
+      "modifierHoldStart": "先按 A（修饰键），再按 B（普通键），然后全部松开。",
+      "modifierHoldNext": "A：%{first}。请再按 B，然后全部松开。",
+      "modifierHoldGot": "A：%{first} · B：%{second}，全部松开即录入。",
+      "needsPair": "此模式需要两个按键，原配置未改动。请重新录入并按下 A 和 B。"
+    },
+    "action": "操作",
+    "actions": {
+      "keyboard": "键盘",
+      "consumer": "多媒体",
+      "disconnect": "断开蓝牙"
+    },
+    "modifiers": "修饰键",
+    "key": "按键",
+    "mediaKey": "多媒体键",
+    "disconnectHint": "断开手柄与适配器的连接。配对会保留，按 PS 键即可重新连接。",
+    "holdNeedsKeyboard": "按住类手势只能配合键盘操作。",
+    "holdGamepadNote": "手柄原按键仍会发送给游戏。如需只发送键盘按键，请在“按键映射”中禁用该按键。",
+    "problem": {
+      "incomplete": "请至少选择一个修饰键或按键。",
+      "incompleteShort": "未完成",
+      "modifierHoldBoth": "请至少选择一个修饰键和一个普通键，例如 Alt + Tab。",
+      "modifierHoldModifier": "请至少选择一个由 A 保持的修饰键。",
+      "modifierHoldKey": "请选择一个由 B 按下的普通键。"
+    },
+    "blockedInvalid": "部分槽位尚未配置完整。",
+    "overrideTitle": "%{name} 正在使用自己的快捷键",
+    "overrideBody": "它的游戏窗口在前台，所以适配器使用的是该配置的快捷键。此页面编辑的是全局快捷键，在其他地方生效。",
+    "keyboardOffTitle": "键盘接口未开启",
+    "keyboardOffBody": "键盘和多媒体操作需要适配器的键盘接口。请在“适配器”设置中开启，然后重连 USB。"
+  },
+  "profiles": {
+    "title": "游戏配置",
+    "description": "只在需要的游戏中模拟另一种手柄型号或使用不同的按键，其他时候手柄保持原样。",
+    "loading": "正在加载游戏配置…",
+    "loadFailed": "无法加载游戏配置",
+    "common": {
+      "cancel": "取消"
+    },
+    "switching": {
+      "title": "按游戏切换",
+      "enabledLabel": "启用按游戏切换",
+      "enabledDescription": "在上方配置对应的游戏运行时应用它们。",
+      "pausedLabel": "暂时暂停",
+      "pausedDescription": "在你关闭此项之前停止切换。托盘菜单中也可以操作。",
+      "exitGraceLabel": "游戏关闭后的延迟",
+      "exitGraceDescription": "让模拟的型号多保持一会儿，避免游戏重启或交还给启动器时手柄重连两次。",
+      "exitGraceNone": "无延迟",
+      "seconds_other": "%{count} 秒",
+      "notifyLabel": "配置切换时通知",
+      "notifyDescription": "在屏幕角落显示小通知，不会抢走游戏的焦点。"
+    },
+    "state": {
+      "unsupportedTitle": "适配器固件过旧，无法使用游戏配置",
+      "unsupportedBody": "你仍然可以创建和编辑配置，它们保存在这台电脑上。适配器更新到较新的 DS5Dongle 固件后才会应用。",
+      "unsupportedShort": "已保存在这台电脑上，但要等适配器更新固件后才会应用。",
+      "noDeviceTitle": "未连接手柄",
+      "noDeviceBody": "配置保存在这台电脑上，现在就可以编辑。手柄连接后即会应用。",
+      "pausedTitle": "按游戏切换已暂停",
+      "pausedBody": "不会应用任何配置：手柄保持真实型号，并使用全局按键映射和快捷键。",
+      "resume": "继续",
+      "offTitle": "按游戏切换已关闭",
+      "offBody": "配置都会保留，但不会应用。",
+      "turnOn": "开启",
+      "suspendedTitle": "已停止切换型号",
+      "suspendedBody": "游戏运行期间，模拟的型号多次丢失。为避免手柄一再重新连接，应用已停止切换型号。自定义按键和快捷键仍然有效。如果再次发生，请换一个 USB 接口或数据线。",
+      "resumeSwitching": "恢复型号切换"
+    },
+    "list": {
+      "title": "配置列表",
+      "priority": "从上到下依次检查：多个配置同时匹配时，排在最前面的生效。",
+      "add": "添加配置",
+      "emptyTitle": "还没有游戏配置",
+      "emptyBody": "配置只在指定游戏运行时改变手柄：可以让它显示为另一种型号，或使用不同的按键和快捷键。离开这款游戏后，一切照旧。",
+      "noPrograms": "尚未选择程序",
+      "moreExecutables": "另有 %{count} 个",
+      "effects": "改变的内容",
+      "doesNothing": "暂未改变任何内容",
+      "emulates": "显示为 %{model}",
+      "customButtons_other": "独立按键（已改 %{count} 个）",
+      "customButtonsNone": "独立按键（未改动）",
+      "customShortcuts_other": "独立快捷键（%{count} 个）",
+      "disabledTag": "已关闭",
+      "enable": "使用 %{name}",
+      "moveUp": "上移 %{name}",
+      "moveDown": "下移 %{name}",
+      "duplicate": "复制 %{name}",
+      "delete": "删除 %{name}",
+      "copyName": "%{name}（副本）",
+      "moved": "%{name} 现在排在第 %{position} 位，共 %{count} 个。",
+      "deleteTitle": "删除“%{name}”？",
+      "deleteBody": "此配置将从这台电脑上删除，且无法撤销。",
+      "deleteConfirm": "删除",
+      "saveFailed": "无法保存配置：%{message}",
+      "saveFailedTitle": "配置未保存",
+      "saveFailedRows": "标记的配置未被接受，请打开它们修正问题。"
+    },
+    "live": {
+      "emulating": "运行中 · 显示为 %{model}",
+      "running": "运行中",
+      "lingering": "游戏已关闭 · 即将结束",
+      "mapping": "按键生效中"
+    },
+    "editor": {
+      "back": "全部配置",
+      "newTitle": "新配置",
+      "description": "保存在这台电脑上，而不是适配器上。没有手柄也可以编辑。",
+      "save": "保存配置",
+      "saveHint": "保存在这台电脑上（Ctrl+S）",
+      "saveAndLeave": "保存",
+      "saved": "配置已保存",
+      "unsavedNew": "新配置，尚未保存",
+      "changedSection": "已修改，尚未保存",
+      "general": "常规",
+      "name": "名称",
+      "namePlaceholder": "例如：艾尔登法环",
+      "enabled": "使用此配置",
+      "enabledHint": "关闭后保留配置，但不会应用。",
+      "programs": "程序",
+      "programsDescription": "其中任一程序运行时，此配置生效。",
+      "programsHelp": "填写文件名（如 eldenring.exe）时，无论程序装在哪里都会匹配；填写完整路径时，只匹配该文件。两种方式都需要带上 .exe 扩展名。",
+      "addRunning": "从运行中的应用添加",
+      "browse": "浏览…",
+      "browseTitle": "选择游戏程序",
+      "browseFilter": "程序",
+      "typeLabel": "程序文件名",
+      "typePlaceholder": "或输入文件名，例如 game.exe",
+      "add": "添加",
+      "remove": "移除 %{entry}",
+      "byName": "文件名",
+      "byNameHint": "匹配任意文件夹中的同名文件。",
+      "byPath": "指定文件",
+      "byPathHint": "只匹配此路径下的这个文件。",
+      "alreadyListed": "%{entry} 已在列表中。",
+      "identity": "手柄身份",
+      "identityDescription": "游戏运行时电脑看到的手柄型号。",
+      "identityNative": "保持原样",
+      "identityNativeHint": "电脑看到的就是你手上的手柄。",
+      "identityDualSenseHint": "用于只支持标准版 DualSense 的游戏。",
+      "identityEdgeHint": "用于需要 DualSense Edge 的游戏。",
+      "noChange": "对这只手柄没有变化",
+      "identityNote_other": "游戏启动和结束时，切换会让手柄重新连接一两秒。型号跟随游戏是否在运行（而不是哪个窗口在前台），游戏关闭后还会保持 %{count} 秒。",
+      "identityNoteNative": "手柄保持原型号，游戏启动或结束时不会重新连接。",
+      "buttons": "按键",
+      "shortcuts": "快捷键",
+      "mappingDescription": "游戏窗口在前台时生效。",
+      "useGlobal": "使用全局按键映射",
+      "useGlobalShortcuts": "使用全局快捷键",
+      "custom": "为此游戏自定义",
+      "globalButtonsHint": "此游戏使用“按键映射”页面中的设置。",
+      "globalShortcutsHint": "此游戏使用“快捷键”页面中的设置。",
+      "customHint": "自定义表以全局设置的副本为起点。",
+      "customHintOffline": "手柄未连接，无法复制全局设置，因此从默认值开始。",
+      "copyFromGlobal": "从全局复制",
+      "copyFromGlobalHint": "用适配器上保存的全局设置替换此表",
+      "copyNeedsDongle": "连接手柄后才能复制全局设置。",
+      "discardTitle": "放弃对“%{name}”的修改？",
+      "discardTitleNew": "放弃这个新配置？",
+      "discardBody": "修改尚未保存。",
+      "discardConfirm": "放弃",
+      "keepEditing": "继续编辑",
+      "rejected": "配置未保存",
+      "rejectedBody": "请修正标记的内容后再保存。"
+    },
+    "picker": {
+      "title": "从运行中的应用添加",
+      "description": "已打开窗口的程序。如果游戏不在列表中，请先启动游戏。",
+      "search": "搜索",
+      "searchPlaceholder": "搜索窗口标题或文件名",
+      "usePath": "匹配指定文件（完整路径）",
+      "usePathHint": "不勾选时按文件名匹配，与安装位置无关。",
+      "loading": "正在查找运行中的应用…",
+      "empty": "没有找到有窗口的运行中应用。",
+      "noMatch": "没有与“%{query}”匹配的结果。",
+      "failed": "无法列出运行中的应用：%{message}",
+      "noPath": "无法读取它的路径（受保护或以管理员身份运行），只能使用文件名。",
+      "add": "添加",
+      "added": "已添加",
+      "refresh": "刷新",
+      "done": "完成"
+    },
+    "issues": {
+      "nameEmpty": "请为配置命名。",
+      "nameTooLong": "名称最多 %{max} 个字符。",
+      "exeExtension": "“%{entry}”不是以 .exe 结尾。请加上扩展名，例如 game.exe。",
+      "tooManyExecutables": "每个配置最多只能有 %{max} 个程序。",
+      "noExecutables": "请至少添加一个程序，否则此配置永远不会生效。",
+      "shortcutsIncomplete": "部分快捷键槽位尚未配置完整。",
+      "doesNothing": "此配置暂未改变任何内容。请选择手柄身份，或自定义按键、快捷键。",
+      "backend": "未被接受：%{message}"
+    }
+  },
+  "settings": {
+    "title": "设置",
+    "description": "本应用在这台电脑上的行为。",
+    "groups": {
+      "appearance": "外观",
+      "startup": "启动与窗口",
+      "notifications": "通知"
+    },
+    "theme": {
+      "label": "主题",
+      "description": "默认跟随 Windows。",
+      "system": "跟随系统",
+      "light": "浅色",
+      "dark": "深色"
+    },
+    "language": {
+      "label": "语言",
+      "description": "托盘菜单和通知也使用此语言。"
+    },
+    "autostart": {
+      "label": "开机自动启动",
+      "description": "登录 Windows 后在后台运行。"
+    },
+    "startMinimized": {
+      "label": "启动时最小化到托盘",
+      "description": "随 Windows 启动时不打开此窗口。"
+    },
+    "closeToTray": {
+      "label": "关闭时最小化到托盘",
+      "description": "关闭窗口后应用继续运行，可在托盘菜单中退出。"
+    },
+    "notificationsDescription": "在屏幕角落显示小通知，不会抢占游戏焦点。",
+    "notifyConnected": {
+      "label": "手柄已连接",
+      "description": "同时显示电量。"
+    },
+    "notifyDisconnected": {
+      "label": "手柄已断开",
+      "description": "连接断开片刻后提示。"
+    },
+    "notifyLowBattery": {
+      "label": "电量低",
+      "description": "在 20% 和 10% 时各提示一次。"
+    },
+    "notifyChargeComplete": {
+      "label": "充电完成",
+      "description": "手柄充满时提示。"
+    },
+    "notifyProfileSwitch": {
+      "label": "游戏配置切换",
+      "description": "配置开始或结束时，或不得不停止切换型号时。"
+    },
+    "preview": "预览",
+    "saveFailed": "无法保存设置：%{message}",
+    "notifyUsbResources": {
+      "label": "USB 资源不足",
+      "description": "Windows 无法为手柄或同一主控制器上的设备分配所需的 USB 资源时。"
+    },
+    "notifyCorner": {
+      "label": "弹出位置",
+      "description": "通知从哪个屏幕角落的侧边滑出。",
+      "topLeft": "左上角",
+      "topRight": "右上角",
+      "bottomLeft": "左下角",
+      "bottomRight": "右下角"
+    }
+  },
+  "updates": {
+    "check": "检查更新",
+    "current": "已是最新版本",
+    "cancel": "取消",
+    "unsaved": "请先保存或放弃未保存的修改。",
+    "busy": "请等当前操作完成后再更新。",
+    "notes": {
+      "desktop": "Desktop 更新简介",
+      "history": "更新历史",
+      "upgraded": "已从 v%{from} 更新至 v%{to}",
+      "current": "已更新至 v%{to}",
+      "done": "知道了",
+      "full": "完整记录",
+      "firmware": "固件更新简介",
+      "details": "详情",
+      "loading": "正在读取更新简介…",
+      "unavailable": "暂时没有这版固件的简介，可点「详情」查看发布页。"
+    },
+    "desktop": {
+      "title": "桌面客户端更新",
+      "current": "当前版本 %{version}",
+      "manual": "可随时手动检查 GitHub 上的新版本。",
+      "checked": "上次检查于 %{time}",
+      "newVersion": "有更新",
+      "available": "新版本 %{version} 可用",
+      "download": "下载更新",
+      "ready": "%{version} 已就绪",
+      "deferred": "可立即重启，也可等客户端空闲时在托盘里自动更新。",
+      "schedule": "定期检查更新",
+      "scheduleHelp": "客户端运行时按设定间隔检查，错过的检查会在下次启动时补上。",
+      "off": "关闭",
+      "days_other": "每 %{count} 天",
+      "autoInstall": "自动安装客户端更新",
+      "autoHelp": "后台下载更新。客户端收进托盘、未检测到手柄或适配器且所有修改已保存时，会静默重启。固件仍需手动更新。",
+      "restart": "立即重启",
+      "restartHelp": "重启客户端即可使用新版，期间游戏配置会短暂停用。"
+    },
+    "firmware": {
+      "title": "固件更新",
+      "description": "查看适配器型号和固件版本，更新到最新版本或在修复版和原版之间切换。",
+      "refresh": "重新检测",
+      "none": "未检测到适配器",
+      "connect": "接上适配器并打开手柄。也可以按住 BOOTSEL 插入适配器，再点「重新检测」。",
+      "device": "当前适配器",
+      "board": "开发板型号",
+      "choose": "请选择型号",
+      "sharedChip": "这两款开发板都使用 RP2350，请核对板上的型号。",
+      "identify": "此固件未上报型号。请核对板上标记，或进入 BOOTSEL 再重新检测。",
+      "manual": "此固件需手动进入 BOOTSEL。请等下载完成后再按提示操作。",
+      "target": "要安装的固件",
+      "channel": "固件来源",
+      "fixed": "修复版",
+      "original": "原版",
+      "fixedHelp": "支持按游戏切换手柄型号、按键映射和快捷键。",
+      "originalHelp": "原版不支持游戏配置。切回修复版时可能需要手动进入 BOOTSEL。",
+      "latest": "最新版本",
+      "noBuild": "此版本没有适用于该型号的固件，请核对型号或切换来源。",
+      "install": "更新固件",
+      "switch": "切换固件",
+      "rollback": "回退到旧版",
+      "confirm": "为 %{board} 安装%{channel} %{version}？",
+      "warning": "更新会断开手柄，可能重置适配器设置。请先记下重要设置，写入期间请勿拔出适配器。",
+      "waitingHelp": "在同一个 USB 接口上按住 BOOTSEL 重新插入适配器。支持三击的固件也可连按三次 BOOTSEL。检测到设备后会自动写入。",
+      "doNotDisconnect": "请勿拔出适配器或关闭客户端。",
+      "written": "固件已写入。重新连接手柄后，请核对当前版本。"
+    },
+    "progress": {
+      "downloading": "正在下载并校验更新…",
+      "installing": "正在重启客户端…",
+      "rebooting": "正在重启适配器…",
+      "waiting": "等待适配器进入 BOOTSEL 模式…",
+      "writing": "正在写入固件…"
+    },
+    "errors": {
+      "network": "无法访问 GitHub，请检查网络连接后重试。",
+      "release": "找不到可用的发布文件，请稍后再检查。",
+      "integrity": "文件校验失败，已停止更新。请重新下载。",
+      "busy": "有其他操作正在进行，请稍后重试。",
+      "changed": "设备或发布版本已变化，请重新检测并确认。",
+      "incompatible": "固件与开发板不匹配，已停止更新。",
+      "ambiguous": "无法确定更新目标。请只连接要更新的适配器，再重新检测。",
+      "timeout": "等待 BOOTSEL 超时。请按住 BOOTSEL 将适配器插回原来的 USB 接口，再重新检测。",
+      "write": "无法确认写入完成。请检查当前版本，必要时重新进入 BOOTSEL 再试。",
+      "install": "无法安装客户端更新。请检查文件权限后重试。",
+      "cancelled": "已取消更新。",
+      "unavailable": "此环境暂不支持更新。",
+      "unknown": "更新未完成，请重新检查后再试。"
+    }
+  },
+  "about": {
+    "title": "关于",
+    "description": "版本、源代码与致谢。",
+    "tagline": "DS5Dongle DualSense 蓝牙适配器的桌面客户端。",
+    "appVersion": "应用",
+    "supportedFirmware": "最高适配固件",
+    "firmwareVersion": "当前固件",
+    "firmwareNotConnected": "未连接",
+    "thisProject": "本项目",
+    "thisProjectBody": "固件和本客户端在这里开发，包括游戏配置和桌面版。",
+    "firmware": "固件",
+    "client": "客户端",
+    "original": "原项目作者 awalol",
+    "originalBody": "本固件基于 awalol 的 DS5Dongle。桌面客户端起源于原项目的配置网页，现已独立开发。把 Pico 2 W 变成 DualSense 无线适配器的核心工作由 awalol 完成，感谢原作者的贡献。",
+    "acknowledgements": "致谢",
+    "artwork": "手柄线稿",
+    "artworkNote": "改编自 daidr 的 dualsense-tester（MIT）。",
+    "community": "社区",
+    "discord": "Discord",
+    "discordNote": "DS5Dongle 社区服务器",
+    "issues": "问题反馈",
+    "issuesNote": "反馈本客户端的问题",
+    "basedOn": "基于"
+  },
+  "tray": {
+    "open": "打开 DS5 Dongle",
+    "quit": "退出",
+    "autostart": "开机自动启动",
+    "noController": "未连接手柄",
+    "pauseProfiles": "暂停按游戏切换",
+    "profileNone": "没有生效的游戏配置",
+    "profileActive": "配置：%{name}",
+    "profileEmulating": "配置：%{name}（显示为 %{model}）",
+    "profilePaused": "按游戏切换已暂停",
+    "profileDisabled": "按游戏切换已关闭",
+    "profileSuspended": "已停止切换型号（型号多次丢失）",
+    "profileUnsupported": "游戏配置需要更新适配器固件"
+  },
+  "flyout": {
+    "connectedTitle": "%{model} 已连接",
+    "disconnectedTitle": "手柄已断开",
+    "disconnectedDetail": "适配器正在等待手柄重新连接。",
+    "batteryLowTitle": "手柄电量低",
+    "batteryCriticalTitle": "手柄电量严重不足",
+    "batteryRemaining": "剩余 %{percent}%",
+    "chargeCompleteTitle": "手柄已充满",
+    "chargeCompleteDetail": "可以拔下充电线了。",
+    "batteryLevel": "电量 %{percent}%",
+    "batteryCharging": "电量 %{percent}%，充电中",
+    "presentedAs": "电脑识别为 %{model}",
+    "controller": "手柄",
+    "profileActivatedTitle": "%{name}：配置已启用",
+    "profileEmulating": "电脑看到的是 %{model}",
+    "profileMapping": "正在使用它自己的按键和快捷键。",
+    "profileDeactivatedTitle": "%{name}：配置已结束",
+    "profileDeactivatedDetail": "电脑重新看到 %{model}。",
+    "profileDeactivatedDetailUnknown": "手柄已恢复原本的型号。",
+    "profileSuspendedTitle": "已停止切换型号",
+    "profileSuspendedDetail": "模拟的型号多次丢失。可在“游戏配置”中恢复。",
+    "usbResourcesTitle": "USB 资源不足",
+    "usbResourcesDetail": "手柄的声音或其他 USB 设备可能失效。可在“概览”中查看处理方法。"
+  },
+  "quit": {
+    "title": "有未保存的修改，仍要退出吗？",
+    "body": "退出后，尚未应用或保存的修改将会丢失。",
+    "confirm": "仍然退出",
+    "cancel": "不退出"
+  },
+  "errors": {
+    "invalidConfig": "适配器返回了无效配置：%{issues}",
+    "invalidBytes": "适配器返回了 %{count} 字节，至少应为 %{expected} 字节。\n请检查固件版本。",
+    "configVersionMismatch": "配置版本不匹配：本应用支持版本 %{expected}，适配器返回版本 %{actual}。\n请更新固件。",
+    "noDeviceSelected": "未选择适配器。",
+    "unexpected": "与适配器通信时出错。",
+    "disconnected": "适配器已断开。",
+    "readFailed": "无法读取适配器",
+    "invalidRemap": "适配器在索引 %{index} 返回了无效映射值：%{value}",
+    "invalidRemapLength": "按键映射有 %{count} 项，应为 %{expected} 项。",
+    "invalidShortcut": "快捷键槽位 %{slot} 无效。",
+    "invalidShortcutLength": "快捷键数据有 %{count} 个槽位，应为 %{expected} 个。",
+    "flashSaveFailed": "设置已生效，但未能写入适配器的闪存。请重新保存。",
+    "remapVerificationFailed": "按键映射读回校验失败，请重试。",
+    "shortcutVerificationFailed": "快捷键读回校验失败，请重试。",
+    "modifierHoldVerificationFailed": "“保持修饰键”快捷键读回校验失败。固件可能不支持此模式，请更新后重试。"
+  },
+  "validation": {
+    "hapticsGain": "震动强度必须在 1.00 到 2.00 之间。",
+    "speakerVolume": "扬声器音量必须在 0 到 127 之间。",
+    "headsetVolume": "耳机音量必须在 0 到 127 之间。",
+    "speakerScale": "内置扬声器音量必须是 0 到 100 之间的整数。",
+    "speakerGain": "扬声器增强必须在 0 到 7 之间。",
+    "triggerReduce": "扳机阻力削减必须在 0 到 10 之间。",
+    "inactiveTime": "闲置时间必须在 0 到 60 分钟之间。",
+    "pollingRateMode": "请选择轮询率。",
+    "packetMode": "请选择单包或双包音频。",
+    "audioBufferLength": "音频缓冲必须在 16 到 128 帧之间。",
+    "controllerMode": "请选择手柄身份。",
+    "micSelect": "请选择麦克风。",
+    "speakerSelect": "请选择音频输出。",
+    "statusGpioPin": "请选择 Pico 2 W 可用的引脚，或选择关闭。",
+    "statusGpioMode": "请选择状态输出模式。",
+    "touchpadMouse": "请选择触摸板鼠标模式。",
+    "touchpadMouseSpeed": "光标速度必须在 1 到 20 之间。",
+    "touchpadMouseScrollSpeed": "滚动速度必须在 1 到 20 之间。",
+    "touchpadMouseAccel": "光标加速度必须在 0 到 10 之间。",
+    "lightbarColor": "请选择有效的 RGB 颜色。",
+    "touchpadMouseToggleButton": "请选择触摸板以外的按键，或禁用组合键。",
+    "lockVolume": "请选择要忽略哪些音量调节。"
+  },
+  "usbResources": {
+    "title": "USB 资源不足",
+    "body": "以下设备共用一个 USB 主控制器，它的资源已经用完。按键可能仍然正常，但手柄的扬声器、麦克风或触觉会失效。请把其中一个设备换到另一个主控制器的接口，再重新连接手柄。接 USB 集线器没有帮助。",
+    "devices": "此主控制器上的设备：%{names}",
+    "failed": "%{name}（未能启动）"
+  }
+}

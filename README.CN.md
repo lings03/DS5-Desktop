@@ -1,21 +1,21 @@
 > 本仓库 —— [lings03/DS5-Desktop](https://github.com/lings03/DS5-Desktop)，固件分支
-> [lings03/DS5-Dongle](https://github.com/lings03/DS5-Dongle) 的配套客户端 —— 是一个分支（fork）。
-> 原项目由 awalol 开发：[awalol/DS5Dongle](https://github.com/awalol/DS5Dongle)（固件）和
-> [awalol/ds5dongle-config-web](https://github.com/awalol/ds5dongle-config-web)（配置网页）。
+> [lings03/DS5-Dongle](https://github.com/lings03/DS5-Dongle) 的配套客户端 —— 源自 awalol 的项目：[awalol/DS5Dongle](https://github.com/awalol/DS5Dongle)（固件）和
+> [awalol/ds5dongle-config-web](https://github.com/awalol/ds5dongle-config-web)（配置网页，本客户端由此起步）。
 
 [English](./README.md)
 
-## 特色功能
+## 功能
 
-本分支把配置网页做成了 Windows 桌面客户端，并补上了网页做不到的事：
+原生 Windows 客户端，用 Rust 和 [GPUI](https://github.com/zed-industries/gpui) 编写：
 
 - **自动连接** —— 不用每次授权设备；手柄一开机，客户端就能找到适配器。
-- **常驻托盘** —— 可开机自启，显示手柄电量；连接、断开、电量不足、充满时在屏幕角落弹出提示，不会抢走游戏的焦点。
+- **常驻托盘** —— 可开机自启，显示手柄电量；连接、断开、电量不足、充满时弹出提示，可选屏幕四个角，不会抢走游戏的焦点。
+- **USB 资源不足提醒** —— 按键正常但手柄没有声音，多半就是这个原因。
 - **游戏配置** —— 只在指定游戏运行期间把手柄呈现为另一种型号（DualSense ↔ DualSense Edge）；指定的游戏或
   应用处于前台时，使用另一套按键映射或快捷键。需要配合 [lings03/DS5-Dongle](https://github.com/lings03/DS5-Dongle)
   的固件。
-- **重新设计的界面** —— 修改先暂存、统一保存；需要重新连接 USB 才生效的设置会明确标出；提供中文、英文、法文、
-  俄文，支持浅色和深色。
+- **先暂存再保存** —— 修改统一保存；需要重新连接 USB 才生效的设置会明确标出；提供简体中文、繁体中文、英文、
+  俄文、法文和日文，支持浅色和深色。
 
 | | |
 | :---: | :---: |
@@ -55,45 +55,16 @@ BOOTSEL 键，再按住手柄的 Create + PS，直到灯条闪烁。
 点设置提示左侧的 × 可单独收起提示，不会改变适配器设置。切换页面或重启客户端后仍保持收起。
 等触发条件解除后再次出现，客户端会重新提醒。
 
-### 更新适配器和客户端
+### 按键正常，但没有声音
 
-- 在 Windows 客户端打开「固件更新」，查看当前版本、来源和开发板型号。可选择修复版或原版，核对目标版本和板型后再确认。切换固件可能重置设置，原版不支持游戏配置。
-- 新版配套固件会报告板型，确认后客户端会自动进入 BOOTSEL 并写入。原版或旧版需核对板型，等客户端提示后按住 BOOTSEL 插回同一个 USB 接口。也可以先进入 BOOTSEL，再点「重新检测」。Pico 2 W 和 Waveshare RP2350B-Plus-W 共用 RP2350 芯片，单凭引导盘无法区分，需要手选。
-- 写入时请勿拔出适配器。完成后重新连接手柄，核对设备上报的版本。
-- 「设置 → 桌面客户端更新」里的「定期检查更新」可选「关闭」或每 1、3、7、14、30 天检查一次。关闭后仍可手动检查，自动安装也会随之关闭。
-- 发现新版后点「下载更新」，校验通过后点「立即重启」。安装版和便携版都会直接重启到新版，更新期间不显示安装窗口。
-- 开启「自动安装客户端更新」后，客户端会在后台下载。仅当窗口已收进托盘、持续未检测到手柄或适配器、没有未保存修改且未在刷写固件时，客户端才会自动重启并留在托盘。定期检查和自动安装默认关闭，固件始终需要手动确认。
+USB 主控制器的端点数量有限。游戏打开音频时，Windows 才为扬声器、麦克风和触觉预留端点，所以端点用完后按键仍可能
+一切正常，适配器也不会收到任何通知。
 
-客户端优先使用 GitHub API。API 不可用时自动改读 Release 网页及附件列表，下载也可回退到发布页直链。两种方式都核对 GitHub 提供的 SHA-256，校验失败会停止更新。
+客户端会留意这种情况：它接收与 Windows“USB 控制器资源不足”弹窗相同的系统事件，并检查有没有设备因此启动失败。
+如果手柄与它们共用同一个主控制器，客户端会弹出提醒，并在「概览」列出该主控制器上的设备。请把其中一个换到另一个
+主控制器的接口，再重新连接手柄。接 USB 集线器没有帮助。可在「设置」中关闭提醒。
 
-构建方法、开发用的模拟手柄和代码结构见 [docs/desktop-client.md](docs/desktop-client.md)（英文）。同一套界面
-仍然可以在 Chrome / Edge 里通过 WebHID 运行（`bun run dev`），只是没有托盘、通知和游戏配置。
-
----
-
-# DS5Dongle-Config-Web
-
-## 致谢
-
-- [daidr/dualsense-tester](https://github.com/daidr/dualsense-tester)
-
-All code were written by GPT-5.5 xhigh
-
-> 上面这一行是原作者对原配置网页的说明。本分支的桌面客户端、重新设计的界面和游戏配置是另行编写的。
-
-DS5Dongle v0.8.1 的网页配置
-
-
-## 开发
-
-```sh
-bun install --frozen-lockfile
-bun run dev
-bun test
-bun run build
-```
-
-## 键盘按住映射
+### 键盘按住映射
 
 快捷键编辑器支持**按住跟随**和**组合键跟随**（原网页英文版中叫 **Hold to press** 和
 **Hold chord to press**）。这两种模式跟随按键的物理状态，而不是发出一次定时的按键脉冲。它们只支持键盘按键和
@@ -104,9 +75,7 @@ bun run build
 已有的单击/双击快捷键和 63 字节的布局保持不变。手柄本身的按键输出仍然有效，除非在“按键映射”页面里把对应的
 按键禁用。
 
-测试覆盖协议往返、无效组合、手势/录入的状态转换、编辑器以及四种语言。实机验证仍需另行进行。
-
-## 保持修饰键 / Keep modifiers held
+### 保持修饰键 / Keep modifiers held
 
 在快捷键编辑器里选择**组合键跟随**（English: **Hold chord**），然后打开**保持修饰键**
 （English: **Keep modifiers held**）。关闭它会恢复标准的双键按住行为。
@@ -122,5 +91,25 @@ bun run build
 或者只有修饰键/只有普通键的输出组合使用。回读校验会在保存到 Flash 之前检测出不支持的固件。其他显式配置的
 按住映射保持独立，手柄原本的按键输出仍然有效。
 
-运行 `bun test` 可以进行协议、录入、回读校验和四种语言（英文、中文、法文、俄文）的检查。用 `bun run dev`
-进行交互式调试，用 `bun run build` 进行生产构建。
+### 更新适配器和客户端
+
+- 在 Windows 客户端打开「固件更新」，查看当前版本、来源和开发板型号。可选择修复版或原版，核对目标版本和板型后再确认。切换固件可能重置设置，原版不支持游戏配置。
+- 新版配套固件会报告板型，确认后客户端会自动进入 BOOTSEL 并写入。原版或旧版需核对板型，等客户端提示后按住 BOOTSEL 插回同一个 USB 接口。也可以先进入 BOOTSEL，再点「重新检测」。Pico 2 W 和 Waveshare RP2350B-Plus-W 共用 RP2350 芯片，单凭引导盘无法区分，需要手选。
+- 写入时请勿拔出适配器。完成后重新连接手柄，核对设备上报的版本。
+- 「设置 → 桌面客户端更新」里的「定期检查更新」可选「关闭」或每 1、3、7、14、30 天检查一次。关闭后仍可手动检查，自动安装也会随之关闭。
+- 发现新版后点「下载更新」，校验通过后点「立即重启」。安装版和便携版都会直接重启到新版，更新期间不显示安装窗口。
+- 开启「自动安装客户端更新」后，客户端会在后台下载。仅当窗口已收进托盘、持续未检测到手柄或适配器、没有未保存修改且未在刷写固件时，客户端才会自动重启并留在托盘。定期检查和自动安装默认关闭，固件始终需要手动确认。
+
+客户端优先使用 GitHub API。API 不可用时自动改读 Release 网页及附件列表，下载也可回退到发布页直链。两种方式都核对 GitHub 提供的 SHA-256，校验失败会停止更新。
+
+构建方法、测试用的模拟适配器和代码结构见 [docs/desktop-client.md](docs/desktop-client.md)（英文）。网页版止于
+1.2.2，原配置网页见 [awalol/ds5dongle-config-web](https://github.com/awalol/ds5dongle-config-web)。
+
+---
+
+## 致谢
+
+- [awalol](https://github.com/awalol)：DS5Dongle 和原配置网页
+- [daidr/dualsense-tester](https://github.com/daidr/dualsense-tester)（MIT）：手柄线稿
+- [GPUI](https://github.com/zed-industries/gpui) 和 [GPUI Kit](https://github.com/longbridge/gpui-kit)（Apache-2.0）、
+  [Lucide](https://lucide.dev) 图标（ISC）

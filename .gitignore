@@ -1,3 +1,6 @@
+/target
+/dist-installer
+/src-tauri
 node_modules
 dist
 *.tsbuildinfo
