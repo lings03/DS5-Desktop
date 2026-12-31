@@ -7,6 +7,7 @@ mod settings;
 mod shell;
 mod tray;
 mod updates;
+mod usb_health;
 
 use std::sync::Mutex;
 use std::thread;
@@ -73,6 +74,7 @@ pub fn run() {
         .manage(NotifierState::default())
         .manage(PendingFlyout::default())
         .manage(updates::Updates::default())
+        .manage(usb_health::UsbHealth::default())
         .setup(move |app| {
             let handle = app.handle().clone();
             app.manage(SettingsStore::load(&handle));
@@ -86,6 +88,7 @@ pub fn run() {
             let events = handle.clone();
             app.manage(DeviceManager::start(move |event| on_device_event(&events, event)));
             spawn_disconnect_announcer(handle.clone());
+            usb_health::start(handle.clone());
 
             let stay_hidden = updated_in_tray || (started_by_autostart && settings::get(&handle).start_minimized);
             if !stay_hidden {
@@ -117,6 +120,7 @@ pub fn run() {
             commands::device_info,
             commands::device_status,
             commands::manage_pairing,
+            commands::usb_warning,
             commands::get_feature,
             commands::set_feature,
             commands::start_input_reports,

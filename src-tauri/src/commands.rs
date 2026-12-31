@@ -14,6 +14,7 @@ use crate::profiles::{Profiles, EVENT_PROFILES_CONFIG};
 use crate::settings::{self, DesktopSettings};
 use crate::shell::{ControllerState, Shell, ShellStrings, MAIN_WINDOW};
 use crate::tray;
+use crate::usb_health::{UsbHealth, UsbWarning};
 
 /// The connected, verified dongle, or `null`.
 #[tauri::command]
@@ -35,6 +36,12 @@ pub async fn manage_pairing(
     address: Address,
 ) -> Result<(), String> {
     manager.manage_pairing(session, action, address).await
+}
+
+/// Set while the USB host controller next to the gamepad is out of resources.
+#[tauri::command]
+pub fn usb_warning(health: State<'_, UsbHealth>) -> Option<UsbWarning> {
+    health.current()
 }
 
 /// GET_REPORT, allow-listed: 0xF7, 0xF8, 0xF9, 0xFA, 0xFB. Returns the report
