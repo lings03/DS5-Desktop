@@ -168,6 +168,9 @@ host controller is exhausted. Each demo has a temporary data folder, or the one 
 $env:DS5_DEMO = 'edge-charging'; $env:DS5_DEMO_PAGE = 'dongle'; cargo run
 ```
 
+`tools/offscreen.py` starts such a demo on a hidden Windows desktop and saves pictures of its windows. It can also click
+and type. Nothing appears on the screen and nothing takes the focus, so use it for every automated look at the client.
+
 ## Code layout
 
 | Path | What |
@@ -181,6 +184,7 @@ $env:DS5_DEMO = 'edge-charging'; $env:DS5_DEMO_PAGE = 'dongle'; cargo run
 | `src/ui/` | Windows, theme, building blocks (`kit.rs`), shared state (`state.rs`). |
 | `src/ui/pages/`, `src/ui/editors/` | Pages; the button and shortcut editors they and the game profiles share. |
 | `locales/`, `assets/`, `installer/` | Texts, icons and drawings, the NSIS installer. |
+| `tools/` | Off-screen runs of the client. |
 
 ## Licence
 
