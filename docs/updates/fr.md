@@ -2,7 +2,7 @@
 
 ## 1.3.0
 
-- **Nouveau** Desktop est désormais une application native : téléchargement plus léger, moins de mémoire, sans WebView2.
+- **Nouveau** Desktop est désormais une application native et n’a plus besoin de WebView2.
 - **Nouveau** Un avertissement s’affiche quand Windows manque de ressources USB, cause fréquente d’une manette sans son dont les boutons fonctionnent.
 - **Nouveau** Les notifications glissent depuis le bord de l’écran ; choisissez l’un des quatre coins dans les paramètres.
 - **Nouveau** Chinois traditionnel et japonais, en plus du chinois simplifié, de l’anglais, du russe et du français.

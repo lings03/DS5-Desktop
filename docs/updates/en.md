@@ -2,7 +2,7 @@
 
 ## 1.3.0
 
-- **New** Desktop is now a native app: a smaller download, less memory and no WebView2.
+- **New** Desktop is now a native app and no longer needs WebView2.
 - **New** Get a warning when Windows runs out of USB resources, a common reason why buttons work but there is no sound.
 - **New** Notifications slide in from the side; choose any of the four screen corners in Settings.
 - **New** Traditional Chinese and Japanese, next to Simplified Chinese, English, Russian and French.
