@@ -1,5 +1,13 @@
 # DS5 Desktop · Release history
 
+## 1.3.0
+
+- **New** Desktop is now a native app: a smaller download, less memory and no WebView2.
+- **New** Get a warning when Windows runs out of USB resources, a common reason why buttons work but there is no sound.
+- **New** Notifications slide in from the side; choose any of the four screen corners in Settings.
+- **New** Traditional Chinese and Japanese, next to Simplified Chinese, English, Russian and French.
+- **Improved** The window keeps its size and position. Your language, theme and controller names carry over.
+
 ## 1.2.2
 
 - **New** See what a firmware update adds or fixes before installing it.
@@ -20,8 +28,3 @@
 ## 1.1.1
 
 - **Fixed** Desktop now has one title bar with integrated window controls on Windows.
-
-## 1.1.0
-
-- **New** Update dongle firmware in Desktop or switch between the fixed and original releases.
-- **New** Schedule checks for Desktop updates and choose whether to install them automatically.

@@ -167,8 +167,10 @@ mod tests {
 
     #[test]
     fn an_upgrade_shows_the_releases_that_were_skipped() {
-        assert_eq!(versions(&desktop(Some("1.2.0"), Some("1.2.2"))), ["1.2.2", "1.2.1"]);
-        assert_eq!(versions(&desktop(None, None)), ["1.2.2", "1.2.1", "1.2.0", "1.1.1", "1.1.0"]);
+        let all = desktop(None, None);
+        let all = versions(&all);
+        assert_eq!((all.len(), all[0]), (5, env!("CARGO_PKG_VERSION")), "every release needs its notes");
+        assert_eq!(versions(&desktop(Some(all[2]), Some(all[0]))), all[..2]);
         assert_eq!(versions(&firmware(ORIGINAL_FIRMWARE, None, "v0.8.0")), ["v0.8.0"]);
     }
 

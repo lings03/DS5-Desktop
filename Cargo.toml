@@ -1,6 +1,6 @@
 [package]
 name = "ds5dongle-desktop"
-version = "1.2.2"
+version = "1.3.0"
 description = "Desktop client for the DS5Dongle DualSense Bluetooth bridge"
 edition = "2021"
 license = "MIT"
@@ -8,7 +8,7 @@ publish = false
 
 # Read by build.rs: the newest firmware this client was adapted to.
 [package.metadata.ds5]
-supported-firmware = "v0.8.1-lings.23"
+supported-firmware = "v0.8.1-lings.31"
 
 [dependencies]
 gpui-kit = { version = "1.2", default-features = false, features = ["gpui-pre", "component", "assets"] }
